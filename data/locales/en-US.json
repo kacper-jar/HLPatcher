@@ -7,6 +7,8 @@
   "btn_open_link": "Open Link",
   "btn_close": "Close",
   "btn_copy": "Copy",
+  "already_running_title": "HLPatcher is already running",
+  "already_running_desc": "Another HLPatcher instance is running. Use that instance or quit it before starting HLPatcher again.",
   "welcome_title": "Welcome to HLPatcher ({version})",
   "welcome_about_title": "About HLPatcher",
   "welcome_about_desc": "HLPatcher makes Half-Life and other Valve games playable on modern ARM Macs that only support 64-bit applications.",

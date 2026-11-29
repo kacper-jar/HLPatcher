@@ -40,6 +40,7 @@ from .session_log import SessionLog
 from .failure_report import FailureReport
 from .planner import Planner
 from .i18n import I18n
+from .instance_lock import InstanceLock
 
 __all__ = [
     "AppConfig",
@@ -79,5 +80,6 @@ __all__ = [
     "VpkExtractStepConfig",
     "ArchiveInstallStepConfig",
     "I18n",
+    "InstanceLock",
     "Planner",
 ]
