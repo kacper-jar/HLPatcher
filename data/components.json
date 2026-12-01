@@ -13,7 +13,7 @@
         "type": "goldsrc-engine-fetcher",
         "url": "https://github.com/FWGS/xash3d-fwgs",
         "patch_dir_name": "xash3d-fwgs",
-        "stable_commit": "5d4065263c82dce890c4779005f71eadda33e8a3",
+        "stable_commit": "c33bd133e3f643eaa71e7786a55e85d8ea474ffb",
         "force_stable": false
       },
       {
