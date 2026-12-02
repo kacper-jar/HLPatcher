@@ -82,6 +82,16 @@ HLPatcher can patch these games to run natively on Apple Silicon Macs. Each one 
 
         The version from before the 20th Anniversary update. HLPatcher walks you through downgrading the game in Steam.
 
+-   **Half-Life 2: Lost Coast**
+
+    :octicons-person-24: Maintainer: [Nillerusr](https://github.com/nillerusr)
+
+    :octicons-mark-github-16: Source Code: [nillerusr/source-engine](https://github.com/nillerusr/source-engine)
+
+    !!! info "Pre-20th Anniversary version"
+
+        The version from before the 20th Anniversary update. HLPatcher walks you through downgrading the game in Steam.
+
 -   **Half-Life 2: Episode One**
 
     :octicons-person-24: Maintainer: [Nillerusr](https://github.com/nillerusr)
@@ -93,16 +103,6 @@ HLPatcher can patch these games to run natively on Apple Silicon Macs. Each one 
         The version from before the 20th Anniversary update. HLPatcher walks you through downgrading the game in Steam.
 
 -   **Half-Life 2: Episode Two**
-
-    :octicons-person-24: Maintainer: [Nillerusr](https://github.com/nillerusr)
-
-    :octicons-mark-github-16: Source Code: [nillerusr/source-engine](https://github.com/nillerusr/source-engine)
-
-    !!! info "Pre-20th Anniversary version"
-
-        The version from before the 20th Anniversary update. HLPatcher walks you through downgrading the game in Steam.
-
--   **Half-Life 2: Lost Coast**
 
     :octicons-person-24: Maintainer: [Nillerusr](https://github.com/nillerusr)
 
