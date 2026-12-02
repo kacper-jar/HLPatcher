@@ -126,6 +126,10 @@ Free, open-source patcher that lets you play Half-Life, Half-Life 2, Portal, Cou
 
     [:octicons-mark-github-16:](https://github.com/nillerusr){ title="GitHub" aria-label="GitHub" }
 
+-   **Yash Singh** for developing the [Half-Life 2 20th Anniversary Source Engine](https://github.com/Yash-Singh1/source-engine-anniversary) port for macOS.
+
+    [:octicons-mark-github-16:](https://github.com/Yash-Singh1){ title="GitHub" aria-label="GitHub" }
+
 -   **Sethur (Tris)** for [fixing the mouse Y offset issue in fullscreen mode on devices with a camera notch](https://github.com/nillerusr/source-engine/pull/456).
 
     [:octicons-mark-github-16:](https://github.com/Sethur){ title="GitHub" aria-label="GitHub" }
