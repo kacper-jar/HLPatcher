@@ -56,11 +56,12 @@ def test_finds_every_supported_game_in_games_json_order(full_library, game_confi
     games = GameDetector(full_library).scan()
 
     assert [game.name for game in games] == [
-        "GoldSrc (Half-Life)", "Source (Half-Life 2)", "Source (Portal)", "Source (Half-Life 2 Deathmatch)",
-        "Source (Day of Defeat Source)", "Source (Counter-Strike Source)",
+        "GoldSrc (Half-Life)", "Source (Half-Life 2)", "Source (Half-Life 2)", "Source (Portal)",
+        "Source (Half-Life 2 Deathmatch)", "Source (Day of Defeat Source)", "Source (Counter-Strike Source)",
     ]
-    assert [(game.path, game.engine_type) for game in games] == [
-        (full_library / config["folder"], EngineType(config["engine_type"])) for config in game_configs.values()
+    assert [(game.id, game.path, game.engine_type) for game in games] == [
+        (game_id, full_library / config["folder"], EngineType(config["engine_type"]))
+        for game_id, config in game_configs.items()
     ]
 
 
@@ -95,6 +96,19 @@ def test_every_component_carries_its_definition(full_library, definitions, game_
         assert comp.steps == [parse_step_config(step) for step in definition["steps"]]
 
 
+@pytest.mark.parametrize(("folders", "found"), [
+    (["hl2", "episodic", "hl2_complete"], [["half-life-2", "episodic"], ["half-life-2-complete"]]),
+    (["hl2", "episodic"], [["half-life-2", "episodic"]]),
+], ids=["20th-anniversary", "before-20th-anniversary"])
+def test_finds_half_life_2_complete_only_next_to_its_folder(mock_steam_library, folders, found):
+    for folder in folders:
+        (mock_steam_library / "Half-Life 2" / folder).mkdir()
+
+    games = [game for game in GameDetector(mock_steam_library).scan() if game.path.name == "Half-Life 2"]
+
+    assert [[comp.id for comp in game.components] for game in games] == found
+
+
 @pytest.mark.parametrize(("folder", "comp_id", "files", "status"), [
     ("Half-Life", "goldsrc-engine", ["libxash.dylib", "libmenu.dylib", "SDL2.framework/SDL2"], PATCHED),
     ("Half-Life", "goldsrc-engine", ["libxash.dylib", "SDL2.framework/SDL2"], UNPATCHED),
@@ -105,8 +119,12 @@ def test_every_component_carries_its_definition(full_library, definitions, game_
     ("Half-Life 2", "half-life-2", ["hl2/bin/libclient.dylib", "hl2/bin/libserver.dylib"], PATCHED),
     ("Half-Life 2", "half-life-2", ["hl2/bin/libclient.dylib"], UNPATCHED),
     ("Half-Life 2", "half-life-2", ["hl2/bin/client.dylib", "hl2/bin/server.dylib"], UNPATCHED),
+    ("Half-Life 2", "half-life-2-complete", ["hl2_complete/bin/libclient.dylib", "hl2_complete/bin/libserver.dylib"],
+     PATCHED),
+    ("Half-Life 2", "half-life-2-complete", ["hl2_complete/bin/client.dylib", "hl2_complete/bin/server.dylib"],
+     UNPATCHED),
 ], ids=["engine", "engine-without-menu", "engine-without-sdl2", "mod-server", "mod-client", "mod-original",
-        "source", "source-without-server", "source-original"])
+        "source", "source-without-server", "source-original", "complete", "complete-original"])
 def test_detects_whether_a_component_is_already_patched(mock_steam_library, folder, comp_id, files, status):
     for file in files:
         touch(mock_steam_library / folder / file)

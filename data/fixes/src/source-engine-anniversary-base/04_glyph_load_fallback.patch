@@ -1,0 +1,18 @@
+diff --git a/vgui2/vgui_surfacelib/linuxfont.cpp b/vgui2/vgui_surfacelib/linuxfont.cpp
+index 5396506..be63907 100644
+--- a/vgui2/vgui_surfacelib/linuxfont.cpp
++++ b/vgui2/vgui_surfacelib/linuxfont.cpp
+@@ -870,9 +870,12 @@ void CLinuxFont::GetKernedCharWidth( wchar_t ch, wchar_t chBefore, wchar_t chAft
+ 	 
+ 	/* load glyph image into the slot (erase previous one) */
+ 	int error = FT_Load_Glyph( m_face, glyph_index, FT_LOAD_DEFAULT | FT_LOAD_FLAGS );
++	if ( error )
++		error = FT_Load_Glyph( m_face, glyph_index, FT_LOAD_NO_HINTING | FT_LOAD_FLAGS );
+ 	if ( error )
+ 	{
+-		Error( "Error in FL_Load_Glyph: glyph_index:%d ch:%x error:%x\n", glyph_index, (int)ch, error );
++		Msg( "Error in FL_Load_Glyph: glyph_index:%d ch:%x error:%x\n", glyph_index, (int)ch, error );
++		return;
+ 	}
+ 	 
+ 	FT_GlyphSlot slot = m_face->glyph;

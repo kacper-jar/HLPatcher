@@ -1,6 +1,7 @@
 import errno
 import io
 import shutil
+import subprocess
 import tarfile
 import zipfile
 from pathlib import Path
@@ -246,9 +247,8 @@ def source_dir(step_context):
     return path
 
 
-def install_source(step_context, game, steam_executable="", install_from=""):
-    config = SourceInstallStepConfig("source-installer", patch_dir_name="source-engine",
-                                     steam_executable=steam_executable, install_from=install_from)
+def install_source(step_context, game, **fields):
+    config = SourceInstallStepConfig("source-installer", patch_dir_name="source-engine", **fields)
     SourceInstaller(step_context).execute(game, game.components[0], config)
 
 
@@ -278,6 +278,20 @@ def test_source_installer_installs_a_mod_from_another_games_build(step_context, 
 
     assert (game.path / "lostcoast" / "bin" / "libclient.dylib").read_bytes() == b"client"
     assert not (game.path / "hl2").exists()
+
+
+def test_source_installer_installs_the_extra_folders_of_one_build(step_context, make_game, source_dir,
+                                                                  mock_run_command):
+    game = make_game("Half-Life 2", "hl2_complete")
+    for folder in ["hl2_complete", "hl2", "episodic", "lostcoast", "hl1"]:
+        write_file(source_dir / "output" / folder / "bin" / "libclient.dylib", folder.encode())
+
+    install_source(step_context, game, extra_folders=["hl2", "episodic", "lostcoast"])
+
+    assert {folder: (game.path / folder / "bin" / "libclient.dylib").read_bytes()
+            for folder in ["hl2_complete", "hl2", "episodic", "lostcoast"]} == {
+               "hl2_complete": b"hl2_complete", "hl2": b"hl2", "episodic": b"episodic", "lostcoast": b"lostcoast"}
+    assert not (game.path / "hl1").exists()
 
 
 def test_source_installer_replaces_the_hl2_launcher(step_context, make_game, source_dir, mock_run_command):
@@ -319,44 +333,50 @@ def test_source_installer_keeps_the_old_launchers_when_a_copy_fails(step_context
     assert not list(game.path.glob("*.hlpatcher-new"))
 
 
-def test_source_installer_relinks_engine_libraries(step_context, make_game, source_dir, mock_run_command):
+def build_library(path, install_name, *linked):
+    source = write_file(path.with_suffix(".c"), b"int marker;\n")
+    subprocess.run(["clang", "-dynamiclib", str(source), *map(str, linked), "-install_name", install_name,
+                    "-o", str(path)], check=True, capture_output=True)
+    source.unlink()
+    return path
+
+
+def links(library):
+    lines = subprocess.run(["otool", "-L", str(library)], check=True, capture_output=True, text=True).stdout
+    return [line.split(" (compatibility")[0].strip() for line in lines.splitlines()[1:]
+            if not line.strip().startswith("/usr/lib/")]
+
+
+def test_source_installer_points_every_built_library_at_the_copies_in_bin(step_context, make_game, tmp_path):
+    built_in = tmp_path / "private" / "working_dir"
+    (tmp_path / "symlinked").symlink_to(tmp_path / "private", target_is_directory=True)
+    step_context.working_dir = tmp_path / "symlinked" / "working_dir"
+    source = built_in / "source-engine"
+    output = source / "output"
+    thirdparty = source / "thirdparty" / "install" / "lib"
+    zlib = build_library(thirdparty / "libz.1.dylib", f"{thirdparty}/libz.1.dylib")
+    tier0 = build_library(source / "build" / "tier0" / "libtier0.dylib", f"{source}/build/tier0/libtier0.dylib")
+    vstdlib = build_library(output / "bin" / "libvstdlib.dylib", "@rpath/libvstdlib.dylib", zlib)
+    shutil.copy2(tier0, output / "bin" / "libtier0.dylib")
+    build_library(output / "bin" / "libengine.dylib", f"{source}/build/engine/libengine.dylib", tier0, vstdlib, zlib)
+    build_library(output / "hl2" / "bin" / "libclient.dylib", f"{source}/build/client/libclient.dylib", tier0, zlib)
+    write_file(output / "steam_launcher", LAUNCHER)
     game = make_game("Half-Life 2", "hl2")
-    write_file(source_dir / "output" / "bin" / "libtier0.dylib")
-    write_file(source_dir / "output" / "bin" / "libvstdlib.dylib")
-    build = source_dir / "build"
+    valve = build_library(game.path / "bin" / "libvalve.dylib", "/Valve/libvalve.dylib", zlib)
+    valve_bytes = valve.read_bytes()
 
     install_source(step_context, game)
 
-    bin_dir = str(game.path / "bin")
-    assert (["install_name_tool", "-id", "@loader_path/libtier0.dylib", "libtier0.dylib"], bin_dir) \
-           in mock_run_command.commands
-    assert (["install_name_tool", "-id", "@loader_path/libvstdlib.dylib",
-             "-change", f"{build}/tier0/libtier0.dylib", "@loader_path/libtier0.dylib", "libvstdlib.dylib"], bin_dir) \
-           in mock_run_command.commands
-    assert len(mock_run_command.commands) == 2
-
-
-def test_source_installer_relinks_mod_libraries(step_context, make_game, source_dir, mock_run_command):
-    game = make_game("Half-Life 2", "hl2")
-    write_file(source_dir / "output" / "hl2" / "bin" / "libclient.dylib")
-    write_file(source_dir / "output" / "hl2" / "bin" / "libserver.dylib")
-    build = source_dir / "build"
-    engine_changes = [
-        "-change", f"{build}/vstdlib/libvstdlib.dylib", "@loader_path/../../bin/libvstdlib.dylib",
-        "-change", f"{build}/tier0/libtier0.dylib", "@loader_path/../../bin/libtier0.dylib",
-        "-change", f"{build}/stub_steam/libsteam_api.dylib", "@loader_path/../../bin/libsteam_api.dylib",
-    ]
-
-    install_source(step_context, game)
-
-    commands = {cmd[-1]: (cmd, cwd) for cmd, cwd in mock_run_command.commands}
-    mod_bin = str(game.path / "hl2" / "bin")
-    assert commands["libserver.dylib"] == (
-        ["install_name_tool", "-id", "@loader_path/libserver.dylib", *engine_changes, "libserver.dylib"], mod_bin)
-    client_cmd, client_cwd = commands["libclient.dylib"]
-    assert client_cmd[:3 + len(engine_changes)] == ["install_name_tool", "-id", "@loader_path/libclient.dylib",
-                                                    *engine_changes]
-    assert client_cwd == mod_bin
+    bin_dir = game.path / "bin"
+    assert links(bin_dir / "libengine.dylib") == [
+        "@loader_path/libengine.dylib", "@loader_path/libtier0.dylib", "@rpath/libvstdlib.dylib",
+        "@loader_path/libz.1.dylib"]
+    assert links(bin_dir / "libvstdlib.dylib") == ["@rpath/libvstdlib.dylib", "@loader_path/libz.1.dylib"]
+    assert links(bin_dir / "libtier0.dylib") == ["@loader_path/libtier0.dylib"]
+    assert links(bin_dir / "libz.1.dylib") == ["@loader_path/libz.1.dylib"]
+    assert links(game.path / "hl2" / "bin" / "libclient.dylib") == [
+        "@loader_path/libclient.dylib", "@loader_path/../../bin/libtier0.dylib", "@loader_path/../../bin/libz.1.dylib"]
+    assert valve.read_bytes() == valve_bytes
 
 
 def test_source_installer_installs_the_steam_launcher_as_the_windows_executable_too(step_context, make_game,

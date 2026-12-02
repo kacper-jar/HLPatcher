@@ -12,6 +12,12 @@
     "engine_type": "Source"
   },
   {
+    "id": "half-life-2-complete",
+    "folder": "Half-Life 2",
+    "executable": "hl2_osx",
+    "engine_type": "Source"
+  },
+  {
     "id": "portal",
     "folder": "Portal",
     "executable": "hl2_osx",

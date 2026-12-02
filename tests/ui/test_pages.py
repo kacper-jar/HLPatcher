@@ -11,7 +11,7 @@ from patcher.core import (AppConfig, EngineType, Game, GuideConfig, GuideStepCon
                           PatchStatus, Planner, UpdateInfo)
 from patcher.ui import BaseGuideWindow, PageRoute
 from patcher.ui.base_page import BasePage
-from patcher.ui.pages import (AllPatchedPage, DowngradePage, FailurePage, Hl2RequiredPage, LibraryPage,
+from patcher.ui.pages import (AllPatchedPage, DowngradePage, FailurePage, Hl2EditionPage, Hl2RequiredPage, LibraryPage,
                               LimitationsPage, NoGamesPage, OptionsPage, ProgressPage, SelectionPage, SuccessPage,
                               UpdateAvailablePage, WelcomePage)
 
@@ -145,6 +145,7 @@ NAVIGATION = [
     (LibraryPage, True, True, PageRoute.SCAN_AND_ROUTE, PageRoute.WELCOME),
     (NoGamesPage, True, False, None, PageRoute.LIBRARY),
     (AllPatchedPage, True, False, None, PageRoute.LIBRARY),
+    (Hl2EditionPage, True, True, PageRoute.SELECTION, PageRoute.LIBRARY),
     (SelectionPage, True, True, PageRoute.OPTIONS, PageRoute.LIBRARY),
     (Hl2RequiredPage, True, False, None, PageRoute.SELECTION),
     (OptionsPage, True, True, PageRoute.LIMITATIONS, PageRoute.SELECTION),

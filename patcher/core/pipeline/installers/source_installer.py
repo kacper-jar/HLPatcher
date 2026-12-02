@@ -1,10 +1,11 @@
 import shutil
 from pathlib import Path
 
-from patcher.core.constants import SOURCE_LINK_FIXES
 from patcher.core.models import Component, Game, SourceInstallStepConfig
 from patcher.core.pipeline.base import BaseStep
 from patcher.core.pipeline.registry import step
+
+LINK_COMMANDS = {"LC_LOAD_DYLIB", "LC_LOAD_WEAK_DYLIB", "LC_REEXPORT_DYLIB"}
 
 
 @step("source-installer", config=SourceInstallStepConfig)
@@ -22,13 +23,11 @@ class SourceInstaller(BaseStep):
         if not steam_launcher.is_file():
             raise FileNotFoundError(f"Steam launcher not found: {steam_launcher}")
 
-        bin_src = output_dir / "bin"
-        if bin_src.is_dir():
-            shutil.copytree(bin_src, game.path / "bin", dirs_exist_ok=True)
-
-        mod_src = output_dir / (step_config.install_from or subfolder)
-        if mod_src.is_dir():
-            shutil.copytree(mod_src, game.path / subfolder, dirs_exist_ok=True)
+        folders = [("bin", "bin"), (step_config.install_from or subfolder, subfolder),
+                   *((folder, folder) for folder in step_config.extra_folders)]
+        for source, destination in folders:
+            if (output_dir / source).is_dir():
+                shutil.copytree(output_dir / source, game.path / destination, dirs_exist_ok=True)
 
         thirdparty_libs = source_dir / "thirdparty" / "install" / "lib"
         bin_dir = game.path / "bin"
@@ -48,8 +47,7 @@ class SourceInstaller(BaseStep):
         if step_config.steam_executable:
             self._install_steam_launcher(steam_launcher, game.path / step_config.steam_executable)
 
-        self._fix_source_links(game.path, step_config.patch_dir_name)
-        self._fix_source_game_links(game.path, subfolder, step_config.patch_dir_name)
+        self._fix_links(game.path, output_dir, folders, thirdparty_libs)
 
     def _install_steam_launcher(self, steam_launcher: Path, destination: Path):
         self.context.log(f"Installing Steam launcher as {destination.name}...")
@@ -66,59 +64,36 @@ class SourceInstaller(BaseStep):
         staged.chmod(0o755)
         staged.replace(destination)
 
-    def _fix_source_links(self, game_path: Path, patch_dir_name: str):
+    def _fix_links(self, game_path: Path, output_dir: Path, folders: list[tuple[str, str]], thirdparty_libs: Path):
         self.context.log("Fixing Source Engine links...")
         bin_dir = game_path / "bin"
-        working_dir = self.context.working_dir
-        build_prefix = str(working_dir / patch_dir_name / "build")
-        thirdparty_prefix = str(working_dir / patch_dir_name / "thirdparty" / "install" / "lib")
+        libraries = [bin_dir / dylib.name for dylib in sorted(thirdparty_libs.glob("*.dylib"))]
+        for source, destination in folders:
+            libraries += [game_path / destination / library.relative_to(output_dir / source)
+                          for library in sorted((output_dir / source).rglob("*.dylib"))]
 
-        for lib_name, changes in SOURCE_LINK_FIXES.items():
-            lib_path = bin_dir / lib_name
-            if not lib_path.exists():
-                continue
+        for library in libraries:
+            to_bin = bin_dir.relative_to(library.parent, walk_up=True)
+            prefix = "@loader_path" if to_bin == Path(".") else f"@loader_path/{to_bin}"
+            own_id, links = self._read_links(library)
+            args = ["-id", f"@loader_path/{library.name}"] if own_id.startswith("/") else []
+            for link in links:
+                if link.startswith("/") and not link.startswith(("/usr/lib/", "/System/")):
+                    args += ["-change", link, f"{prefix}/{Path(link).name}"]
+            if args:
+                self.context.executor.run(["install_name_tool", *args, library.name], cwd=library.parent)
 
-            cmd = ["install_name_tool", "-id", f"@loader_path/{lib_name}"]
-            for old_path_template, new_path in changes:
-                old_path = old_path_template.format(
-                    build_prefix=build_prefix,
-                    thirdparty_prefix=thirdparty_prefix
-                )
-                cmd.extend(["-change", old_path, new_path])
-            cmd.append(lib_name)
-
-            self.context.executor.run(cmd, cwd=bin_dir)
-
-    def _fix_source_game_links(self, game_path: Path, game_name: str, patch_dir_name: str):
-        self.context.log(f"Fixing source game links for {game_name}...")
-        bin_dir = game_path / game_name / "bin"
-        if not bin_dir.exists():
-            return
-
-        working_dir = self.context.working_dir
-        build_prefix = str(working_dir / patch_dir_name / "build")
-        thirdparty_prefix = str(working_dir / patch_dir_name / "thirdparty" / "install" / "lib")
-
-        for lib_name, loader_prefix in [("libclient.dylib", "../../bin"), ("libserver.dylib", "../../bin")]:
-            lib_path = bin_dir / lib_name
-            if not lib_path.exists():
-                continue
-
-            cmd = ["install_name_tool", "-id", f"@loader_path/{lib_name}"]
-
-            changes = [
-                (f"{build_prefix}/vstdlib/libvstdlib.dylib", f"@loader_path/{loader_prefix}/libvstdlib.dylib"),
-                (f"{build_prefix}/tier0/libtier0.dylib", f"@loader_path/{loader_prefix}/libtier0.dylib"),
-                (f"{build_prefix}/stub_steam/libsteam_api.dylib", f"@loader_path/{loader_prefix}/libsteam_api.dylib"),
-            ]
-
-            if lib_name == "libclient.dylib":
-                changes.append(
-                    (f"{thirdparty_prefix}/libz.1.dylib", "@loader_path/../../lib/libz.1.3.1.dylib")
-                )
-
-            for old_path, new_path in changes:
-                cmd.extend(["-change", old_path, new_path])
-            cmd.append(lib_name)
-
-            self.context.executor.run(cmd, cwd=bin_dir)
+    def _read_links(self, library: Path) -> tuple[str, list[str]]:
+        output = self.context.executor.run(["otool", "-l", library.name], cwd=library.parent, capture=True).stdout
+        own_id, links, command = "", [], ""
+        for line in output.splitlines():
+            key, _, value = line.strip().partition(" ")
+            if key == "cmd":
+                command = value
+            elif key == "name" and (command == "LC_ID_DYLIB" or command in LINK_COMMANDS):
+                path = value.rsplit(" (offset", 1)[0]
+                if command == "LC_ID_DYLIB":
+                    own_id = path
+                else:
+                    links.append(path)
+        return own_id, links

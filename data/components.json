@@ -370,6 +370,47 @@
     ]
   },
   {
+    "id": "half-life-2-complete",
+    "name": "Half-Life 2: Complete",
+    "subfolder": "hl2_complete",
+    "game": "half-life-2-complete",
+    "estimated_time": 22,
+    "estimated_space": 950,
+    "steps": [
+      {
+        "type": "git-fetcher",
+        "url": "https://github.com/Yash-Singh1/source-engine-anniversary",
+        "patch_dir_name": "source-engine-anniversary",
+        "stable_commit": "b4c8b47741d33309689554ef541747be7816836e",
+        "force_stable": false
+      },
+      {
+        "type": "patch",
+        "patch_dir_name": "source-engine-anniversary"
+      },
+      {
+        "type": "waf-builder",
+        "patch_dir_name": "source-engine-anniversary",
+        "build_args": [
+          "-T",
+          "release",
+          "--prefix=",
+          "--build-games=hl2_complete"
+        ],
+        "waf_game": "hl2_complete"
+      },
+      {
+        "type": "source-installer",
+        "patch_dir_name": "source-engine-anniversary",
+        "extra_folders": [
+          "hl2",
+          "episodic",
+          "lostcoast"
+        ]
+      }
+    ]
+  },
+  {
     "id": "portal",
     "name": "Portal",
     "subfolder": "portal",

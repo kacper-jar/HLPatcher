@@ -1,5 +1,6 @@
 from .welcome_page import WelcomePage
 from .library_page import LibraryPage
+from .hl2_edition_page import Hl2EditionPage
 from .selection_page import SelectionPage
 from .options_page import OptionsPage
 from .limitations_page import LimitationsPage
@@ -15,6 +16,7 @@ from .hl2_required_page import Hl2RequiredPage
 __all__ = [
     "WelcomePage",
     "LibraryPage",
+    "Hl2EditionPage",
     "SelectionPage",
     "OptionsPage",
     "LimitationsPage",

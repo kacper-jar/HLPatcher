@@ -4,6 +4,7 @@ from enum import Enum
 class PageRoute(Enum):
     WELCOME = "welcome"
     LIBRARY = "library"
+    HL2_EDITION = "hl2_edition"
     SELECTION = "selection"
     OPTIONS = "options"
     LIMITATIONS = "limitations"

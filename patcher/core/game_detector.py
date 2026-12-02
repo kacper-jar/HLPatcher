@@ -38,6 +38,7 @@ class GameDetector:
         for game_config in self._games_config:
             engine_type = game_config.engine_type
             game = self._scan_game(
+                game_config.id,
                 game_config.folder,
                 game_config.executable,
                 engine_type,
@@ -51,6 +52,7 @@ class GameDetector:
 
     def _scan_game(
             self,
+            game_id: str,
             folder_name: str,
             executable_name: str,
             engine_type: EngineType,
@@ -96,6 +98,7 @@ class GameDetector:
             path=game_path,
             engine_type=engine_type,
             components=components,
+            id=game_id,
         )
 
     def _check_goldsrc_component(self, game_path: Path, comp_def: dict) -> Component | None:

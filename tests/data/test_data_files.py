@@ -60,11 +60,17 @@ def english(translations):
     return translations["en-US"]
 
 
-@pytest.mark.parametrize("field", ["id", "folder"])
-def test_every_game_has_its_own_id_and_folder(games, field):
-    values = [game[field] for game in games]
+def test_every_game_has_its_own_id(games):
+    ids = [game["id"] for game in games]
 
-    assert sorted({value for value in values if values.count(value) > 1}) == []
+    assert sorted({game_id for game_id in ids if ids.count(game_id) > 1}) == []
+
+
+def test_only_half_life_2_comes_in_two_versions(games):
+    folders = [game["folder"] for game in games]
+    shared = {game["id"] for game in games if folders.count(game["folder"]) > 1}
+
+    assert shared == {"half-life-2", "half-life-2-complete"}
 
 
 def test_every_game_has_components(games, components):
@@ -135,13 +141,13 @@ def test_patch_folders_match_the_patch_steps(steps, data_dir):
 
 
 def test_vpks_come_from_games_the_component_depends_on(games, components):
-    game_by_folder = {game["folder"]: game["id"] for game in games}
     game_of = {comp["id"]: comp["game"] for comp in components}
     problems = []
     for comp in components:
         allowed = {comp["game"], *(game_of[dependency] for dependency in comp.get("depends_on", []))}
         for step in comp["steps"]:
-            if step["type"] == "vpk-extractor" and game_by_folder.get(step["vpk_path"].split("/")[0]) not in allowed:
+            folder = step["vpk_path"].split("/")[0] if step["type"] == "vpk-extractor" else None
+            if folder and not any(game["folder"] == folder and game["id"] in allowed for game in games):
                 problems.append((comp["id"], step["vpk_path"]))
 
     assert problems == []
