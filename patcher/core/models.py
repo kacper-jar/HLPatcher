@@ -79,6 +79,7 @@ class ArchiveInstallStepConfig(InstallStepConfig):
 class SourceInstallStepConfig(InstallStepConfig):
     steam_executable: str = ""
     install_from: str = ""
+    extra_folders: list[str] = field(default_factory=list)
 
 
 @dataclass
@@ -116,6 +117,7 @@ class Game:
     path: Path
     engine_type: EngineType
     components: list[Component] = field(default_factory=list)
+    id: str = ""
 
     @property
     def needs_patch(self) -> bool:
@@ -133,6 +135,7 @@ class PatchContext:
     script_dir: Path = field(default_factory=Path)
     patch_mode: PatchMode = PatchMode.LATEST
     create_backup: bool = False
+    detected_games: list[Game] = field(default_factory=list)
     games: list[Game] = field(default_factory=list)
     selected_components: list[Component] = field(default_factory=list)
 

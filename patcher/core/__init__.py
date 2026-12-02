@@ -4,7 +4,6 @@ from .constants import (
     LATEST_RELEASE_API_URL,
     PATCHING_ISSUE_URL,
     RELEASES_URL,
-    SOURCE_LINK_FIXES,
     THANKS_URL,
     TRANSLATE_URL,
 )
@@ -62,7 +61,6 @@ __all__ = [
     "VpkEntry",
     "GuideConfig",
     "GuideStepConfig",
-    "SOURCE_LINK_FIXES",
     "ISSUES_URL",
     "LATEST_RELEASE_API_URL",
     "PATCHING_ISSUE_URL",

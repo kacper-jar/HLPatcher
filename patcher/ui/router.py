@@ -7,6 +7,7 @@ from patcher.ui.pages import (
     AllPatchedPage,
     DowngradePage,
     FailurePage,
+    Hl2EditionPage,
     Hl2RequiredPage,
     LibraryPage,
     LimitationsPage,
@@ -25,6 +26,7 @@ if TYPE_CHECKING:
 PAGES: dict[PageRoute, type[BasePage]] = {
     PageRoute.WELCOME: WelcomePage,
     PageRoute.LIBRARY: LibraryPage,
+    PageRoute.HL2_EDITION: Hl2EditionPage,
     PageRoute.SELECTION: SelectionPage,
     PageRoute.OPTIONS: OptionsPage,
     PageRoute.LIMITATIONS: LimitationsPage,

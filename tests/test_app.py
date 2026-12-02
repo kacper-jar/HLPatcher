@@ -19,6 +19,7 @@ PATCHED_HALF_LIFE = HALF_LIFE + ["Half-Life/libxash.dylib", "Half-Life/libmenu.d
 HALF_LIFE_2 = ["Half-Life 2/hl2_osx", "Half-Life 2/hl2/gameinfo.txt"]
 PATCHED_HALF_LIFE_2 = HALF_LIFE_2 + ["Half-Life 2/hl2/bin/libclient.dylib", "Half-Life 2/hl2/bin/libserver.dylib"]
 HL2DM = ["Half-Life 2 Deathmatch/hl2mp/gameinfo.txt"]
+HL2_COMPLETE = ["Half-Life 2/hl2_complete/gameinfo.txt"]
 
 
 class FakePatcher:
@@ -172,7 +173,8 @@ def test_waits_for_the_update_check_when_next_is_clicked_early(make_app, update_
     ([], PageRoute.NO_GAMES),
     (PATCHED_HALF_LIFE, PageRoute.ALL_PATCHED),
     (HALF_LIFE + PATCHED_HALF_LIFE_2, PageRoute.SELECTION),
-], ids=["no-games", "all-patched", "something-to-patch"])
+    (HALF_LIFE_2 + HL2_COMPLETE, PageRoute.HL2_EDITION),
+], ids=["no-games", "all-patched", "something-to-patch", "two-half-life-2-versions"])
 def test_scans_the_chosen_library_and_shows_what_it_found(app, library, files, shown):
     install(library, *files)
 
@@ -196,6 +198,26 @@ def test_scanning_another_library_rebuilds_the_selection(app, tmp_path):
     assert app.router.get_current_page() is not first_selection
     assert not first_selection.winfo_exists()
     assert [game.name for game in app.context.games] == ["Source (Half-Life 2)"]
+
+
+@pytest.mark.parametrize(("edition", "offered"), [
+    (None, ["half-life-2-complete"]),
+    ("half-life-2", ["half-life-2", "half-life-2-deathmatch"]),
+], ids=["complete-preselected", "before-20th-anniversary"])
+def test_the_half_life_2_version_decides_which_games_are_offered(app, library, edition, offered):
+    install(library, *HALF_LIFE_2, *HL2_COMPLETE, *HL2DM)
+    open_library(app, library)
+    if edition:
+        app.router.get_current_page()._edition_var.set(edition)
+
+    app.router.go_next()
+
+    assert app.router.current_page_key == PageRoute.SELECTION
+    assert [game.id for game in app.context.games] == offered
+
+    app.router.go_back()
+
+    assert app.router.current_page_key == PageRoute.HL2_EDITION
 
 
 @pytest.mark.parametrize(("files", "shown"), [

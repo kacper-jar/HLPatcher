@@ -1,6 +1,6 @@
 import pytest
 
-from patcher.core import EngineType, Game, PatchStatus, Planner
+from patcher.core import EngineType, FetchStepConfig, Game, PatchStatus, Planner
 
 
 @pytest.fixture
@@ -104,6 +104,20 @@ def test_estimates_minutes_and_megabytes(planner, select, selected, patched, exp
     assert planner(patched).estimate(select(*selected)) == expected
 
 
+@pytest.mark.parametrize(("engines", "expected"), [
+    (["source-engine", "source-engine"], (3 + 3 + 9, 25 + 25 + 1500 + 150)),
+    (["source-engine", "source-engine-anniversary"], (3 + 3 + 9 + 9, 25 + 25 + 1500 + 1500 + 150)),
+], ids=["same-engine", "two-engines"])
+def test_counts_the_source_engine_build_once_per_engine(tmp_path, make_component, engines, expected):
+    components = [make_component(f"Game {index}", f"game{index}", estimated_patch_time=3,
+                                 estimated_free_space_required=25,
+                                 steps=[FetchStepConfig("git-fetcher", patch_dir_name=engine)])
+                  for index, engine in enumerate(engines)]
+    games = [Game("Source", tmp_path / "Source", EngineType.SOURCE, components)]
+
+    assert Planner(games).estimate(components) == expected
+
+
 @pytest.mark.parametrize(("selected", "patched", "missing"), [
     (["half-life-2-deathmatch", "day-of-defeat-source"], [], ["half-life-2"]),
     (["half-life-2-deathmatch", "half-life-2"], [], []),
@@ -133,3 +147,37 @@ def test_finds_the_selected_components_that_need_a_downgrade_in_detection_order(
         ("Day of Defeat Source", "day-of-defeat-source"),
     ]
     assert planner().find_components_to_downgrade(select("half-life", "opposing-force")) == []
+
+
+@pytest.fixture
+def editions(tmp_path, make_component):
+    source = EngineType.SOURCE
+    return [
+        Game("Source (Half-Life 2)", tmp_path / "Half-Life 2", source, [
+            make_component("Half-Life 2", "hl2"),
+            make_component("Half-Life: Source", "hl1", id="half-life-source"),
+        ], id="half-life-2"),
+        Game("Source (Half-Life 2)", tmp_path / "Half-Life 2", source, [
+            make_component("Half-Life 2: Complete", "hl2_complete", id="half-life-2-complete"),
+        ], id="half-life-2-complete"),
+        Game("Source (Portal)", tmp_path / "Portal", source, [make_component("Portal", "portal")], id="portal"),
+        Game("Source (Half-Life 2 Deathmatch)", tmp_path / "Half-Life 2 Deathmatch", source, [
+            make_component("Half-Life 2: Deathmatch", "hl2mp", id="half-life-2-deathmatch", depends_on=["half-life-2"]),
+        ], id="half-life-2-deathmatch"),
+    ]
+
+
+def test_finds_the_games_that_share_a_folder(editions):
+    assert [game.id for game in Planner(editions).find_editions()] == ["half-life-2", "half-life-2-complete"]
+    assert Planner(editions[2:]).find_editions() == []
+
+
+@pytest.mark.parametrize(("dropped", "kept"), [
+    ("half-life-2", {"half-life-2-complete": ["half-life-2-complete"], "portal": ["portal"]}),
+    ("half-life-2-complete", {"half-life-2": ["half-life-2", "half-life-source"], "portal": ["portal"],
+                              "half-life-2-deathmatch": ["half-life-2-deathmatch"]}),
+], ids=["complete-chosen", "classic-chosen"])
+def test_dropping_a_game_also_drops_the_components_that_need_it(editions, dropped, kept):
+    games = Planner(editions).without_game(dropped)
+
+    assert {game.id: [comp.id for comp in game.components] for game in games} == kept

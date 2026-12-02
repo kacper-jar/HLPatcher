@@ -165,4 +165,6 @@ class SelectionPage(BasePage):
         return PageRoute.OPTIONS
 
     def get_back_page_key(self) -> PageRoute:
+        if Planner(self._app.context.detected_games).find_editions():
+            return PageRoute.HL2_EDITION
         return PageRoute.LIBRARY

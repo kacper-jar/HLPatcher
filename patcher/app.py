@@ -161,12 +161,14 @@ class App(ctk.CTk):
         self.destroy()
 
     def _scan_and_route(self):
+        self.router.invalidate_page(PageRoute.HL2_EDITION)
         self.router.invalidate_page(PageRoute.SELECTION)
         self.router.invalidate_page(PageRoute.NO_GAMES)
         self.router.invalidate_page(PageRoute.ALL_PATCHED)
 
         detector = GameDetector(self.context.steam_library_path)
         games = detector.scan()
+        self.context.detected_games = games
         self.context.games = games
 
         if not games:
@@ -176,6 +178,10 @@ class App(ctk.CTk):
         all_patched = all(g.all_patched for g in games)
         if all_patched:
             self.router.show_page(PageRoute.ALL_PATCHED)
+            return
+
+        if Planner(games).find_editions():
+            self.router.show_page(PageRoute.HL2_EDITION)
             return
 
         self.router.show_page(PageRoute.SELECTION)
