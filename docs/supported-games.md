@@ -58,6 +58,10 @@ HLPatcher can patch these games to run natively on Apple Silicon Macs. Each one 
 
     :octicons-mark-github-16: Source Code: [nillerusr/source-engine](https://github.com/nillerusr/source-engine)
 
+    !!! failure "Can't be patched with the 20th Anniversary version of Half-Life 2"
+
+        Needs Half-Life 2 from before the 20th Anniversary update. Choose that version in HLPatcher to patch this game.
+
 -   **Half-Life 2: Complete**
 
     :octicons-person-24: Maintainer: [Yash Singh](https://github.com/Yash-Singh1)
@@ -114,6 +118,10 @@ HLPatcher can patch these games to run natively on Apple Silicon Macs. Each one 
 
     :octicons-mark-github-16: Source Code: [nillerusr/source-engine](https://github.com/nillerusr/source-engine)
 
+    !!! failure "Can't be patched with the 20th Anniversary version of Half-Life 2"
+
+        Needs Half-Life 2 from before the 20th Anniversary update. Choose that version in HLPatcher to patch this game.
+
     !!! warning "Multiplayer limitations"
 
         Can't connect to standard PC or VAC-secured servers. Other players need the same modified client to join your server.
@@ -124,6 +132,10 @@ HLPatcher can patch these games to run natively on Apple Silicon Macs. Each one 
 
     :octicons-mark-github-16: Source Code: [nillerusr/source-engine](https://github.com/nillerusr/source-engine)
 
+    !!! failure "Can't be patched with the 20th Anniversary version of Half-Life 2"
+
+        Needs Half-Life 2 from before the 20th Anniversary update. Choose that version in HLPatcher to patch this game.
+
     !!! warning "Multiplayer limitations"
 
         Can't connect to standard PC or VAC-secured servers. Other players need the same modified client to join your server.
@@ -133,6 +145,10 @@ HLPatcher can patch these games to run natively on Apple Silicon Macs. Each one 
     :octicons-person-24: Maintainer: [Nillerusr](https://github.com/nillerusr)
 
     :octicons-mark-github-16: Source Code: [nillerusr/source-engine](https://github.com/nillerusr/source-engine)
+
+    !!! failure "Can't be patched with the 20th Anniversary version of Half-Life 2"
+
+        Needs Half-Life 2 from before the 20th Anniversary update. Choose that version in HLPatcher to patch this game.
 
     !!! warning "Multiplayer limitations"
 
