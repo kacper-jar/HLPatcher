@@ -58,11 +58,25 @@ HLPatcher can patch these games to run natively on Apple Silicon Macs. Each one 
 
     :octicons-mark-github-16: Source Code: [nillerusr/source-engine](https://github.com/nillerusr/source-engine)
 
+-   **Half-Life 2: Complete**
+
+    :octicons-person-24: Maintainer: [Yash Singh](https://github.com/Yash-Singh1)
+
+    :octicons-mark-github-16: Source Code: [Yash-Singh1/source-engine-anniversary](https://github.com/Yash-Singh1/source-engine-anniversary)
+
+    !!! info "20th Anniversary version"
+
+        The version Steam installs today, with Lost Coast, Episode One and Episode Two included. No downgrade needed.
+
 -   **Half-Life 2**
 
     :octicons-person-24: Maintainer: [Nillerusr](https://github.com/nillerusr)
 
     :octicons-mark-github-16: Source Code: [nillerusr/source-engine](https://github.com/nillerusr/source-engine)
+
+    !!! info "Pre-20th Anniversary version"
+
+        The version from before the 20th Anniversary update. HLPatcher walks you through downgrading the game in Steam.
 
 -   **Half-Life 2: Episode One**
 
@@ -70,17 +84,29 @@ HLPatcher can patch these games to run natively on Apple Silicon Macs. Each one 
 
     :octicons-mark-github-16: Source Code: [nillerusr/source-engine](https://github.com/nillerusr/source-engine)
 
+    !!! info "Pre-20th Anniversary version"
+
+        The version from before the 20th Anniversary update. HLPatcher walks you through downgrading the game in Steam.
+
 -   **Half-Life 2: Episode Two**
 
     :octicons-person-24: Maintainer: [Nillerusr](https://github.com/nillerusr)
 
     :octicons-mark-github-16: Source Code: [nillerusr/source-engine](https://github.com/nillerusr/source-engine)
 
+    !!! info "Pre-20th Anniversary version"
+
+        The version from before the 20th Anniversary update. HLPatcher walks you through downgrading the game in Steam.
+
 -   **Half-Life 2: Lost Coast**
 
     :octicons-person-24: Maintainer: [Nillerusr](https://github.com/nillerusr)
 
     :octicons-mark-github-16: Source Code: [nillerusr/source-engine](https://github.com/nillerusr/source-engine)
+
+    !!! info "Pre-20th Anniversary version"
+
+        The version from before the 20th Anniversary update. HLPatcher walks you through downgrading the game in Steam.
 
 -   **Half-Life 2: Deathmatch**
 
