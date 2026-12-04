@@ -3,6 +3,7 @@ from pathlib import Path
 from tkinter import filedialog
 from patcher.ui.base_page import BasePage
 from patcher.ui.page_route import PageRoute
+from patcher.ui.widgets import ERROR, Card, Hint
 
 DEFAULT_STEAM_PATH = Path.home() / "Library" / "Application Support" / "Steam" / "steamapps" / "common"
 
@@ -11,43 +12,29 @@ class LibraryPage(BasePage):
     def __init__(self, parent, app, **kwargs):
         super().__init__(parent, app, **kwargs)
 
-        hint_label = ctk.CTkLabel(
-            self,
-            text=self._app.i18n.t("library_hint"),
-            justify="center",
-            font=ctk.CTkFont(size=12),
-            wraplength=350,
-        )
-        hint_label.pack(pady=(0, 15))
+        Hint(self, self._app.i18n.t("library_hint")).pack(pady=(0, 10))
 
-        path_frame = ctk.CTkFrame(self, fg_color="gray20", corner_radius=8)
-        path_frame.pack(fill="x", padx=20, pady=10)
+        path_card = Card(self)
+        path_row = path_card.add(ctk.CTkFrame(path_card.body, fg_color="transparent"))
 
         self._path_var = ctk.StringVar()
 
         self._path_entry = ctk.CTkEntry(
-            path_frame,
+            path_row,
             textvariable=self._path_var,
             width=300,
         )
-        self._path_entry.pack(side="left", fill="x", expand=True, padx=(15, 5), pady=15)
+        self._path_entry.pack(side="left", fill="x", expand=True, padx=(0, 5))
 
         browse_button = ctk.CTkButton(
-            path_frame,
+            path_row,
             text="...",
             width=80,
             command=self._browse,
         )
-        browse_button.pack(side="right", padx=(5, 15), pady=15)
+        browse_button.pack(side="right", padx=(5, 0))
 
-        self._error_label = ctk.CTkLabel(
-            self,
-            text="",
-            text_color="#e74c3c",
-            font=ctk.CTkFont(size=12),
-            wraplength=350,
-            justify="center",
-        )
+        self._error_label = Hint(self, "", text_color=ERROR)
         self._error_label.pack(pady=(10, 0))
 
     def on_enter(self):

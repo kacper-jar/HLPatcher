@@ -1,6 +1,7 @@
 import customtkinter as ctk
 from patcher.ui.base_page import BasePage
 from patcher.ui.page_route import PageRoute
+from patcher.ui.widgets import CARD_COLOR, CARD_RADIUS, GROUP_COLOR, Hint, Status
 from patcher.core import Component, Planner
 
 
@@ -8,36 +9,15 @@ class SelectionPage(BasePage):
     def __init__(self, parent, app, **kwargs):
         super().__init__(parent, app, **kwargs)
 
-        hint_label = ctk.CTkLabel(
-            self,
-            text=self._app.i18n.t("selection_hint"),
-            justify="center",
-            font=ctk.CTkFont(size=12),
-            wraplength=350,
-        )
-        hint_label.pack(pady=(0, 10))
+        Hint(self, self._app.i18n.t("selection_hint")).pack(pady=(0, 10))
 
-        self._scroll_frame = ctk.CTkScrollableFrame(self, fg_color="gray20", corner_radius=8)
-        self._scroll_frame.pack(fill="both", expand=True, padx=20, pady=10)
+        self._scroll_frame = ctk.CTkScrollableFrame(self, fg_color=CARD_COLOR, corner_radius=CARD_RADIUS)
+        self._scroll_frame.pack(fill="both", expand=True, padx=20, pady=(5, 10))
 
-        self._time_label = ctk.CTkLabel(
-            self,
-            text=self._app.i18n.t("selection_time_est", mins=0),
-            font=ctk.CTkFont(size=13, weight="bold"),
-            text_color="gray70",
-            wraplength=350,
-            justify="center",
-        )
+        self._time_label = Status(self, self._app.i18n.t("selection_time_est", mins=0), muted=True)
         self._time_label.pack(pady=(0, 2))
 
-        self._space_label = ctk.CTkLabel(
-            self,
-            text=self._app.i18n.t("selection_space_est", mb=0),
-            font=ctk.CTkFont(size=13, weight="bold"),
-            text_color="gray70",
-            wraplength=350,
-            justify="center",
-        )
+        self._space_label = Status(self, self._app.i18n.t("selection_space_est", mb=0), muted=True)
         self._space_label.pack(pady=(0, 10))
 
         self._checkboxes: dict[str, ctk.CTkCheckBox] = {}
@@ -63,7 +43,7 @@ class SelectionPage(BasePage):
         parent_var = ctk.BooleanVar(value=False)
         self._checkbox_vars[parent_key] = parent_var
 
-        parent_frame = ctk.CTkFrame(self._scroll_frame, fg_color="gray25", corner_radius=6)
+        parent_frame = ctk.CTkFrame(self._scroll_frame, fg_color=GROUP_COLOR, corner_radius=6)
         parent_frame.pack(fill="x", padx=5, pady=(10, 2))
 
         child_keys = []

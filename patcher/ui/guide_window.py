@@ -3,6 +3,9 @@ from typing import TYPE_CHECKING
 
 import customtkinter as ctk
 
+from patcher.ui.base_page import PageHeader
+from patcher.ui.widgets import Card
+
 if TYPE_CHECKING:
     from patcher.app import App
 
@@ -21,17 +24,9 @@ class BaseGuideWindow(ctk.CTkToplevel):
         self.attributes("-topmost", True)
         self.after(200, lambda: self.attributes("-topmost", False))
 
-        self.header_frame = ctk.CTkFrame(self, height=60, corner_radius=0)
-        self.header_frame.pack(fill="x")
-        self.header_frame.pack_propagate(False)
-
-        self.title_label = ctk.CTkLabel(
-            self.header_frame,
-            text=title,
-            font=ctk.CTkFont(size=20, weight="bold"),
-            anchor="w",
-        )
-        self.title_label.pack(fill="x", padx=20, pady=15)
+        header = PageHeader(self)
+        header.pack(fill="x")
+        header.set_title(title)
 
         self.content_frame = ctk.CTkScrollableFrame(self, fg_color="transparent")
         self.content_frame.pack(fill="both", expand=True, pady=(10, 0))
@@ -52,31 +47,12 @@ class BaseGuideWindow(ctk.CTkToplevel):
 
     def add_step(self, title_key: str, desc_key: str, command: str = "", button_url: str = "",
                  button_text_key: str = ""):
-        card = ctk.CTkFrame(self.content_frame, fg_color="gray20", corner_radius=8)
-        card.pack(fill="x", padx=20, pady=5)
-
-        title_label = ctk.CTkLabel(
-            card,
-            text=self._app.i18n.t(title_key),
-            font=ctk.CTkFont(weight="bold"),
-            anchor="w",
-            wraplength=500,
-            justify="left",
-        )
-        title_label.pack(fill="x", padx=15, pady=(10, 5))
-
-        desc_label = ctk.CTkLabel(
-            card,
-            text=self._app.i18n.t(desc_key),
-            wraplength=500,
-            justify="left",
-            anchor="w"
-        )
-        desc_label.pack(fill="x", padx=15, pady=(0, 10))
+        card = Card(self.content_frame, text_width=500)
+        card.add_title(self._app.i18n.t(title_key))
+        card.add_text(self._app.i18n.t(desc_key))
 
         if command:
-            cmd_container = ctk.CTkFrame(card, fg_color="black", corner_radius=6)
-            cmd_container.pack(fill="x", padx=15, pady=(0, 10))
+            cmd_container = card.add(ctk.CTkFrame(card.body, fg_color="black", corner_radius=6), gap=10)
 
             cmd_box = ctk.CTkTextbox(
                 cmd_container,
@@ -105,9 +81,4 @@ class BaseGuideWindow(ctk.CTkToplevel):
 
         if button_url:
             btn_text = self._app.i18n.t(button_text_key) if button_text_key else self._app.i18n.t("btn_open_link")
-            btn = ctk.CTkButton(
-                card,
-                text=btn_text,
-                command=lambda url=button_url: webbrowser.open(url)
-            )
-            btn.pack(fill="x", padx=15, pady=(0, 10))
+            card.add_button(btn_text, lambda url=button_url: webbrowser.open(url))

@@ -6,6 +6,7 @@ from pathlib import Path
 from queue import Empty, SimpleQueue
 from patcher.ui.base_page import BasePage
 from patcher.ui.page_route import PageRoute
+from patcher.ui.widgets import Status
 from patcher.core import FailureReport, Patcher, Planner
 
 logger = logging.getLogger(__name__)
@@ -15,13 +16,7 @@ class ProgressPage(BasePage):
     def __init__(self, parent, app, **kwargs):
         super().__init__(parent, app, **kwargs)
 
-        self._status_label = ctk.CTkLabel(
-            self,
-            text=self._app.i18n.t("progress_preparing"),
-            font=ctk.CTkFont(size=14, weight="bold"),
-            wraplength=350,
-            justify="center",
-        )
+        self._status_label = Status(self, self._app.i18n.t("progress_preparing"))
         self._status_label.pack(pady=(20, 10))
 
         self._progress_bar = ctk.CTkProgressBar(self, width=340)
@@ -32,23 +27,10 @@ class ProgressPage(BasePage):
         self._step_progress_bar.pack(pady=(10, 10), padx=20)
         self._step_progress_bar.set(0)
 
-        self._step_label = ctk.CTkLabel(
-            self,
-            text=self._app.i18n.t("progress_step_format", current=0, total=0),
-            font=ctk.CTkFont(size=14, weight="bold"),
-            wraplength=350,
-            justify="center",
-        )
+        self._step_label = Status(self, self._app.i18n.t("progress_step_format", current=0, total=0))
         self._step_label.pack(pady=(0, 10))
 
-        self._elapsed_time_label = ctk.CTkLabel(
-            self,
-            text=self._app.i18n.t("progress_time_format", mins=0, secs=0),
-            font=ctk.CTkFont(size=13, weight="bold"),
-            text_color="gray70",
-            wraplength=350,
-            justify="center",
-        )
+        self._elapsed_time_label = Status(self, self._app.i18n.t("progress_time_format", mins=0, secs=0), muted=True)
         self._elapsed_time_label.pack(pady=(5, 10))
 
         self._patching_thread = None
