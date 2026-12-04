@@ -1,3 +1,4 @@
+import gc
 import io
 
 import customtkinter as ctk
@@ -81,6 +82,7 @@ def tk_root():
     yield root
     root.update()
     root.destroy()
+    gc.collect()
 
 
 @pytest.fixture
