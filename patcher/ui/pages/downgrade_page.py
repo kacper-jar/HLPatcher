@@ -5,6 +5,7 @@ from patcher.core import Planner
 from patcher.ui.base_page import BasePage
 from patcher.ui.guide_window import BaseGuideWindow
 from patcher.ui.page_route import PageRoute
+from patcher.ui.widgets import ERROR, SUCCESS, SUCCESS_BUTTON, Card
 
 
 class DowngradePage(BasePage):
@@ -48,8 +49,7 @@ class DowngradePage(BasePage):
             group_key = group['group_key']
             components = group['components']
 
-            card_frame = ctk.CTkFrame(self._scroll_frame, fg_color="gray20", corner_radius=8)
-            card_frame.pack(fill="x", padx=20, pady=5)
+            card = Card(self._scroll_frame)
 
             if len(components) == 1:
                 title_text = components[0].name
@@ -58,26 +58,13 @@ class DowngradePage(BasePage):
                 suffix = self._app.i18n.t("downgrade_group_others", count=others_count)
                 title_text = f"{components[0].name}{suffix}"
 
-            card_title = ctk.CTkLabel(
-                card_frame,
-                text=title_text,
-                font=ctk.CTkFont(weight="bold"),
-                anchor="w",
-                wraplength=320,
-                justify="left",
-            )
-            card_title.pack(fill="x", padx=15, pady=(10, 10))
-
-            card_btn = ctk.CTkButton(
-                card_frame,
-                text=self._app.i18n.t("downgrade_guide_btn"),
-                command=lambda g_key=group_key: self._open_downgrade_guide(g_key),
-            )
-            card_btn.pack(fill="x", padx=15, pady=(0, 10))
+            card.add_title(title_text)
+            card_btn = card.add_button(self._app.i18n.t("downgrade_guide_btn"),
+                                       lambda g_key=group_key: self._open_downgrade_guide(g_key))
 
             card_key = f"{game.name}_{group_key}"
             self._cards[card_key] = {
-                'frame': card_frame,
+                'frame': card,
                 'btn': card_btn,
                 'game': game,
                 'components': components,
@@ -154,9 +141,8 @@ class DowngradePage(BasePage):
             if group_match:
                 card_info['btn'].configure(
                     text=self._app.i18n.t("downgraded_success_btn"),
-                    fg_color="green",
-                    hover_color="dark green",
-                    state="disabled"
+                    state="disabled",
+                    **SUCCESS_BUTTON
                 )
             else:
                 all_match = False
@@ -170,12 +156,12 @@ class DowngradePage(BasePage):
         if remaining_count > 0:
             self._status_label.configure(
                 text=self._app.i18n.t("downgrade_status_remaining", count=remaining_count),
-                text_color="#e74c3c"
+                text_color=ERROR
             )
         else:
             self._status_label.configure(
                 text=self._app.i18n.t("downgrade_status_all"),
-                text_color="#2ecc71"
+                text_color=SUCCESS
             )
 
         self._app.footer.set_next_enabled(all_match)

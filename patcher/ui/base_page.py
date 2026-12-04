@@ -2,6 +2,7 @@ from typing import TYPE_CHECKING
 import customtkinter as ctk
 
 from patcher.ui.page_route import PageRoute
+from patcher.ui.widgets import DANGER_BUTTON, SECONDARY_BUTTON
 
 if TYPE_CHECKING:
     from patcher.app import App
@@ -75,8 +76,7 @@ class NavigationFooter(ctk.CTkFrame):
             text="Quit",
             width=80,
             command=on_quit,
-            fg_color="#c0392b",
-            hover_color="#e74c3c",
+            **DANGER_BUTTON,
         )
         self._quit_button.grid(row=0, column=0, padx=10, pady=10, sticky="w")
 
@@ -91,8 +91,7 @@ class NavigationFooter(ctk.CTkFrame):
             text="Back",
             width=80,
             command=on_back,
-            fg_color="gray40",
-            hover_color="gray50",
+            **SECONDARY_BUTTON,
         )
         self._back_button.grid(row=0, column=2, padx=(0, 5), pady=10, sticky="e")
 

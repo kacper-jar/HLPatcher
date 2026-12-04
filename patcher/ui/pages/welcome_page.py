@@ -3,115 +3,32 @@ import patcher
 from patcher.core import DONATE_URL, THANKS_URL, TRANSLATE_URL
 from patcher.ui.base_page import BasePage
 from patcher.ui.page_route import PageRoute
+from patcher.ui.widgets import SPONSOR, SPONSOR_BUTTON, Card
 
 
 class WelcomePage(BasePage):
     def __init__(self, parent, app, **kwargs):
         super().__init__(parent, app, **kwargs)
 
-        about_frame = ctk.CTkFrame(self, fg_color="gray20", corner_radius=8)
-        about_frame.pack(fill="x", padx=20, pady=5)
+        t = self._app.i18n.t
 
-        about_title = ctk.CTkLabel(
-            about_frame,
-            text=self._app.i18n.t("welcome_about_title"),
-            font=ctk.CTkFont(weight="bold"),
-            anchor="w",
-            wraplength=320,
-            justify="left",
-        )
-        about_title.pack(fill="x", padx=15, pady=(10, 0))
+        about = Card(self)
+        about.add_title(t("welcome_about_title"))
+        about.add_text(t("welcome_about_desc"))
 
-        about_label = ctk.CTkLabel(
-            about_frame,
-            text=self._app.i18n.t("welcome_about_desc"),
-            anchor="w",
-            wraplength=320,
-            justify="left",
-        )
-        about_label.pack(fill="x", padx=15, pady=(2, 10))
+        translations = Card(self)
+        translations.add_title(t("welcome_translations_title"))
+        translations.add_text(t("welcome_translations_desc"))
+        translations.add_button(t("welcome_translations_btn"), self._open_translation_site)
 
-        trans_frame = ctk.CTkFrame(self, fg_color="gray20", corner_radius=8)
-        trans_frame.pack(fill="x", padx=20, pady=5)
+        credits = Card(self)
+        credits.add_title(t("welcome_credits_title"))
+        credits.add_text(t("welcome_credits_desc"))
+        credits.add_button(t("welcome_credits_btn"), self._open_credits_site)
 
-        trans_title = ctk.CTkLabel(
-            trans_frame,
-            text=self._app.i18n.t("welcome_translations_title"),
-            font=ctk.CTkFont(weight="bold"),
-            anchor="w",
-            wraplength=320,
-            justify="left",
-        )
-        trans_title.pack(fill="x", padx=15, pady=(10, 0))
-
-        trans_label = ctk.CTkLabel(
-            trans_frame,
-            text=self._app.i18n.t("welcome_translations_desc"),
-            anchor="w",
-            wraplength=320,
-            justify="left",
-        )
-        trans_label.pack(fill="x", padx=15, pady=(2, 10))
-
-        trans_btn = ctk.CTkButton(
-            trans_frame,
-            text=self._app.i18n.t("welcome_translations_btn"),
-            command=self._open_translation_site,
-        )
-        trans_btn.pack(fill="x", padx=15, pady=(0, 10))
-
-        credits_frame = ctk.CTkFrame(self, fg_color="gray20", corner_radius=8)
-        credits_frame.pack(fill="x", padx=20, pady=5)
-
-        credits_title = ctk.CTkLabel(
-            credits_frame,
-            text=self._app.i18n.t("welcome_credits_title"),
-            font=ctk.CTkFont(weight="bold"),
-            anchor="w",
-            wraplength=320,
-            justify="left",
-        )
-        credits_title.pack(fill="x", padx=15, pady=(10, 0))
-
-        credits_label = ctk.CTkLabel(
-            credits_frame,
-            text=self._app.i18n.t("welcome_credits_desc"),
-            anchor="w",
-            wraplength=320,
-            justify="left",
-        )
-        credits_label.pack(fill="x", padx=15, pady=(2, 10))
-
-        credits_btn = ctk.CTkButton(
-            credits_frame,
-            text=self._app.i18n.t("welcome_credits_btn"),
-            command=self._open_credits_site,
-        )
-        credits_btn.pack(fill="x", padx=15, pady=(0, 10))
-
-        sponsor_frame = ctk.CTkFrame(self, fg_color="gray20", corner_radius=8)
-        sponsor_frame.pack(fill="x", padx=20, pady=5)
-
-        sponsor_title = ctk.CTkLabel(
-            sponsor_frame,
-            text=self._app.i18n.t("welcome_sponsor_title"),
-            font=ctk.CTkFont(weight="bold"),
-            text_color="#FFDD00",
-            anchor="w",
-            wraplength=320,
-            justify="left",
-        )
-        sponsor_title.pack(fill="x", padx=15, pady=(10, 5))
-
-        sponsor_btn = ctk.CTkButton(
-            sponsor_frame,
-            text="Buy Me a Coffee",
-            fg_color="#FFDD00",
-            text_color="black",
-            hover_color="#E6C700",
-            command=self._open_sponsor_site,
-        )
-        sponsor_btn.pack(fill="x", padx=15, pady=(0, 10))
+        sponsor = Card(self)
+        sponsor.add_title(t("welcome_sponsor_title"), color=SPONSOR)
+        sponsor.add_button("Buy Me a Coffee", self._open_sponsor_site, **SPONSOR_BUTTON)
 
     def get_title(self) -> str:
         return self._app.i18n.t("welcome_title", version=patcher.__version__)
