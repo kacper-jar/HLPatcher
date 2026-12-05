@@ -3,7 +3,7 @@ import customtkinter as ctk
 from patcher.core import RELEASES_URL
 from patcher.ui.base_page import BasePage
 from patcher.ui.page_route import PageRoute
-from patcher.ui.widgets import SUCCESS_BUTTON, Message, Note, Status
+from patcher.ui.widgets import Message, Note, Status
 
 
 class UpdateAvailablePage(BasePage):
@@ -20,7 +20,6 @@ class UpdateAvailablePage(BasePage):
             self,
             text=self._app.i18n.t("update_btn"),
             command=self._open_github,
-            **SUCCESS_BUTTON,
         )
         self.github_button.pack(pady=20)
 

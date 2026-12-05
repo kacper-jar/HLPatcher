@@ -6,24 +6,26 @@ from pathlib import Path
 from queue import Empty, SimpleQueue
 from patcher.ui.base_page import BasePage
 from patcher.ui.page_route import PageRoute
-from patcher.ui.widgets import Status
+from patcher.ui.widgets import TEXT_WIDTH, Status
 from patcher.core import FailureReport, Patcher, Planner
 
 logger = logging.getLogger(__name__)
 
 
 class ProgressPage(BasePage):
+    step = 5
+
     def __init__(self, parent, app, **kwargs):
         super().__init__(parent, app, **kwargs)
 
         self._status_label = Status(self, self._app.i18n.t("progress_preparing"))
         self._status_label.pack(pady=(20, 10))
 
-        self._progress_bar = ctk.CTkProgressBar(self, width=340)
+        self._progress_bar = ctk.CTkProgressBar(self, width=TEXT_WIDTH)
         self._progress_bar.pack(pady=10, padx=20)
         self._progress_bar.set(0)
 
-        self._step_progress_bar = ctk.CTkProgressBar(self, width=340)
+        self._step_progress_bar = ctk.CTkProgressBar(self, width=TEXT_WIDTH)
         self._step_progress_bar.pack(pady=(10, 10), padx=20)
         self._step_progress_bar.set(0)
 

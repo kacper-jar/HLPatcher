@@ -1,12 +1,13 @@
 import subprocess
 import webbrowser
-import customtkinter as ctk
 from patcher.core import PATCHING_ISSUE_URL
 from patcher.ui.base_page import BasePage
 from patcher.ui.widgets import ERROR, Card, Note
 
 
 class FailurePage(BasePage):
+    step = 5
+
     def __init__(self, parent, app, **kwargs):
         super().__init__(parent, app, **kwargs)
 
@@ -18,7 +19,7 @@ class FailurePage(BasePage):
 
         self._help = Card(self)
         self._help_label = self._help.add_text(t("failure_help"))
-        self._report_button = ctk.CTkButton(self._help.body, text=t("failure_report_btn"), command=self._show_report)
+        self._report_button = self._help.add_button(t("failure_report_btn"), self._show_report)
         self._issue_button = self._help.add_button(t("failure_issue_btn"), self._open_github_issue)
         self._help.add(Note(self._help.body, t("failure_note")))
 

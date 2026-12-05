@@ -9,6 +9,8 @@ CLASSIC = "half-life-2"
 
 
 class Hl2EditionPage(BasePage):
+    step = 2
+
     def __init__(self, parent, app, **kwargs):
         super().__init__(parent, app, **kwargs)
 

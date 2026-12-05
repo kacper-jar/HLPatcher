@@ -1,24 +1,34 @@
+import re
+
 import customtkinter as ctk
 from patcher.ui.base_page import BasePage
 from patcher.ui.page_route import PageRoute
-from patcher.ui.widgets import CARD_COLOR, CARD_RADIUS, GROUP_COLOR, Hint, Status
+from patcher.ui.widgets import CARD_STYLE, RAISED, SIDE_CARD_WIDTH, Hint
 from patcher.core import Component, Planner
 
 
 class SelectionPage(BasePage):
+    step = 2
+
     def __init__(self, parent, app, **kwargs):
         super().__init__(parent, app, **kwargs)
 
         Hint(self, self._app.i18n.t("selection_hint")).pack(pady=(0, 10))
 
-        self._scroll_frame = ctk.CTkScrollableFrame(self, fg_color=CARD_COLOR, corner_radius=CARD_RADIUS)
-        self._scroll_frame.pack(fill="both", expand=True, padx=20, pady=(5, 10))
+        body = ctk.CTkFrame(self, fg_color="transparent")
+        body.pack(fill="both", expand=True, padx=20, pady=(0, 8))
+        body.grid_columnconfigure(0, weight=1)
+        body.grid_rowconfigure(0, weight=1)
 
-        self._time_label = Status(self, self._app.i18n.t("selection_time_est", mins=0), muted=True)
-        self._time_label.pack(pady=(0, 2))
+        self._scroll_frame = ctk.CTkScrollableFrame(body, **CARD_STYLE)
+        self._scroll_frame.grid(row=0, column=0, sticky="nsew", padx=(0, 12))
 
-        self._space_label = Status(self, self._app.i18n.t("selection_space_est", mb=0), muted=True)
-        self._space_label.pack(pady=(0, 10))
+        estimates = ctk.CTkFrame(body, width=SIDE_CARD_WIDTH, **CARD_STYLE)
+        estimates.grid(row=0, column=1, sticky="new")
+        self._time_label = self._estimate_label(estimates)
+        self._time_label.pack(padx=16, pady=(14, 4))
+        self._space_label = self._estimate_label(estimates)
+        self._space_label.pack(padx=16, pady=(4, 14))
 
         self._checkboxes: dict[str, ctk.CTkCheckBox] = {}
         self._checkbox_vars: dict[str, ctk.BooleanVar] = {}
@@ -43,8 +53,8 @@ class SelectionPage(BasePage):
         parent_var = ctk.BooleanVar(value=False)
         self._checkbox_vars[parent_key] = parent_var
 
-        parent_frame = ctk.CTkFrame(self._scroll_frame, fg_color=GROUP_COLOR, corner_radius=6)
-        parent_frame.pack(fill="x", padx=5, pady=(10, 2))
+        parent_frame = ctk.CTkFrame(self._scroll_frame, fg_color=RAISED, corner_radius=6)
+        parent_frame.pack(fill="x", padx=4, pady=(8, 4))
 
         child_keys = []
 
@@ -85,7 +95,7 @@ class SelectionPage(BasePage):
             else:
                 nothing_to_patch = False
 
-            child_checkbox.pack(fill="x", padx=25, pady=2)
+            child_checkbox.pack(fill="x", padx=(28, 8), pady=3)
             self._checkboxes[child_key] = child_checkbox
 
         self._parent_children[game.name] = child_keys
@@ -120,8 +130,17 @@ class SelectionPage(BasePage):
 
     def _update_estimations(self):
         total_mins, total_mb = self._planner.estimate(self._selected_components())
-        self._time_label.configure(text=self._app.i18n.t("selection_time_est", mins=total_mins))
-        self._space_label.configure(text=self._app.i18n.t("selection_space_est", mb=total_mb))
+        self._time_label.configure(text=self._estimate_text("selection_time_est", mins=total_mins))
+        self._space_label.configure(text=self._estimate_text("selection_space_est", mb=total_mb))
+
+    @staticmethod
+    def _estimate_label(parent) -> ctk.CTkLabel:
+        width = SIDE_CARD_WIDTH - 32
+        return ctk.CTkLabel(parent, text="", font=ctk.CTkFont(size=13), width=width, wraplength=width, anchor="w",
+                            justify="left")
+
+    def _estimate_text(self, key: str, **values) -> str:
+        return re.sub(r"([:：])\s*", "\\1\n", self._app.i18n.t(key, **values), count=1)
 
     def _selected_components(self) -> list[Component]:
         selected = []

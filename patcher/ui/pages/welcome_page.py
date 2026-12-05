@@ -1,12 +1,15 @@
+import webbrowser
 import customtkinter as ctk
 import patcher
 from patcher.core import DONATE_URL, THANKS_URL, TRANSLATE_URL
 from patcher.ui.base_page import BasePage
 from patcher.ui.page_route import PageRoute
-from patcher.ui.widgets import SPONSOR, SPONSOR_BUTTON, Card
+from patcher.ui.widgets import MUTED, ROW_TEXT_WIDTH, SPONSOR_BUTTON, Card
 
 
 class WelcomePage(BasePage):
+    shows_logo = True
+
     def __init__(self, parent, app, **kwargs):
         super().__init__(parent, app, **kwargs)
 
@@ -14,21 +17,20 @@ class WelcomePage(BasePage):
 
         about = Card(self)
         about.add_title(t("welcome_about_title"))
-        about.add_text(t("welcome_about_desc"))
+        about.add_text(t("welcome_about_desc"), color=MUTED)
 
-        translations = Card(self)
-        translations.add_title(t("welcome_translations_title"))
-        translations.add_text(t("welcome_translations_desc"))
-        translations.add_button(t("welcome_translations_btn"), self._open_translation_site)
+        for title_key, desc_key, button_key, url in [
+            ("welcome_translations_title", "welcome_translations_desc", "welcome_translations_btn", TRANSLATE_URL),
+            ("welcome_credits_title", "welcome_credits_desc", "welcome_credits_btn", THANKS_URL),
+        ]:
+            row = Card(self, text_width=ROW_TEXT_WIDTH)
+            row.add_title(t(title_key))
+            row.add_text(t(desc_key), color=MUTED)
+            row.add_action(t(button_key), lambda link=url: webbrowser.open(link))
 
-        credits = Card(self)
-        credits.add_title(t("welcome_credits_title"))
-        credits.add_text(t("welcome_credits_desc"))
-        credits.add_button(t("welcome_credits_btn"), self._open_credits_site)
-
-        sponsor = Card(self)
-        sponsor.add_title(t("welcome_sponsor_title"), color=SPONSOR)
-        sponsor.add_button("Buy Me a Coffee", self._open_sponsor_site, **SPONSOR_BUTTON)
+        sponsor = Card(self, text_width=ROW_TEXT_WIDTH)
+        sponsor.add_title(t("welcome_sponsor_title"))
+        sponsor.add_action("Buy Me a Coffee", lambda: webbrowser.open(DONATE_URL), **SPONSOR_BUTTON)
 
     def get_title(self) -> str:
         return self._app.i18n.t("welcome_title", version=patcher.__version__)
@@ -60,15 +62,3 @@ class WelcomePage(BasePage):
             if self._app.i18n.get_language_name(code) == selected_name:
                 self._app.i18n.set_language(code)
                 break
-
-    def _open_translation_site(self):
-        import webbrowser
-        webbrowser.open(TRANSLATE_URL)
-
-    def _open_credits_site(self):
-        import webbrowser
-        webbrowser.open(THANKS_URL)
-
-    def _open_sponsor_site(self):
-        import webbrowser
-        webbrowser.open(DONATE_URL)

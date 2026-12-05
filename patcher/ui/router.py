@@ -69,6 +69,8 @@ class Router:
 
         page = self._page_instances[page_key]
         self.header.set_title(page.get_title())
+        self.header.set_step(page.step)
+        self.header.set_logo_visible(page.shows_logo)
         self.footer.set_back_visible(page.show_back_button())
         self.footer.set_next_visible(page.show_next_button())
         self.footer.set_next_text(page.get_next_button_text())

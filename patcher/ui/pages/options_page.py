@@ -2,10 +2,12 @@ import customtkinter as ctk
 from patcher.ui.base_page import BasePage
 from patcher.ui.page_route import PageRoute
 from patcher.ui.widgets import Card
-from patcher.core import PatchMode, EngineType
+from patcher.core import PatchMode
 
 
 class OptionsPage(BasePage):
+    step = 3
+
     def __init__(self, parent, app, **kwargs):
         super().__init__(parent, app, **kwargs)
 

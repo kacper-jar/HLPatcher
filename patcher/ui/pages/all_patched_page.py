@@ -3,6 +3,7 @@ from patcher.ui.page_route import PageRoute
 
 
 class AllPatchedPage(MessagePage):
+    step = 1
     title_key = "all_patched_title"
     text_key = "all_patched_desc"
 
