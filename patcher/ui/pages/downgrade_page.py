@@ -5,10 +5,12 @@ from patcher.core import Planner
 from patcher.ui.base_page import BasePage
 from patcher.ui.guide_window import BaseGuideWindow
 from patcher.ui.page_route import PageRoute
-from patcher.ui.widgets import ERROR, SUCCESS, SUCCESS_BUTTON, Card
+from patcher.ui.widgets import DONE_BUTTON, ERROR, SUCCESS, Card
 
 
 class DowngradePage(BasePage):
+    step = 4
+
     def __init__(self, parent, app, **kwargs):
         super().__init__(parent, app, **kwargs)
 
@@ -24,9 +26,6 @@ class DowngradePage(BasePage):
         self._cards.clear()
         self._file_hashes.clear()
         self._guides.clear()
-
-        self._scroll_frame = ctk.CTkScrollableFrame(self, fg_color="transparent")
-        self._scroll_frame.pack(fill="both", expand=True)
 
         context = self._app.context
 
@@ -49,7 +48,7 @@ class DowngradePage(BasePage):
             group_key = group['group_key']
             components = group['components']
 
-            card = Card(self._scroll_frame)
+            card = Card(self)
 
             if len(components) == 1:
                 title_text = components[0].name
@@ -142,7 +141,7 @@ class DowngradePage(BasePage):
                 card_info['btn'].configure(
                     text=self._app.i18n.t("downgraded_success_btn"),
                     state="disabled",
-                    **SUCCESS_BUTTON
+                    **DONE_BUTTON
                 )
             else:
                 all_match = False
@@ -187,7 +186,7 @@ class DowngradePage(BasePage):
             text="",
             font=ctk.CTkFont(weight="bold", size=11),
             justify="center",
-            wraplength=130,
+            wraplength=260,
         )
         self._status_label.pack(expand=True, fill="both")
         return frame

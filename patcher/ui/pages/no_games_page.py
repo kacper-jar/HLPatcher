@@ -3,6 +3,7 @@ from patcher.ui.page_route import PageRoute
 
 
 class NoGamesPage(MessagePage):
+    step = 1
     title_key = "no_games_title"
     text_key = "no_games_desc"
 

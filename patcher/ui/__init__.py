@@ -15,6 +15,7 @@ from .pages import (
     UpdateAvailablePage,
 )
 from .router import Router
+from .widgets import ScrollArea, apply_theme
 
 __all__ = [
     "PageRoute",
@@ -34,4 +35,6 @@ __all__ = [
     "DowngradePage",
     "WelcomePage",
     "UpdateAvailablePage",
+    "ScrollArea",
+    "apply_theme",
 ]

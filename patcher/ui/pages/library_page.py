@@ -3,12 +3,14 @@ from pathlib import Path
 from tkinter import filedialog
 from patcher.ui.base_page import BasePage
 from patcher.ui.page_route import PageRoute
-from patcher.ui.widgets import ERROR, Card, Hint
+from patcher.ui.widgets import ERROR, SECONDARY_BUTTON, Card, Hint
 
 DEFAULT_STEAM_PATH = Path.home() / "Library" / "Application Support" / "Steam" / "steamapps" / "common"
 
 
 class LibraryPage(BasePage):
+    step = 1
+
     def __init__(self, parent, app, **kwargs):
         super().__init__(parent, app, **kwargs)
 
@@ -23,6 +25,7 @@ class LibraryPage(BasePage):
             path_row,
             textvariable=self._path_var,
             width=300,
+            height=34,
         )
         self._path_entry.pack(side="left", fill="x", expand=True, padx=(0, 5))
 
@@ -30,7 +33,9 @@ class LibraryPage(BasePage):
             path_row,
             text="...",
             width=80,
+            height=34,
             command=self._browse,
+            **SECONDARY_BUTTON,
         )
         browse_button.pack(side="right", padx=(5, 0))
 

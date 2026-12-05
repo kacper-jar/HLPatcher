@@ -8,7 +8,6 @@ import customtkinter as ctk
 import patcher
 from patcher.core import (
     AppConfig,
-    EngineType,
     GameDetector,
     GuideRegistry,
     I18n,
@@ -17,20 +16,21 @@ from patcher.core import (
     UpdateInfo,
     Updater,
 )
-from patcher.ui import NavigationFooter, PageHeader, PageRoute, Router
+from patcher.ui import NavigationFooter, PageHeader, PageRoute, Router, ScrollArea, apply_theme
 
 logger = logging.getLogger(__name__)
 
 
 class App(ctk.CTk):
     def __init__(self, config: AppConfig):
+        apply_theme()
         super().__init__()
         self.config = config
         self._quitting = False
 
         self.title("HLPatcher")
-        self.geometry("420x620")
-        self.minsize(420, 620)
+        self.geometry("720x560")
+        self.minsize(720, 560)
         self.resizable(False, False)
         self.protocol("WM_DELETE_WINDOW", self._on_quit)
         self.createcommand("::tk::mac::Quit", self._on_quit)
@@ -39,9 +39,6 @@ class App(ctk.CTk):
         self.attributes("-topmost", True)
         self.focus_force()
         self.after(200, lambda: self.attributes("-topmost", False))
-
-        ctk.set_appearance_mode("dark")
-        ctk.set_default_color_theme("blue")
 
         self.context = PatchContext(
             script_dir=Path(__file__).resolve().parent.parent,
@@ -63,8 +60,8 @@ class App(ctk.CTk):
         self._header = PageHeader(self)
         self._header.pack(fill="x")
 
-        self._content_frame = ctk.CTkFrame(self, fg_color="transparent")
-        self._content_frame.pack(fill="both", expand=True, pady=(20, 0))
+        self._content_frame = ScrollArea(self)
+        self._content_frame.pack(fill="both", expand=True, padx=20, pady=(16, 0))
 
         self.footer = NavigationFooter(
             self,

@@ -62,9 +62,17 @@ def page_class(route, **attributes):
 
 class FakeHeader:
     title = None
+    step = None
+    logo_visible = None
 
     def set_title(self, title):
         self.title = title
+
+    def set_step(self, step):
+        self.step = step
+
+    def set_logo_visible(self, visible):
+        self.logo_visible = visible
 
 
 class FakeFooter:
