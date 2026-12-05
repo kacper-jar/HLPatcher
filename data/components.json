@@ -13,7 +13,7 @@
         "type": "goldsrc-engine-fetcher",
         "url": "https://github.com/FWGS/xash3d-fwgs",
         "patch_dir_name": "xash3d-fwgs",
-        "stable_commit": "bc1b4515e1f61ebdb76465b498aec1bedde12217",
+        "stable_commit": "364b08f1f654587df9f17bbc371607242894e2de",
         "force_stable": false
       },
       {
@@ -191,7 +191,7 @@
         "type": "git-fetcher",
         "url": "https://github.com/Velaron/cs16-client",
         "patch_dir_name": "cs16-client",
-        "stable_commit": "4120cba6ca205bed0e0b5e02a9ed51e08d73b080",
+        "stable_commit": "6a6e96b4c71173d6d16a531cdb4fb7bc4c90093f",
         "force_stable": false
       },
       {
