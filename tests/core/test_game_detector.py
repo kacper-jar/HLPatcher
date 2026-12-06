@@ -41,7 +41,7 @@ def game_configs(pytestconfig):
 @pytest.fixture
 def full_library(tmp_path, definitions, game_configs):
     for game in game_configs.values():
-        touch(tmp_path / game["folder"] / game["executable"])
+        touch(tmp_path / game["folder"] / game["install_marker"])
     for definition in definitions:
         (tmp_path / game_configs[definition["game"]]["folder"] / definition["subfolder"]).mkdir(exist_ok=True)
     return tmp_path

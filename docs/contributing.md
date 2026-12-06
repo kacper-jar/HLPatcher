@@ -70,13 +70,13 @@ listed, so a game must come after every game its components depend on.
 
 #### Fields
 
-| Key               | Required | Description                                                                                                                                    |
-|:------------------|:---------|:-----------------------------------------------------------------------------------------------------------------------------------------------|
-| `id`              | Yes      | Unique name that components use to refer to this game.                                                                                         |
-| `folder`          | Yes      | Folder name inside the games folder, for example `Half-Life 2`.                                                                                |
-| `executable`      | Yes      | File in that folder that shows the game is installed, for example `hl2_osx`.                                                                   |
-| `engine_type`     | Yes      | `GoldSrc` or `Source`.                                                                                                                         |
-| `fallback_marker` | No       | If `executable` is missing, the game still counts as installed when one of its component subfolders has this file, for example `gameinfo.txt`. |
+| Key               | Required | Description                                                                                                                                        |
+|:------------------|:---------|:---------------------------------------------------------------------------------------------------------------------------------------------------|
+| `id`              | Yes      | Unique name that components use to refer to this game.                                                                                             |
+| `folder`          | Yes      | Folder name inside the games folder, for example `Half-Life 2`.                                                                                    |
+| `install_marker`  | Yes      | File in that folder that shows the game is installed, for example `hl2_osx`.                                                                       |
+| `engine_type`     | Yes      | `GoldSrc` or `Source`.                                                                                                                             |
+| `fallback_marker` | No       | If `install_marker` is missing, the game still counts as installed when one of its component subfolders has this file, for example `gameinfo.txt`. |
 
 A key HLPatcher doesn't know stops the scan of the games folder with an error.
 
@@ -87,13 +87,13 @@ A key HLPatcher doesn't know stops the scan of the games folder with an error.
   {
     "id": "half-life-2",
     "folder": "Half-Life 2",
-    "executable": "hl2_osx",
+    "install_marker": "hl2_osx",
     "engine_type": "Source"
   },
   {
     "id": "counter-strike-source",
     "folder": "Counter-Strike Source",
-    "executable": "hl2_osx",
+    "install_marker": "hl2_osx",
     "engine_type": "Source",
     "fallback_marker": "gameinfo.txt"
   }

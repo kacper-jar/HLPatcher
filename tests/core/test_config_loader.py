@@ -5,7 +5,7 @@ import pytest
 from patcher.core import EngineType, GameConfig
 from patcher.core.config_loader import DATA_DIR, load_components_config, load_games_config
 
-HALF_LIFE = {"id": "half-life", "folder": "Half-Life", "executable": "hl_osx", "engine_type": "GoldSrc"}
+HALF_LIFE = {"id": "half-life", "folder": "Half-Life", "install_marker": "hl_osx", "engine_type": "GoldSrc"}
 
 
 @pytest.fixture
@@ -25,7 +25,7 @@ def test_reads_the_data_folder_shipped_with_the_patcher(pytestconfig):
 def test_turns_each_game_into_a_game_config(data_dir):
     write(data_dir, "games.json", [
         HALF_LIFE,
-        {"id": "day-of-defeat-source", "folder": "Day of Defeat Source", "executable": "hl2_osx",
+        {"id": "day-of-defeat-source", "folder": "Day of Defeat Source", "install_marker": "hl2_osx",
          "engine_type": "Source", "fallback_marker": "gameinfo.txt"},
     ])
 
@@ -38,8 +38,8 @@ def test_turns_each_game_into_a_game_config(data_dir):
 @pytest.mark.parametrize(("game", "error", "message"), [
     ({**HALF_LIFE, "engine_type": "Xash3D"}, ValueError, "'Xash3D' is not a valid EngineType"),
     ({**HALF_LIFE, "exe": "hl_osx"}, TypeError, "unexpected keyword argument 'exe'"),
-    ({key: value for key, value in HALF_LIFE.items() if key != "executable"}, TypeError,
-     "missing 1 required positional argument: 'executable'"),
+    ({key: value for key, value in HALF_LIFE.items() if key != "install_marker"}, TypeError,
+     "missing 1 required positional argument: 'install_marker'"),
 ], ids=["unknown-engine", "misspelled-field", "missing-field"])
 def test_rejects_a_game_it_cannot_read(data_dir, game, error, message):
     write(data_dir, "games.json", [game])
