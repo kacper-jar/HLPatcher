@@ -33,8 +33,8 @@ Here is a quick overview of the project's structure to help you navigate the cod
     - `workflows/commitlint.yml`: Validates commit messages against Conventional Commits.
     - `workflows/release.yml`: Triggered on a tag push - runs tests, creates a ZIP archive, and opens a draft GitHub Release.
     - `workflows/docs.yml`: Builds and deploys Zensical documentation.
-- `data/`: Game data, patches, guides, and localization files.
-    - `fixes/`: Game-specific patch scripts and binary fixes applied during the patching process.
+- `data/`: Game data, patches, guides, and localization files. Their formats are described in [Data Files](#data-files).
+    - `fixes/`: Source code patches applied to the fetched projects before they're built.
     - `guides/`: Game downgrade guides shown to the user (JSON format).
     - `locales/`: Translation files for each supported language.
     - `components.json`: Game component definitions used by the patcher.
@@ -54,6 +54,359 @@ Here is a quick overview of the project's structure to help you navigate the cod
 - `zensical.toml`: Zensical documentation configuration.
 - `requirements.txt`: Runtime dependencies.
 - `requirements-dev.txt`: Development dependencies.
+
+## Data Files
+
+The files in `data/` list the games HLPatcher supports, how it builds and installs each one, and the downgrade guides
+it shows. Adding or changing a game usually means editing only these files. `tests/data/test_data_files.py` checks
+most of the rules below, so a broken data file fails the tests before it can be merged.
+
+### games.json
+
+#### Description
+
+A list of the game installs HLPatcher looks for in the games folder. HLPatcher patches games in the order they're
+listed, so a game must come after every game its components depend on.
+
+#### Fields
+
+| Key               | Required | Description                                                                                                                                    |
+|:------------------|:---------|:-----------------------------------------------------------------------------------------------------------------------------------------------|
+| `id`              | Yes      | Unique name that components use to refer to this game.                                                                                         |
+| `folder`          | Yes      | Folder name inside the games folder, for example `Half-Life 2`.                                                                                |
+| `executable`      | Yes      | File in that folder that shows the game is installed, for example `hl2_osx`.                                                                   |
+| `engine_type`     | Yes      | `GoldSrc` or `Source`.                                                                                                                         |
+| `fallback_marker` | No       | If `executable` is missing, the game still counts as installed when one of its component subfolders has this file, for example `gameinfo.txt`. |
+
+A key HLPatcher doesn't know stops the scan of the games folder with an error.
+
+#### Examples
+
+```json
+[
+  {
+    "id": "half-life-2",
+    "folder": "Half-Life 2",
+    "executable": "hl2_osx",
+    "engine_type": "Source"
+  },
+  {
+    "id": "counter-strike-source",
+    "folder": "Counter-Strike Source",
+    "executable": "hl2_osx",
+    "engine_type": "Source",
+    "fallback_marker": "gameinfo.txt"
+  }
+]
+```
+
+### components.json
+
+#### Description
+
+A list of components: the parts of a game HLPatcher can patch, such as a mod folder or the engine. Each one belongs to
+one game from `games.json`. HLPatcher shows a component as already patched when it finds the files it installs:
+
+- GoldSrc engine: `libxash.dylib`, `libmenu.dylib` and `SDL2.framework` in the game folder.
+- GoldSrc mod: a `*_arm64.dylib` in the mod's `dlls` or `cl_dlls` folder.
+- Source game: `bin/libclient.dylib` and `bin/libserver.dylib` in the component's subfolder.
+
+#### Fields
+
+| Key                  | Required | Description                                                                                                                                                                                                                              |
+|:---------------------|:---------|:-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| `id`                 | Yes      | Unique name, used by `depends_on`.                                                                                                                                                                                                       |
+| `name`               | Yes      | Name shown in HLPatcher.                                                                                                                                                                                                                 |
+| `game`               | Yes      | `id` of its game in `games.json`.                                                                                                                                                                                                        |
+| `subfolder`          | Yes      | Folder inside the game folder, for example `hl2`. The component is only offered when this folder exists. Empty for the GoldSrc engine, which lives in the game folder itself.                                                            |
+| `steps`              | Yes      | Steps that fetch, patch, build and install the component, run in order. See [Step Types](#step-types).                                                                                                                                   |
+| `depends_on`         | No       | `id`s of components that must be patched too. One with `auto_select` is added automatically; any other one has to be selected or already patched.                                                                                        |
+| `auto_select`        | No       | Patch this component whenever one that depends on it is selected. It gets no checkbox of its own. Used for the GoldSrc engine.                                                                                                           |
+| `downgrade_group`    | No       | Downgrade guide to show. Set it when several components share one guide, like `hl2` for Half-Life 2, Lost Coast and the episodes. Defaults to `subfolder`.                                                                               |
+| `downgrade_requires` | No       | Files the game must contain before patching: paths relative to the game folder, each mapped to its lowercase SHA-256, or to `""` when the file only has to exist. Until every file matches, HLPatcher shows the Downgrade Required page. |
+| `estimated_time`     | No       | Minutes the component takes to patch. Source components share one engine build, which HLPatcher counts separately.                                                                                                                       |
+| `estimated_space`    | No       | Free space the component needs, in MB.                                                                                                                                                                                                   |
+
+The scan of the games folder stops with an error when a component names a `game` that isn't in `games.json`, when two
+components share an `id`, or when `depends_on` names a component that doesn't exist.
+
+##### Step Types
+
+Every step has a `type`, one of the steps below, which decides the other fields it takes. Steps work in
+`/tmp/HLPatcher/<patch_dir_name>`, and components with the same `patch_dir_name` share that folder, so one clone and
+one build can serve several components. A component must fetch a folder before its other steps use it. An unknown
+`type`, or a field the step doesn't take, stops the scan of the games folder with an error.
+
+###### git-fetcher
+
+Clones a repository into `/tmp/HLPatcher/<patch_dir_name>`. In Stable mode, or with `force_stable`, it fetches only
+`stable_commit`. Otherwise it clones the latest commit of `branch`. When the folder already exists the step does
+nothing, so components sharing `patch_dir_name` clone once.
+
+| Field            | Required | Description                                                                                                                                   |
+|:-----------------|:---------|:----------------------------------------------------------------------------------------------------------------------------------------------|
+| `url`            | Yes      | Repository to clone. Must start with `https://`.                                                                                              |
+| `patch_dir_name` | Yes      | Folder in `/tmp/HLPatcher` to clone into, for example `source-engine`.                                                                        |
+| `stable_commit`  | Yes      | Full 40-character commit hash used in Stable mode. The Update Stable Commits workflow moves it to the latest commit and opens a pull request. |
+| `branch`         | No       | Branch to clone in Latest mode. Defaults to the repository's default branch.                                                                  |
+| `force_stable`   | No       | `true` to use `stable_commit` in Latest mode too. Defaults to `false`.                                                                        |
+
+###### goldsrc-engine-fetcher
+
+Does the same as `git-fetcher`, then downloads SDL2 and copies `SDL2.framework` into `<patch_dir_name>/3rdparty`. When
+that framework is already there, the step does nothing. It takes the same fields as `git-fetcher`.
+
+###### url-fetcher
+
+Downloads a file to `<patch_dir_name>/archive.tmp` and checks its SHA-256. `archive-installer` then copies files out of
+it.
+
+| Field            | Required | Description                                                                                |
+|:-----------------|:---------|:-------------------------------------------------------------------------------------------|
+| `url`            | Yes      | File to download. Must start with `https://`.                                              |
+| `sha256`         | Yes      | SHA-256 of the file, as 64 hex characters. The step fails when the download doesn't match. |
+| `patch_dir_name` | Yes      | Folder in `/tmp/HLPatcher` to download into.                                               |
+
+###### patch
+
+Applies every `.patch` file from a folder in [`data/fixes/src/`](#fixessrc) to `/tmp/HLPatcher/<patch_dir_name>` with
+`patch -p1`, in name order, skipping patches that are already applied. If a patch doesn't apply, patching stops. The
+step runs once per folder in a patching run.
+
+| Field             | Required | Description                                                                                |
+|:------------------|:---------|:-------------------------------------------------------------------------------------------|
+| `patch_dir_name`  | Yes      | Folder in `/tmp/HLPatcher` to patch.                                                       |
+| `patch_container` | No       | Folder in `data/fixes/src/` to take the patches from. Defaults to `<patch_dir_name>-base`. |
+
+###### waf-builder
+
+Runs `./waf configure` with `build_args`, then builds and installs into `<patch_dir_name>/output`.
+
+| Field            | Required | Description                                                                                                                                                                 |
+|:-----------------|:---------|:----------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| `patch_dir_name` | Yes      | Folder in `/tmp/HLPatcher` to build.                                                                                                                                        |
+| `build_args`     | No       | Arguments for `./waf configure`, for example `["-T", "release", "--build-games=hl2"]`. `{working_dir}` becomes the working folder and `{waf_game}` the value of `waf_game`. |
+| `waf_game`       | No       | Value of the `{waf_game}` placeholder in `build_args`.                                                                                                                      |
+
+###### cmake-builder
+
+Runs `build_deps.py`, then configures, builds and installs with CMake into `<patch_dir_name>/output`.
+
+| Field            | Required | Description                          |
+|:-----------------|:---------|:-------------------------------------|
+| `patch_dir_name` | Yes      | Folder in `/tmp/HLPatcher` to build. |
+
+###### generic-installer
+
+Copies everything in `<patch_dir_name>/output` into the game folder.
+
+| Field            | Required | Description                                        |
+|:-----------------|:---------|:---------------------------------------------------|
+| `patch_dir_name` | Yes      | Folder in `/tmp/HLPatcher` whose `output` to copy. |
+
+###### goldsrc-engine-installer
+
+Copies `<patch_dir_name>/output` and SDL2 into the game folder, then replaces `hl_osx` with the Xash3D engine and
+`hl.sh` with the Steam launcher, keeping Valve's script as `hl_launcher.sh`.
+
+| Field            | Required | Description                                          |
+|:-----------------|:---------|:-----------------------------------------------------|
+| `patch_dir_name` | Yes      | Folder in `/tmp/HLPatcher` holding the built engine. |
+
+###### source-installer
+
+Copies the engine's `bin` folder and the component's folder from `<patch_dir_name>/output` into the game folder, points
+the libraries at the copies in `bin`, and replaces `hl2_osx` and `hl2.sh` with the new launchers, keeping Valve's script
+as `hl2_launcher.sh`.
+
+| Field              | Required | Description                                                                                                                 |
+|:-------------------|:---------|:----------------------------------------------------------------------------------------------------------------------------|
+| `patch_dir_name`   | Yes      | Folder in `/tmp/HLPatcher` holding the built engine and game.                                                               |
+| `install_from`     | No       | Folder in `<patch_dir_name>/output` to copy into the component's subfolder. Defaults to `subfolder`. Lost Coast uses `hl2`. |
+| `extra_folders`    | No       | More folders in `<patch_dir_name>/output` to copy, each into the folder of the same name in the game folder.                |
+| `steam_executable` | No       | Another file Steam starts, like `hl2mp.exe`, to replace with the launcher.                                                  |
+
+###### archive-installer
+
+Copies files out of the zip or tar archive that `url-fetcher` downloaded into the game folder.
+
+| Field            | Required | Description                                                                                                                                                                          |
+|:-----------------|:---------|:-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| `patch_dir_name` | Yes      | Folder in `/tmp/HLPatcher` holding the archive.                                                                                                                                      |
+| `output_dir`     | No       | Folder in the game folder to copy the files into. Defaults to the game folder itself.                                                                                                |
+| `file_pattern`   | No       | Pattern for the files to copy, for example `*.ttf`. Matching files are copied without their folders. The step fails when nothing matches or two files share a name. Defaults to `*`. |
+
+###### vpk-extractor
+
+Copies files out of a game's VPK archive into the component's subfolder.
+
+| Field        | Required | Description                                                                                                                                         |
+|:-------------|:---------|:----------------------------------------------------------------------------------------------------------------------------------------------------|
+| `vpk_path`   | Yes      | Path to the VPK from the games folder, for example `Half-Life 2/hl2/hl2_misc_dir.vpk`. Must belong to the component's game or a game it depends on. |
+| `files`      | Yes      | Paths of the files to copy out of the VPK. A missing file is logged and skipped.                                                                    |
+| `output_dir` | No       | Folder in the component's subfolder to copy the files into. Defaults to the subfolder itself.                                                       |
+
+#### Examples
+
+```json
+[
+  {
+    "id": "lost-coast",
+    "name": "Half-Life 2: Lost Coast",
+    "subfolder": "lostcoast",
+    "downgrade_group": "hl2",
+    "game": "half-life-2",
+    "estimated_time": 3,
+    "estimated_space": 25,
+    "downgrade_requires": {
+      "lostcoast/bin/client.dylib": "caeec4bdea829dd9658db9348e20f032d6b4c2275a07637b72e47fbaf0ef7aa8",
+      "lostcoast/bin/server.dylib": "8645ca9e54c9ed2caf31590a9561c167d71fcd40d170e1d91b66acfc03c98174"
+    },
+    "steps": [
+      {
+        "type": "git-fetcher",
+        "url": "https://github.com/nillerusr/source-engine",
+        "patch_dir_name": "source-engine",
+        "stable_commit": "9f9a2053b7a449ec8389c3eeaad693aa113396ec",
+        "force_stable": false
+      },
+      {
+        "type": "patch",
+        "patch_dir_name": "source-engine"
+      },
+      {
+        "type": "waf-builder",
+        "patch_dir_name": "source-engine",
+        "build_args": ["-T", "release", "--prefix=", "--build-games=hl2"],
+        "waf_game": "hl2"
+      },
+      {
+        "type": "source-installer",
+        "patch_dir_name": "source-engine",
+        "install_from": "hl2"
+      }
+    ]
+  }
+]
+```
+
+### guides/*.json
+
+#### Description
+
+Each file holds the downgrade guide for one downgrade group and is named after it: the components' `downgrade_group`,
+or their `subfolder` when they have none. Every group needs exactly one guide, and a guide covers one game.
+
+#### Fields
+
+| Key                        | Required | Description                                                                           |
+|:---------------------------|:---------|:--------------------------------------------------------------------------------------|
+| `title`                    | Yes      | Message key of the guide window's title.                                              |
+| `steps`                    | Yes      | The guide's steps, shown as cards in order.                                           |
+| `steps[].step_title`       | Yes      | Message key of the step's title.                                                      |
+| `steps[].step_description` | Yes      | Message key of the step's text.                                                       |
+| `steps[].step_command`     | No       | Shell command shown under the text with a Copy button. Plain text, not a message key. |
+| `steps[].step_button_url`  | No       | Link the step's button opens. The step only gets a button when this is set.           |
+| `steps[].step_button_text` | No       | Message key of the button's text. Defaults to "Open Link".                            |
+
+Message keys come from `locales/en-US.json`.
+
+#### Examples
+
+```json
+{
+  "title": "guide_portal_title",
+  "steps": [
+    {
+      "step_title": "guide_portal_step1_title",
+      "step_description": "guide_portal_step1_desc"
+    },
+    {
+      "step_title": "guide_portal_step2_title",
+      "step_description": "guide_portal_step2_desc"
+    }
+  ]
+}
+```
+
+### locales/*.json
+
+#### Description
+
+One file per language, named after its language code. `en-US.json` holds the English messages: it's the source for
+every translation and the fallback for missing ones. The other files come from
+[Crowdin](https://crowdin.com/project/hlpatcher), so don't edit them by hand.
+
+#### Fields
+
+Each key is a message key the code asks for, and its value is the message text. Every key the code uses must exist in
+`en-US.json`. The code fills in placeholders like `{count}`, so every translation must keep the placeholders of its
+English message. Separate paragraphs with a blank line (`\n\n`). A single line break fails the tests.
+
+#### Examples
+
+```json
+{
+  "btn_next": "Next",
+  "selection_time_est": "Estimated patching time: ~{mins} minutes",
+  "downgrade_group_others": " (and {count} others)"
+}
+```
+
+### locales.json
+
+#### Description
+
+Names of the languages shown in the language menu.
+
+#### Fields
+
+Each key is a language code with a file in `locales/`, and its value is the language's name in that language. Every
+file in `locales/` needs an entry.
+
+#### Examples
+
+```json
+{
+  "en-US": "English",
+  "fr-FR": "Français",
+  "pl-PL": "Polski"
+}
+```
+
+### fixes/src/
+
+#### Description
+
+Each folder holds the patches for one project. It's named `<patch_dir_name>-base` unless a `patch` step sets
+`patch_container`. Every folder must belong to a `patch` step and hold at least one patch.
+
+#### Files
+
+- `NN_name.patch`: a patch applied with `patch -p1`. Patches apply in name order, so they're numbered.
+- `README.md`: a heading for each patch with a short description of what it does.
+
+#### Examples
+
+```
+fixes/src/source-engine-base/
+├── 01_fixes.patch
+├── 02_local_deps.patch
+├── 03_download_retry.patch
+├── 04_notch_mouse_y_fix.patch
+├── 05_steam_launcher.patch
+└── README.md
+```
+
+```markdown
+# 01_fixes.patch
+
+Bug fixes allowing the source engine to successfully compile on macOS.
+
+# 02_local_deps.patch
+
+Adds local dependency build support via build_deps.py.
+```
 
 ## Running Locally
 
