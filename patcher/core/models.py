@@ -106,7 +106,7 @@ class Component:
 class GameConfig:
     id: str
     folder: str
-    executable: str
+    install_marker: str
     engine_type: EngineType
     fallback_marker: str = ""
 

@@ -40,7 +40,7 @@ class GameDetector:
             game = self._scan_game(
                 game_config.id,
                 game_config.folder,
-                game_config.executable,
+                game_config.install_marker,
                 engine_type,
                 [c for c in self._components_config if c["game"] == game_config.id],
                 self._check_goldsrc_component if engine_type == EngineType.GOLDSRC else self._check_source_component,
@@ -54,7 +54,7 @@ class GameDetector:
             self,
             game_id: str,
             folder_name: str,
-            executable_name: str,
+            install_marker: str,
             engine_type: EngineType,
             component_defs: list[dict],
             check_component_fn: Callable[[Path, dict], Component | None],
@@ -65,9 +65,9 @@ class GameDetector:
             logger.info(f"{folder_name} folder not found at {game_path}")
             return None
 
-        if not (game_path / executable_name).is_file():
+        if not (game_path / install_marker).is_file():
             if not fallback_marker:
-                logger.info(f"{executable_name} not found in {game_path}")
+                logger.info(f"{install_marker} not found in {game_path}")
                 return None
 
             fallback_found = False
@@ -78,7 +78,7 @@ class GameDetector:
                     break
 
             if not fallback_found:
-                logger.info(f"{executable_name} and {fallback_marker} not found in {game_path}")
+                logger.info(f"{install_marker} and {fallback_marker} not found in {game_path}")
                 return None
 
         logger.info(f"Found {engine_type.value} installation at {game_path}")
