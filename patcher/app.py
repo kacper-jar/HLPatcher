@@ -16,7 +16,7 @@ from patcher.core import (
     UpdateInfo,
     Updater,
 )
-from patcher.ui import NavigationFooter, PageHeader, PageRoute, Router, ScrollArea, apply_theme
+from patcher.ui import Hl2EditionPage, NavigationFooter, PageHeader, PageRoute, Router, ScrollArea, apply_theme
 
 logger = logging.getLogger(__name__)
 
@@ -172,13 +172,15 @@ class App(ctk.CTk):
             self.router.show_page(PageRoute.NO_GAMES)
             return
 
-        all_patched = all(g.all_patched for g in games)
-        if all_patched:
-            self.router.show_page(PageRoute.ALL_PATCHED)
-            return
-
         if Planner(games).find_editions():
-            self.router.show_page(PageRoute.HL2_EDITION)
+            version = Hl2EditionPage.version_without_asking(games)
+            if version is None:
+                self.router.show_page(PageRoute.HL2_EDITION)
+                return
+            self.context.games = Hl2EditionPage.games_for_version(games, version)
+
+        if all(game.all_patched for game in self.context.games):
+            self.router.show_page(PageRoute.ALL_PATCHED)
             return
 
         self.router.show_page(PageRoute.SELECTION)

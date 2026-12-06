@@ -1,5 +1,5 @@
 import customtkinter as ctk
-from patcher.core import Planner
+from patcher.core import Game, Planner
 from patcher.ui.base_page import BasePage
 from patcher.ui.page_route import PageRoute
 from patcher.ui.widgets import WARNING, Card, Hint
@@ -29,9 +29,18 @@ class Hl2EditionPage(BasePage):
         note.add_title(t("hl2_edition_note_title"), color=WARNING)
         note.add_text(t("hl2_edition_note_desc"))
 
+    @staticmethod
+    def version_without_asking(games: list[Game]) -> str | None:
+        complete_patched = any(not component.needs_patch for game in games if game.id == COMPLETE
+                               for component in game.components)
+        return COMPLETE if complete_patched else None
+
+    @staticmethod
+    def games_for_version(games: list[Game], version: str) -> list[Game]:
+        return Planner(games).without_game(CLASSIC if version == COMPLETE else COMPLETE)
+
     def on_leave(self):
-        dropped = CLASSIC if self._edition_var.get() == COMPLETE else COMPLETE
-        self._app.context.games = Planner(self._app.context.detected_games).without_game(dropped)
+        self._app.context.games = self.games_for_version(self._app.context.detected_games, self._edition_var.get())
 
     def get_title(self) -> str:
         return self._app.i18n.t("hl2_edition_title")

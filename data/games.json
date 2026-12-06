@@ -14,7 +14,7 @@
   {
     "id": "half-life-2-complete",
     "folder": "Half-Life 2",
-    "executable": "hl2_osx",
+    "executable": "hl2_complete/gameinfo.txt",
     "engine_type": "Source"
   },
   {

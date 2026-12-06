@@ -4,6 +4,7 @@ from .guide_window import BaseGuideWindow
 from .pages import (
     AllPatchedPage,
     FailurePage,
+    Hl2EditionPage,
     LibraryPage,
     NoGamesPage,
     OptionsPage,
@@ -26,6 +27,7 @@ __all__ = [
     "BaseGuideWindow",
     "AllPatchedPage",
     "FailurePage",
+    "Hl2EditionPage",
     "LibraryPage",
     "NoGamesPage",
     "OptionsPage",

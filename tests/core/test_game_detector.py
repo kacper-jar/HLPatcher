@@ -1,5 +1,4 @@
 import json
-
 import pytest
 
 from patcher.core import EngineType, GameDetector, PatchStatus
@@ -96,13 +95,15 @@ def test_every_component_carries_its_definition(full_library, definitions, game_
         assert comp.steps == [parse_step_config(step) for step in definition["steps"]]
 
 
-@pytest.mark.parametrize(("folders", "found"), [
-    (["hl2", "episodic", "hl2_complete"], [["half-life-2", "episodic"], ["half-life-2-complete"]]),
-    (["hl2", "episodic"], [["half-life-2", "episodic"]]),
-], ids=["20th-anniversary", "before-20th-anniversary"])
-def test_finds_half_life_2_complete_only_next_to_its_folder(mock_steam_library, folders, found):
-    for folder in folders:
-        (mock_steam_library / "Half-Life 2" / folder).mkdir()
+@pytest.mark.parametrize(("files", "found"), [
+    (["hl2/gameinfo.txt", "episodic/gameinfo.txt", "hl2_complete/gameinfo.txt"],
+     [["half-life-2", "episodic"], ["half-life-2-complete"]]),
+    (["hl2/gameinfo.txt", "episodic/gameinfo.txt"], [["half-life-2", "episodic"]]),
+    (["hl2/gameinfo.txt", "episodic/gameinfo.txt", "hl2_complete/bin/libclient.dylib"], [["half-life-2", "episodic"]]),
+], ids=["20th-anniversary", "before-20th-anniversary", "complete-patch-left-after-a-downgrade"])
+def test_finds_half_life_2_complete_only_with_valves_files(mock_steam_library, files, found):
+    for file in files:
+        touch(mock_steam_library / "Half-Life 2" / file)
 
     games = [game for game in GameDetector(mock_steam_library).scan() if game.path.name == "Half-Life 2"]
 
@@ -119,10 +120,10 @@ def test_finds_half_life_2_complete_only_next_to_its_folder(mock_steam_library, 
     ("Half-Life 2", "half-life-2", ["hl2/bin/libclient.dylib", "hl2/bin/libserver.dylib"], PATCHED),
     ("Half-Life 2", "half-life-2", ["hl2/bin/libclient.dylib"], UNPATCHED),
     ("Half-Life 2", "half-life-2", ["hl2/bin/client.dylib", "hl2/bin/server.dylib"], UNPATCHED),
-    ("Half-Life 2", "half-life-2-complete", ["hl2_complete/bin/libclient.dylib", "hl2_complete/bin/libserver.dylib"],
-     PATCHED),
-    ("Half-Life 2", "half-life-2-complete", ["hl2_complete/bin/client.dylib", "hl2_complete/bin/server.dylib"],
-     UNPATCHED),
+    ("Half-Life 2", "half-life-2-complete", ["hl2_complete/gameinfo.txt", "hl2_complete/bin/libclient.dylib",
+                                             "hl2_complete/bin/libserver.dylib"], PATCHED),
+    ("Half-Life 2", "half-life-2-complete", ["hl2_complete/gameinfo.txt", "hl2_complete/bin/client.dylib",
+                                             "hl2_complete/bin/server.dylib"], UNPATCHED),
 ], ids=["engine", "engine-without-menu", "engine-without-sdl2", "mod-server", "mod-client", "mod-original",
         "source", "source-without-server", "source-original", "complete", "complete-original"])
 def test_detects_whether_a_component_is_already_patched(mock_steam_library, folder, comp_id, files, status):

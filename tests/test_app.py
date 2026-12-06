@@ -20,6 +20,8 @@ HALF_LIFE_2 = ["Half-Life 2/hl2_osx", "Half-Life 2/hl2/gameinfo.txt"]
 PATCHED_HALF_LIFE_2 = HALF_LIFE_2 + ["Half-Life 2/hl2/bin/libclient.dylib", "Half-Life 2/hl2/bin/libserver.dylib"]
 HL2DM = ["Half-Life 2 Deathmatch/hl2mp/gameinfo.txt"]
 HL2_COMPLETE = ["Half-Life 2/hl2_complete/gameinfo.txt"]
+PATCHED_HL2_COMPLETE = HL2_COMPLETE + ["Half-Life 2/hl2_complete/bin/libclient.dylib",
+                                       "Half-Life 2/hl2_complete/bin/libserver.dylib"]
 
 
 class FakePatcher:
@@ -174,7 +176,9 @@ def test_waits_for_the_update_check_when_next_is_clicked_early(make_app, update_
     (PATCHED_HALF_LIFE, PageRoute.ALL_PATCHED),
     (HALF_LIFE + PATCHED_HALF_LIFE_2, PageRoute.SELECTION),
     (HALF_LIFE_2 + HL2_COMPLETE, PageRoute.HL2_EDITION),
-], ids=["no-games", "all-patched", "something-to-patch", "two-half-life-2-versions"])
+    (PATCHED_HALF_LIFE_2 + HL2_COMPLETE, PageRoute.HL2_EDITION),
+], ids=["no-games", "all-patched", "something-to-patch", "two-half-life-2-versions",
+        "older-version-patched-before-an-update"])
 def test_scans_the_chosen_library_and_shows_what_it_found(app, library, files, shown):
     install(library, *files)
 
@@ -218,6 +222,18 @@ def test_the_half_life_2_version_decides_which_games_are_offered(app, library, e
     app.router.go_back()
 
     assert app.router.current_page_key == PageRoute.HL2_EDITION
+
+
+def test_keeps_half_life_2_complete_when_it_is_already_patched(app, library):
+    install(library, *PATCHED_HALF_LIFE_2, *PATCHED_HL2_COMPLETE, *HL2DM)
+    open_library(app, library)
+
+    assert app.router.current_page_key == PageRoute.ALL_PATCHED
+    assert [game.id for game in app.context.games] == ["half-life-2-complete"]
+
+    app.router.go_back()
+
+    assert app.router.current_page_key == PageRoute.LIBRARY
 
 
 @pytest.mark.parametrize(("files", "shown"), [
