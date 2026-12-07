@@ -2,6 +2,7 @@ import errno
 import logging
 import shutil
 import subprocess
+import zipfile
 from dataclasses import replace
 from datetime import datetime, timezone
 from pathlib import Path
@@ -13,6 +14,7 @@ from patcher.core import AppConfig, EngineType, Game, PatchMode, PatchStatus, Pa
 from patcher.core.pipeline import STEP_REGISTRY, BaseStep, step
 
 HLSDK_URL = "https://github.com/FWGS/hlsdk-portable"
+REAL_POPEN = subprocess.Popen
 
 
 def steps(*step_types):
@@ -52,7 +54,8 @@ def make_patcher(mock_patch_context, mock_run_command, events):
     def factory(debug=False):
         return Patcher(mock_patch_context, AppConfig(debug=debug),
                        component_callback=lambda name: events.append(("component", name)),
-                       step_callback=lambda current, total: events.append(("step", current, total)))
+                       step_callback=lambda current, total: events.append(("step", current, total)),
+                       stage_callback=lambda stage: events.append(("stage", stage)))
 
     return factory
 
@@ -78,6 +81,7 @@ def test_runs_every_step_of_the_components_that_need_patching_in_order(games, ma
     make_patcher().run(games)
 
     assert events == [
+        ("stage", "prepare"),
         ("component", "GoldSrc Engine"),
         ("step", 1, 3), ("run", "GoldSrc Engine", "fetch"),
         ("step", 2, 3), ("run", "GoldSrc Engine", "build"),
@@ -269,6 +273,15 @@ def test_backs_up_the_games_being_patched_before_any_step_runs(mock_patch_contex
     assert patched_launcher.read_bytes() == b"xash3d launcher"
 
 
+def test_reports_the_backups_before_preparing_the_build_tools(mock_patch_context, games, make_patcher, documents,
+                                                              patched_launcher, events):
+    mock_patch_context.create_backup = True
+
+    make_patcher().run([games[0]])
+
+    assert events[:3] == [("stage", "backup"), ("stage", "prepare"), ("component", "GoldSrc Engine")]
+
+
 @pytest.mark.parametrize(("create_backup", "names"), [
     (False, ["Half-Life", "Portal", "Half-Life 2"]),
     (True, ["Portal"]),
@@ -281,7 +294,7 @@ def test_makes_no_backup_when_turned_off_or_nothing_needs_patching(mock_patch_co
         make_patcher().run([game for game in games if game.name in names])
 
     assert not documents.exists()
-    assert "Creating backup..." not in caplog.messages
+    assert "Creating backups..." not in caplog.messages
 
 
 def test_patching_another_component_the_same_day_keeps_the_first_backup(mock_patch_context, games, make_component,
@@ -294,6 +307,40 @@ def test_patching_another_component_the_same_day_keeps_the_first_backup(mock_pat
     make_patcher().run([replace(half_life, components=[blue_shift])])
 
     assert (documents / "Half-Life backup (2026-09-27)" / "hl_osx").read_bytes() == b"valve launcher"
+
+
+@pytest.fixture
+def real_ditto(mocker, mock_run_command):
+    mocker.patch("subprocess.Popen", side_effect=lambda cmd, *args, **kwargs: (
+        REAL_POPEN(cmd, *args, **kwargs) if cmd[0] == "ditto" else mock_run_command(cmd, *args, **kwargs)))
+
+
+def test_a_compressed_backup_is_one_zip_of_the_game_folder(mock_patch_context, games, make_patcher, documents,
+                                                           patched_launcher, real_ditto):
+    mock_patch_context.create_backup = mock_patch_context.compress_backup = True
+    documents.mkdir(parents=True)
+    (documents / "Half-Life backup (2026-09-27) (incomplete).zip").write_bytes(b"cut short")
+
+    make_patcher().run([games[0]])
+
+    assert [backup.name for backup in documents.iterdir()] == ["Half-Life backup (2026-09-27).zip"]
+    with zipfile.ZipFile(documents / "Half-Life backup (2026-09-27).zip") as archive:
+        assert archive.read("Half-Life/hl_osx") == b"valve launcher"
+    assert patched_launcher.read_bytes() == b"xash3d launcher"
+
+
+@pytest.mark.parametrize("compress_first", [False, True], ids=["folder-then-zip", "zip-then-folder"])
+def test_a_backup_from_the_same_day_is_kept_whatever_its_format(mock_patch_context, games, make_patcher, documents,
+                                                                patched_launcher, real_ditto, compress_first):
+    mock_patch_context.create_backup = True
+    mock_patch_context.compress_backup = compress_first
+    make_patcher().run([games[0]])
+    first = [backup.name for backup in documents.iterdir()]
+
+    mock_patch_context.compress_backup = not compress_first
+    make_patcher().run([games[0]])
+
+    assert [backup.name for backup in documents.iterdir()] == first
 
 
 def test_insufficient_disk_space_stops_before_copying_or_patching(mock_patch_context, games, make_patcher, documents,
@@ -309,7 +356,7 @@ def test_insufficient_disk_space_stops_before_copying_or_patching(mock_patch_con
     assert error.value.errno == errno.ENOSPC
     disk_usage.assert_called_once_with(documents)
     copytree.assert_not_called()
-    assert not events
+    assert events == [("stage", "backup")]
 
 
 def test_a_backup_cut_short_is_made_again_on_the_next_run(mock_patch_context, games, make_patcher, documents,

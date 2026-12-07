@@ -145,6 +145,7 @@ class FailureReport:
             f"Steam library: {context.steam_library_path if context.steam_library_path != Path() else 'not chosen'}",
             f"Patch mode: {context.patch_mode.value}",
             f"Back up games: {context.create_backup}",
+            f"Compress backups: {context.compress_backup}",
             f"Working folder: {context.working_dir}",
             "Selected components: " + (", ".join(f"{c.name} ({c.id})" for c in context.selected_components) or "none"),
             "Detected games:" if context.games else "Detected games: none",

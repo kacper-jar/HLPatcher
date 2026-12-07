@@ -49,9 +49,10 @@ class FakeRouter:
 
 
 class ScriptedPatcher:
-    def __init__(self, context, config, component_callback=None, step_callback=None):
+    def __init__(self, context, config, component_callback=None, step_callback=None, stage_callback=None):
         self.component_callback = component_callback
         self.step_callback = step_callback
+        self.stage_callback = stage_callback
         self.release = threading.Event()
         self.error = None
         self.stopped = False
@@ -353,20 +354,27 @@ def test_selection_saves_the_checked_components_and_needs_at_least_one(selection
 
 def choose_stable_without_backup(page):
     find(page, ctk.CTkRadioButton, "options_mode_stable").invoke()
+    find(page, ctk.CTkCheckBox, "options_backup_compress").toggle()
     find(page, ctk.CTkCheckBox, "options_backup_check").toggle()
 
 
-@pytest.mark.parametrize(("choose", "expected"), [
-    (lambda page: None, (PatchMode.LATEST, True)),
-    (choose_stable_without_backup, (PatchMode.STABLE, False)),
-], ids=["defaults", "stable-without-backup"])
-def test_options_save_the_patch_mode_and_backup_choice(make_page, app, choose, expected):
+def choose_compressed_backup(page):
+    find(page, ctk.CTkCheckBox, "options_backup_compress").toggle()
+
+
+@pytest.mark.parametrize(("choose", "expected", "compress_state"), [
+    (lambda page: None, (PatchMode.LATEST, True, False), "normal"),
+    (choose_compressed_backup, (PatchMode.LATEST, True, True), "normal"),
+    (choose_stable_without_backup, (PatchMode.STABLE, False, False), "disabled"),
+], ids=["defaults", "compressed-backup", "stable-without-backup"])
+def test_options_save_the_patch_mode_and_backup_choice(make_page, app, choose, expected, compress_state):
     page = make_page(OptionsPage)
     choose(page)
 
     page.on_leave()
 
-    assert (app.context.patch_mode, app.context.create_backup) == expected
+    assert (app.context.patch_mode, app.context.create_backup, app.context.compress_backup) == expected
+    assert find(page, ctk.CTkCheckBox, "options_backup_compress").cget("state") == compress_state
 
 
 @pytest.mark.parametrize(("requires", "next_text"), [
@@ -584,6 +592,18 @@ def test_progress_shows_the_component_and_step_being_patched(progress_page, tk_r
 
     assert run_until(tk_root, lambda: app.router.shown == [PageRoute.SUCCESS])
     assert (overall.get(), step.get()) == (1.0, 1.0)
+
+
+@pytest.mark.parametrize(("stage", "shown"), [
+    ("backup", "progress_backing_up"),
+    ("prepare", "progress_preparing"),
+], ids=["backup", "prepare"])
+def test_progress_shows_which_stage_comes_before_patching(progress_page, tk_root, stage, shown):
+    assert run_until(tk_root, lambda: any(text.startswith("progress_patching_comp") for text in texts(progress_page)))
+
+    progress_page.patcher.stage_callback(stage)
+
+    assert run_until(tk_root, lambda: shown in texts(progress_page))
 
 
 def test_progress_reports_a_failure_with_a_saved_log_file(progress_page, tk_root, app, failure_report, tmp_path):

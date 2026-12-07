@@ -62,7 +62,8 @@ class ProgressPage(BasePage):
             self._app.context,
             self._app.config,
             component_callback=self._on_component_start_threadsafe,
-            step_callback=self._on_step_start_threadsafe
+            step_callback=self._on_step_start_threadsafe,
+            stage_callback=self._on_stage_threadsafe,
         )
         self._events = SimpleQueue()
         self._patching_thread = threading.Thread(target=self._run_patching, daemon=True)
@@ -107,6 +108,13 @@ class ProgressPage(BasePage):
                 report = FailureReport(self._app.context, self._app.config, self.patcher.timeline,
                                        self.patcher.executor).write(e)
                 self._on_patching_error_threadsafe(self._patching_error, report)
+
+    def _on_stage_threadsafe(self, stage: str):
+        self._post(self._on_stage, stage)
+
+    def _on_stage(self, stage: str):
+        key = "progress_backing_up" if stage == "backup" else "progress_preparing"
+        self._status_label.configure(text=self._app.i18n.t(key))
 
     def _on_component_start_threadsafe(self, component_name: str):
         self._post(self._on_component_start, component_name)

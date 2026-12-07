@@ -135,6 +135,7 @@ class PatchContext:
     script_dir: Path = field(default_factory=Path)
     patch_mode: PatchMode = PatchMode.LATEST
     create_backup: bool = False
+    compress_backup: bool = False
     detected_games: list[Game] = field(default_factory=list)
     games: list[Game] = field(default_factory=list)
     selected_components: list[Component] = field(default_factory=list)
