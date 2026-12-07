@@ -333,15 +333,28 @@ class FailureReport:
             "== Diff", git("diff"),
         ]) + "\n"
 
+    def _tracked_files(self) -> set[Path]:
+        tracked = set()
+        for clone in self._clones():
+            try:
+                result = subprocess.run(["git", "ls-files", "-z", "--recurse-submodules"], cwd=clone,
+                                        stdin=subprocess.DEVNULL, capture_output=True, timeout=PROBE_TIMEOUT)
+            except (OSError, subprocess.TimeoutExpired):
+                continue
+            if result.returncode == 0:
+                tracked.update(clone / name for name in result.stdout.decode(errors="replace").split("\0") if name)
+        return tracked
+
     def _build_logs(self) -> Iterator[tuple[str, str]]:
         root = self._context.working_dir
         if not root.is_dir():
             return
+        tracked = self._tracked_files()
         for folder, folders, files in os.walk(root):
             folders[:] = sorted(name for name in folders if name not in SKIPPED_FOLDERS)
             for name in sorted(files):
-                if any(fnmatch.fnmatch(name, pattern) for pattern in BUILD_LOGS):
-                    path = Path(folder) / name
+                path = Path(folder) / name
+                if path not in tracked and any(fnmatch.fnmatch(name, pattern) for pattern in BUILD_LOGS):
                     log = self._collect(lambda: path.read_bytes().decode(errors="replace"))
                     yield f"build-logs/{path.relative_to(root)}", log
 
