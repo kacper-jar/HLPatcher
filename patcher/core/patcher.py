@@ -16,11 +16,13 @@ logger = logging.getLogger(__name__)
 class Patcher:
     def __init__(self, context: PatchContext, config: AppConfig,
                  component_callback: Callable[[str], None] | None = None,
-                 step_callback: Callable[[int, int], None] | None = None):
+                 step_callback: Callable[[int, int], None] | None = None,
+                 stage_callback: Callable[[str], None] | None = None):
         self._context = context
         self._config = config
         self._component_callback = component_callback
         self._step_callback = step_callback
+        self._stage_callback = stage_callback
         self.executor = CommandExecutor(self._context.working_dir)
         self.timeline: list[StepRecord] = []
 
@@ -37,6 +39,10 @@ class Patcher:
     def _notify_step(self, current: int, total: int):
         if self._step_callback:
             self._step_callback(current, total)
+
+    def _notify_stage(self, stage: str):
+        if self._stage_callback:
+            self._stage_callback(stage)
 
     def get_total_steps(self, selected_games: list[Game]) -> int:
         return sum(1 for g in selected_games for c in g.components if c.needs_patch)
@@ -82,23 +88,27 @@ class Patcher:
 
     def _create_backup(self, selected_games: list[Game]):
         if not self._context.create_backup:
-            self.log("Skipping backup creation")
+            self.log("Skipping backups")
             return
 
         games_to_backup = [g for g in selected_games if g.needs_patch]
         if not games_to_backup:
             return
 
-        self.log("Creating backup...")
+        self._notify_stage("backup")
+        self.log("Creating backups...")
         date_str = datetime.now(timezone.utc).strftime("%Y-%m-%d")
         for game in games_to_backup:
             self.executor.raise_if_stopped()
-            backup_dest = Path.home() / "Documents" / f"{game.name} backup ({date_str})"
-            if backup_dest.exists():
-                self.log(f"Keeping the existing backup at {backup_dest}")
+            folder = Path.home() / "Documents" / f"{game.name} backup ({date_str})"
+            archive = folder.with_name(f"{folder.name}.zip")
+            existing = next((path for path in (folder, archive) if path.exists()), None)
+            if existing:
+                self.log(f"Keeping the existing backup at {existing}")
                 continue
 
-            incomplete_dest = backup_dest.with_name(f"{backup_dest.name} (incomplete)")
+            backup_dest = archive if self._context.compress_backup else folder
+            incomplete_dest = backup_dest.with_name(f"{folder.name} (incomplete){backup_dest.suffix}")
             shutil.rmtree(incomplete_dest, ignore_errors=True)
             backup_dest.parent.mkdir(parents=True, exist_ok=True)
             required = sum(
@@ -115,11 +125,16 @@ class Patcher:
                     str(backup_dest),
                 )
             self.log(f"Backing up {game.path} to {backup_dest}")
-            shutil.copytree(game.path, incomplete_dest)
+            if self._context.compress_backup:
+                self.executor.run(["ditto", "-c", "-k", "--sequesterRsrc", "--keepParent", str(game.path),
+                                   str(incomplete_dest)])
+            else:
+                shutil.copytree(game.path, incomplete_dest)
             incomplete_dest.rename(backup_dest)
-        self.log("Backup complete")
+        self.log("Backups complete")
 
     def _prepare_environment(self):
+        self._notify_stage("prepare")
         self.log("Preparing environment...")
         working_dir = self._context.working_dir
         if working_dir.exists():

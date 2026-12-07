@@ -22,14 +22,20 @@ class OptionsPage(BasePage):
         mode.add_note(t("options_mode_stable_desc"))
 
         self._backup_var = ctk.BooleanVar(value=True)
+        self._compress_var = ctk.BooleanVar(value=False)
         backup = Card(self)
         backup.add_title(t("options_backup_title"))
         backup.add_checkbox(t("options_backup_check"), self._backup_var)
         backup.add_note(t("options_backup_desc"))
+        compress = backup.add_checkbox(t("options_backup_compress"), self._compress_var)
+        backup.add_note(t("options_backup_compress_desc"))
+        self._backup_var.trace_add(
+            "write", lambda *_: compress.configure(state="normal" if self._backup_var.get() else "disabled"))
 
     def on_leave(self):
         self._app.context.patch_mode = PatchMode(self._mode_var.get())
         self._app.context.create_backup = self._backup_var.get()
+        self._app.context.compress_backup = self._backup_var.get() and self._compress_var.get()
 
     def get_title(self) -> str:
         return self._app.i18n.t("options_title")

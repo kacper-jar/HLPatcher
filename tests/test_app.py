@@ -27,7 +27,7 @@ PATCHED_HL2_COMPLETE = HL2_COMPLETE + ["Half-Life 2/hl2_complete/bin/libclient.d
 class FakePatcher:
     hold = False
 
-    def __init__(self, context, config, component_callback=None, step_callback=None):
+    def __init__(self, context, config, component_callback=None, step_callback=None, stage_callback=None):
         self.context = context
         self.started = threading.Event()
         self.stopped = threading.Event()

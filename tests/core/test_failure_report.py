@@ -207,7 +207,7 @@ def test_describes_the_session_and_every_detected_game(text):
     session = section(text, "Session")
 
     assert "Debug mode: True\nLaunched from: ~/HLPatcher\nSteam library: ~/Steam\n" in session
-    assert "Patch mode: Stable\nBack up games: True\nWorking folder: ~/work\n" in session
+    assert "Patch mode: Stable\nBack up games: True\nCompress backups: False\nWorking folder: ~/work\n" in session
     assert "Selected components: GoldSrc Engine (goldsrc-engine)\n" in session
     assert session.endswith("\n".join([
         "Detected games:",
