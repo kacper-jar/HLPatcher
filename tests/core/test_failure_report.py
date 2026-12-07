@@ -359,6 +359,28 @@ def test_lists_an_entry_it_cant_look_at_without_details(tmp_path, mocker):
     assert files["build-logs/locked/config.log"].startswith("Couldn't collect this: PermissionError(")
 
 
+def test_leaves_out_log_files_that_are_part_of_a_clone(tmp_path, mocker):
+    mocker.patch("pathlib.Path.home", return_value=tmp_path)
+    library = tmp_path / "jpeg"
+    library.mkdir()
+    git(library, "init", "--quiet")
+    (library / "change.log").write_text("Version 9a\n")
+    git(library, "add", "change.log")
+    git(library, "commit", "--quiet", "-m", "Initial commit")
+    clone = tmp_path / "work" / "source-engine"
+    (clone / "utils").mkdir(parents=True)
+    git(clone, "init", "--quiet")
+    (clone / "utils" / "broadcast.log").write_text("test data\n")
+    git(clone, "add", "utils/broadcast.log")
+    git(clone, "-c", "protocol.file.allow=always", "submodule", "add", "--quiet", str(library), "thirdparty")
+    (clone / "build").mkdir()
+    (clone / "build" / "config.log").write_text(CONFIG_LOG)
+
+    files = write_without_a_patch_run(tmp_path)
+
+    assert [name for name in files if name.startswith("build-logs/")] == ["build-logs/source-engine/build/config.log"]
+
+
 def write_without_a_patch_run(home, timeline=(), games=()):
     context = PatchContext(working_dir=home / "work", games=list(games),
                            selected_components=[game.components[0] for game in games])
