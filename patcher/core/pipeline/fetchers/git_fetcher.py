@@ -1,16 +1,16 @@
 import re
 from pathlib import Path
 
-from patcher.core.models import Component, FetchStepConfig, Game, PatchMode
+from patcher.core.models import Component, GitFetchStepConfig, Game, PatchMode
 from patcher.core.pipeline.base import BaseStep
 from patcher.core.pipeline.registry import step
 
 FULL_COMMIT = re.compile(r"[0-9a-f]{40}")
 
 
-@step("git-fetcher", config=FetchStepConfig)
+@step("git-fetcher", config=GitFetchStepConfig)
 class GitFetcher(BaseStep):
-    def execute(self, game: Game, comp: Component, step_config: FetchStepConfig):
+    def execute(self, game: Game, comp: Component, step_config: GitFetchStepConfig):
         target_dir_name = step_config.patch_dir_name
         self.context.log(f"Preparing {target_dir_name}...")
         target_dir = self.context.working_dir / target_dir_name

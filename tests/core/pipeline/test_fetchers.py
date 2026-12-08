@@ -10,7 +10,7 @@ from pathlib import Path
 
 import pytest
 
-from patcher.core import EngineType, FetchStepConfig, Game, PatchMode
+from patcher.core import EngineType, Game, GitFetchStepConfig, PatchMode, UrlFetchStepConfig
 from patcher.core.pipeline.fetchers import GitFetcher, GoldSrcEngineFetcher, UrlFetcherStep
 
 HLSDK_URL = "https://github.com/FWGS/hlsdk-portable"
@@ -23,16 +23,16 @@ XASH_STABLE = "8b5732b3296731fa891ead83ad4bcfbfe64353d4"
 def hlsdk_config(**fields):
     fields = {"url": HLSDK_URL, "patch_dir_name": "hlsdk-portable-hlfixed", "branch": "hlfixed",
               "stable_commit": HLSDK_STABLE, **fields}
-    return FetchStepConfig("git-fetcher", **fields)
+    return GitFetchStepConfig("git-fetcher", **fields)
 
 
 def xash_config():
-    return FetchStepConfig("goldsrc-engine-fetcher", url=XASH_URL, patch_dir_name="xash3d-fwgs",
-                           stable_commit=XASH_STABLE)
+    return GitFetchStepConfig("goldsrc-engine-fetcher", url=XASH_URL, patch_dir_name="xash3d-fwgs",
+                              stable_commit=XASH_STABLE)
 
 
 def url_config(url, sha256="0" * 64):
-    return FetchStepConfig("url-fetcher", url=url, patch_dir_name="dejavu-fonts", sha256=sha256)
+    return UrlFetchStepConfig("url-fetcher", url=url, patch_dir_name="dejavu-fonts", sha256=sha256)
 
 
 @pytest.fixture

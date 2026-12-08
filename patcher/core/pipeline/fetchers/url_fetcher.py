@@ -4,7 +4,7 @@ import tempfile
 import urllib.request
 from pathlib import Path
 
-from patcher.core.models import Component, FetchStepConfig, Game
+from patcher.core.models import Component, UrlFetchStepConfig, Game
 from patcher.core.pipeline.base import BaseStep
 from patcher.core.pipeline.registry import step
 
@@ -33,9 +33,9 @@ def download_verified(url: str, destination: Path, sha256: str, raise_if_stopped
         temporary_path.replace(destination)
 
 
-@step("url-fetcher", config=FetchStepConfig)
+@step("url-fetcher", config=UrlFetchStepConfig)
 class UrlFetcherStep(BaseStep):
-    def execute(self, game: Game, comp: Component, step_config: FetchStepConfig):
+    def execute(self, game: Game, comp: Component, step_config: UrlFetchStepConfig):
         self.context.log(f"Downloading from {step_config.url}")
 
         patch_dir = self.context.working_dir / step_config.patch_dir_name

@@ -2,7 +2,7 @@ import shutil
 import tempfile
 from pathlib import Path
 
-from patcher.core.models import Component, FetchStepConfig, Game
+from patcher.core.models import Component, GitFetchStepConfig, Game
 from patcher.core.pipeline.fetchers.git_fetcher import GitFetcher
 from patcher.core.pipeline.fetchers.url_fetcher import download_verified
 from patcher.core.pipeline.registry import step
@@ -12,9 +12,9 @@ SDL_URL = f"https://github.com/libsdl-org/SDL/releases/download/release-2.32.10/
 SDL_SHA256 = "4a7ac31640d70214e848f994be8a12849c0f97918a7e6c2e27a40036166d1a7f"
 
 
-@step("goldsrc-engine-fetcher", config=FetchStepConfig)
+@step("goldsrc-engine-fetcher", config=GitFetchStepConfig)
 class GoldSrcEngineFetcher(GitFetcher):
-    def execute(self, game: Game, comp: Component, step_config: FetchStepConfig):
+    def execute(self, game: Game, comp: Component, step_config: GitFetchStepConfig):
         target_dir_name = step_config.patch_dir_name
         working_dir = self.context.working_dir
         executor = self.context.executor

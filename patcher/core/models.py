@@ -35,12 +35,18 @@ class StepConfig:
 
 
 @dataclass
-class FetchStepConfig(StepConfig):
+class GitFetchStepConfig(StepConfig):
     url: str = ""
     patch_dir_name: str = ""
     branch: str = ""
     stable_commit: str = ""
     force_stable: bool = False
+
+
+@dataclass
+class UrlFetchStepConfig(StepConfig):
+    url: str = ""
+    patch_dir_name: str = ""
     sha256: str = ""
 
 
