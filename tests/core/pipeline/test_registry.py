@@ -3,8 +3,8 @@ import sys
 
 import pytest
 
-from patcher.core import (ArchiveInstallStepConfig, BuildStepConfig, FetchStepConfig, InstallStepConfig,
-                          PatchStepConfig, VpkExtractStepConfig)
+from patcher.core import (ArchiveInstallStepConfig, BuildStepConfig, GitFetchStepConfig, InstallStepConfig,
+                          PatchStepConfig, UrlFetchStepConfig, VpkExtractStepConfig)
 from patcher.core.models import SourceInstallStepConfig
 from patcher.core.pipeline import STEP_REGISTRY, BaseStep, parse_step_config, step
 from patcher.core.pipeline.builders import CMakeBuilder, WafBuilder
@@ -16,9 +16,9 @@ from patcher.core.pipeline.misc import PatchStep, VpkExtractorStep
 HLSDK_URL = "https://github.com/FWGS/hlsdk-portable"
 
 STEPS = {
-    "git-fetcher": (GitFetcher, FetchStepConfig),
-    "goldsrc-engine-fetcher": (GoldSrcEngineFetcher, FetchStepConfig),
-    "url-fetcher": (UrlFetcherStep, FetchStepConfig),
+    "git-fetcher": (GitFetcher, GitFetchStepConfig),
+    "goldsrc-engine-fetcher": (GoldSrcEngineFetcher, GitFetchStepConfig),
+    "url-fetcher": (UrlFetcherStep, UrlFetchStepConfig),
     "cmake-builder": (CMakeBuilder, BuildStepConfig),
     "waf-builder": (WafBuilder, BuildStepConfig),
     "patch": (PatchStep, PatchStepConfig),
@@ -84,7 +84,9 @@ def test_rejects_a_step_without_a_known_type(definition, message):
     ({"type": "git-fetcher", "url": HLSDK_URL, "brnch": "hlfixed"}, "brnch"),
     ({"type": "generic-installer", "patch_dir_name": "source-engine", "steam_executable": "hl2mp.exe"},
      "steam_executable"),
-], ids=["typo", "field-of-another-step"])
+    ({"type": "git-fetcher", "url": HLSDK_URL, "sha256": "0" * 64}, "sha256"),
+    ({"type": "url-fetcher", "url": HLSDK_URL, "stable_commit": "0" * 40}, "stable_commit"),
+], ids=["typo", "field-of-another-step", "url-field-on-git-fetcher", "git-field-on-url-fetcher"])
 def test_rejects_fields_the_step_does_not_read(definition, field):
     with pytest.raises(TypeError, match=f"unexpected keyword argument '{field}'"):
         parse_step_config(definition)

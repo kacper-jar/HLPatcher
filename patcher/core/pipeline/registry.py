@@ -11,7 +11,7 @@ def step(type_name: str, config: type[StepConfig]):
     Decorator to register a BaseStep subclass with a specific string name and the config class it reads.
 
     Usage:
-        @step("git-fetcher", config=FetchStepConfig)
+        @step("git-fetcher", config=GitFetchStepConfig)
         class GitFetcher(BaseStep):
             ...
     """

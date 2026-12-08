@@ -1,6 +1,6 @@
 import pytest
 
-from patcher.core import EngineType, FetchStepConfig, Game, PatchStatus, Planner
+from patcher.core import EngineType, GitFetchStepConfig, Game, PatchStatus, Planner
 
 
 @pytest.fixture
@@ -111,7 +111,7 @@ def test_estimates_minutes_and_megabytes(planner, select, selected, patched, exp
 def test_counts_the_source_engine_build_once_per_engine(tmp_path, make_component, engines, expected):
     components = [make_component(f"Game {index}", f"game{index}", estimated_patch_time=3,
                                  estimated_free_space_required=25,
-                                 steps=[FetchStepConfig("git-fetcher", patch_dir_name=engine)])
+                                 steps=[GitFetchStepConfig("git-fetcher", patch_dir_name=engine)])
                   for index, engine in enumerate(engines)]
     games = [Game("Source", tmp_path / "Source", EngineType.SOURCE, components)]
 

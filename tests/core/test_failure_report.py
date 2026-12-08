@@ -11,7 +11,7 @@ from pathlib import Path
 import pytest
 
 from patcher.core import (AppConfig, BuildStepConfig, CommandExecutor, Component, EngineType, FailureReport,
-                          FetchStepConfig, Game, PatchContext, PatchMode, PatchStatus, SessionLog, StepRecord)
+                          GitFetchStepConfig, Game, PatchContext, PatchMode, PatchStatus, SessionLog, StepRecord)
 
 LOGS = Path("Library/Application Support/HLPatcher/logs")
 GOLDSRC = EngineType.GOLDSRC
@@ -33,8 +33,8 @@ SYSTEM = {
 def make_game(home):
     game_dir = home / "Steam" / "steamapps" / "common" / "Half-Life"
     engine = Component("GoldSrc Engine", "", GOLDSRC, PatchStatus.NEEDS_PATCH, id="goldsrc-engine", steps=[
-        FetchStepConfig("goldsrc-engine-fetcher", url="https://github.com/FWGS/xash3d-fwgs",
-                        patch_dir_name="xash3d-fwgs"),
+        GitFetchStepConfig("goldsrc-engine-fetcher", url="https://github.com/FWGS/xash3d-fwgs",
+                           patch_dir_name="xash3d-fwgs"),
         BuildStepConfig("waf-builder", patch_dir_name="xash3d-fwgs", build_args=["-8", "--enable-bundled-deps"]),
     ])
     half_life = Component("Half-Life", "valve", GOLDSRC, PatchStatus.ALREADY_PATCHED, id="half-life")
