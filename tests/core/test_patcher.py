@@ -7,6 +7,7 @@ from dataclasses import replace
 from datetime import datetime, timezone
 from pathlib import Path
 from types import SimpleNamespace
+from zoneinfo import ZoneInfo
 
 import pytest
 
@@ -280,6 +281,18 @@ def test_reports_the_backups_before_preparing_the_build_tools(mock_patch_context
     make_patcher().run([games[0]])
 
     assert events[:3] == [("stage", "backup"), ("stage", "prepare"), ("component", "GoldSrc Engine")]
+
+
+def test_dates_the_backup_with_the_local_day(mock_patch_context, games, make_patcher, documents, patched_launcher,
+                                             mocker):
+    mock_patch_context.create_backup = True
+    half_past_midnight_in_warsaw = datetime(2026, 9, 27, 22, 30, tzinfo=timezone.utc)
+    clock = mocker.patch("patcher.core.patcher.datetime")
+    clock.now.side_effect = lambda tz=None: half_past_midnight_in_warsaw.astimezone(tz or ZoneInfo("Europe/Warsaw"))
+
+    make_patcher().run([games[0]])
+
+    assert [backup.name for backup in documents.iterdir()] == ["Half-Life backup (2026-09-28)"]
 
 
 @pytest.mark.parametrize(("create_backup", "names"), [
