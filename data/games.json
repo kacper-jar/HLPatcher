@@ -3,45 +3,74 @@
     "id": "half-life",
     "folder": "Half-Life",
     "install_marker": "hl_osx",
-    "engine_type": "GoldSrc"
+    "engine_type": "GoldSrc",
+    "components": [
+      "goldsrc-engine",
+      "half-life",
+      "opposing-force",
+      "blue-shift",
+      "deathmatch-classic",
+      "counter-strike"
+    ]
   },
   {
     "id": "half-life-2",
     "folder": "Half-Life 2",
     "install_marker": "hl2_osx",
-    "engine_type": "Source"
+    "engine_type": "Source",
+    "components": [
+      "half-life-2",
+      "half-life-2-lost-coast",
+      "half-life-2-episodic",
+      "half-life-source"
+    ]
   },
   {
     "id": "half-life-2-complete",
     "folder": "Half-Life 2",
     "install_marker": "hl2_complete/gameinfo.txt",
-    "engine_type": "Source"
+    "engine_type": "Source",
+    "components": [
+      "half-life-2-complete"
+    ]
   },
   {
     "id": "portal",
     "folder": "Portal",
     "install_marker": "hl2_osx",
-    "engine_type": "Source"
+    "engine_type": "Source",
+    "components": [
+      "portal"
+    ]
   },
   {
     "id": "half-life-2-deathmatch",
     "folder": "Half-Life 2 Deathmatch",
     "install_marker": "hl2_osx",
     "engine_type": "Source",
-    "fallback_marker": "gameinfo.txt"
+    "fallback_marker": "gameinfo.txt",
+    "components": [
+      "half-life-2-deathmatch"
+    ]
   },
   {
     "id": "day-of-defeat-source",
     "folder": "Day of Defeat Source",
     "install_marker": "hl2_osx",
     "engine_type": "Source",
-    "fallback_marker": "gameinfo.txt"
+    "fallback_marker": "gameinfo.txt",
+    "components": [
+      "day-of-defeat-source"
+    ]
   },
   {
     "id": "counter-strike-source",
     "folder": "Counter-Strike Source",
     "install_marker": "hl2_osx",
     "engine_type": "Source",
-    "fallback_marker": "gameinfo.txt"
+    "fallback_marker": "gameinfo.txt",
+    "components": [
+      "counter-strike-source"
+    ]
   }
 ]

@@ -116,6 +116,7 @@ class GameConfig:
     folder: str
     install_marker: str
     engine_type: EngineType
+    components: list[str]
     fallback_marker: str = ""
 
 

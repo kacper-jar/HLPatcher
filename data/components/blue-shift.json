@@ -1,0 +1,33 @@
+{
+  "name": "Half-Life: Blue Shift",
+  "subfolder": "bshift",
+  "depends_on": [
+    "goldsrc-engine"
+  ],
+  "estimated_time": 1,
+  "estimated_space": 60,
+  "downgrade_requires": {},
+  "steps": [
+    {
+      "type": "git-fetcher",
+      "url": "https://github.com/FWGS/hlsdk-portable",
+      "patch_dir_name": "hlsdk-portable-bshift",
+      "branch": "bshift",
+      "stable_commit": "d071f318e6271168efc330c8186f4e8bd5222418",
+      "force_stable": false
+    },
+    {
+      "type": "waf-builder",
+      "patch_dir_name": "hlsdk-portable-bshift",
+      "build_args": [
+        "-T",
+        "release",
+        "-8"
+      ]
+    },
+    {
+      "type": "generic-installer",
+      "patch_dir_name": "hlsdk-portable-bshift"
+    }
+  ]
+}

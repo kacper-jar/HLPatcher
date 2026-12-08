@@ -1,6 +1,7 @@
 import json
 import subprocess
 import sys
+from pathlib import Path
 
 
 def get_latest_commit(url, branch):
@@ -26,13 +27,12 @@ def get_latest_commit(url, branch):
 
 
 def main():
-    components_file = "data/components.json"
-    with open(components_file, "r") as f:
-        data = json.load(f)
-
     changes_made = False
 
-    for component in data:
+    for component_file in sorted(Path("data/components").glob("*.json")):
+        with open(component_file, "r") as f:
+            component = json.load(f)
+
         component_name = component.get("name")
         component_updated = False
 
@@ -53,11 +53,11 @@ def main():
                     changes_made = True
 
         if component_updated:
-            with open(components_file, "w") as f:
-                json.dump(data, f, indent=2)
+            with open(component_file, "w") as f:
+                json.dump(component, f, indent=2)
                 f.write('\n')
 
-            subprocess.run(["git", "add", components_file])
+            subprocess.run(["git", "add", component_file])
             commit_msg = f"fix: update stable commit hash for {component_name}"
             subprocess.run(["git", "commit", "-m", commit_msg])
 

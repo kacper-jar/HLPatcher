@@ -15,21 +15,20 @@ class GameDetector:
         self._games_config = load_games_config()
         self._components_config = load_components_config()
         self._validate_config()
-        self._steps_by_component = {c["id"]: self._parse_steps(c) for c in self._components_config}
+        self._steps_by_component = {c["id"]: self._parse_steps(c) for c in self._components_config.values()}
 
     def _validate_config(self):
-        game_ids = {g.id for g in self._games_config}
-        unknown = [c["name"] for c in self._components_config if c.get("game") not in game_ids]
+        listed = [component_id for g in self._games_config for component_id in g.components]
+        unknown = [i for i in listed if i not in self._components_config]
         if unknown:
-            raise ValueError(f"Components with an unknown game: {', '.join(unknown)}")
+            raise ValueError(f"Unknown components listed by games: {', '.join(unknown)}")
 
-        component_ids = [c["id"] for c in self._components_config]
-        duplicates = sorted({i for i in component_ids if component_ids.count(i) > 1})
+        duplicates = sorted({i for i in listed if listed.count(i) > 1})
         if duplicates:
-            raise ValueError(f"Duplicate component ids: {', '.join(duplicates)}")
+            raise ValueError(f"Components listed more than once: {', '.join(duplicates)}")
 
-        broken = [c["name"] for c in self._components_config
-                  if any(dep not in component_ids for dep in c.get("depends_on", []))]
+        broken = [c["name"] for c in self._components_config.values()
+                  if any(dep not in self._components_config for dep in c.get("depends_on", []))]
         if broken:
             raise ValueError(f"Components depending on unknown components: {', '.join(broken)}")
 
@@ -42,7 +41,7 @@ class GameDetector:
                 game_config.folder,
                 game_config.install_marker,
                 engine_type,
-                [c for c in self._components_config if c["game"] == game_config.id],
+                [self._components_config[component_id] for component_id in game_config.components],
                 self._check_goldsrc_component if engine_type == EngineType.GOLDSRC else self._check_source_component,
                 fallback_marker=game_config.fallback_marker,
             )

@@ -1,0 +1,34 @@
+{
+  "name": "GoldSrc Engine",
+  "subfolder": "",
+  "auto_select": true,
+  "estimated_time": 1,
+  "estimated_space": 350,
+  "downgrade_requires": {},
+  "steps": [
+    {
+      "type": "goldsrc-engine-fetcher",
+      "url": "https://github.com/FWGS/xash3d-fwgs",
+      "patch_dir_name": "xash3d-fwgs",
+      "stable_commit": "bc1b4515e1f61ebdb76465b498aec1bedde12217",
+      "force_stable": false
+    },
+    {
+      "type": "patch",
+      "patch_dir_name": "xash3d-fwgs"
+    },
+    {
+      "type": "waf-builder",
+      "patch_dir_name": "xash3d-fwgs",
+      "build_args": [
+        "-8",
+        "--enable-bundled-deps",
+        "--sdl2={working_dir}/xash3d-fwgs/3rdparty/SDL2.framework"
+      ]
+    },
+    {
+      "type": "goldsrc-engine-installer",
+      "patch_dir_name": "xash3d-fwgs"
+    }
+  ]
+}

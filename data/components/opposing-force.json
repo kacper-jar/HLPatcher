@@ -1,0 +1,33 @@
+{
+  "name": "Half-Life: Opposing Force",
+  "subfolder": "gearbox",
+  "depends_on": [
+    "goldsrc-engine"
+  ],
+  "estimated_time": 1,
+  "estimated_space": 60,
+  "downgrade_requires": {},
+  "steps": [
+    {
+      "type": "git-fetcher",
+      "url": "https://github.com/FWGS/hlsdk-portable",
+      "patch_dir_name": "hlsdk-portable-opforfixed",
+      "branch": "opforfixed",
+      "stable_commit": "c3d8dd6f729adeda87d4ce73d4b2de989cd81b93",
+      "force_stable": false
+    },
+    {
+      "type": "waf-builder",
+      "patch_dir_name": "hlsdk-portable-opforfixed",
+      "build_args": [
+        "-T",
+        "release",
+        "-8"
+      ]
+    },
+    {
+      "type": "generic-installer",
+      "patch_dir_name": "hlsdk-portable-opforfixed"
+    }
+  ]
+}
