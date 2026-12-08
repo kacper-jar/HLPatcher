@@ -11,7 +11,7 @@ If you need to remove the HLPatcher modifications and restore your original game
 If you chose to create a backup during patching, you can easily restore any game to its original state:
 
 1. Navigate to your **Documents** folder.
-2. Look for a folder named after the game followed by the backup date (e.g. `Half-Life backup (YYYY-MM-DD)`).
+2. Look for a folder named after the game followed by the backup date (e.g. `GoldSrc (Half-Life) backup (YYYY-MM-DD)`).
 3. Delete the current patched game folder from your Steam library.
 4. Copy the backup folder back to its original location.
 5. Rename it back to the original folder name if needed (e.g. `Half-Life`, `Portal`, `Half-Life 2`).

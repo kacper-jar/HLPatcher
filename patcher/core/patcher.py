@@ -3,7 +3,7 @@ import logging
 import os
 import shutil
 from collections.abc import Callable
-from datetime import datetime, timezone
+from datetime import datetime
 from pathlib import Path
 
 from patcher.core.command_executor import CommandExecutor
@@ -97,7 +97,7 @@ class Patcher:
 
         self._notify_stage("backup")
         self.log("Creating backups...")
-        date_str = datetime.now(timezone.utc).strftime("%Y-%m-%d")
+        date_str = datetime.now().strftime("%Y-%m-%d")
         for game in games_to_backup:
             self.executor.raise_if_stopped()
             folder = Path.home() / "Documents" / f"{game.name} backup ({date_str})"
