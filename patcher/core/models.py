@@ -46,7 +46,9 @@ class GitFetchStepConfig(StepConfig):
 @dataclass
 class UrlFetchStepConfig(StepConfig):
     url: str = ""
+    mirrors: list[str] = field(default_factory=list)
     patch_dir_name: str = ""
+    destination: str = "archive.tmp"
     sha256: str = ""
 
 

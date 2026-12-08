@@ -1,13 +1,12 @@
 --- source-engine-working/build_deps.py	1970-01-01 01:00:00
 +++ source-engine-local-deps/build_deps.py	2025-11-30 14:45:49
-@@ -0,0 +1,325 @@
+@@ -0,0 +1,315 @@
 +import os
 +import platform
 +import shutil
 +import subprocess
 +import sys
 +import tarfile
-+import urllib.request
 +
 +THIRDPARTY_DIR = os.path.abspath('thirdparty')
 +DOWNLOAD_DIR = os.path.join(THIRDPARTY_DIR, 'downloads')
@@ -15,18 +14,18 @@
 +INSTALL_DIR = os.path.join(THIRDPARTY_DIR, 'install')
 +PREFIX = INSTALL_DIR
 +
-+URLS = {
-+    'libedit': 'https://thrysoee.dk/editline/libedit-20251016-3.1.tar.gz',
-+    'libpng': 'https://downloads.sourceforge.net/project/libpng/libpng16/1.6.51/libpng-1.6.51.tar.xz',
-+    'opus': 'https://ftp.osuosl.org/pub/xiph/releases/opus/opus-1.5.2.tar.gz',
-+    'pkgconf': 'https://distfiles.ariadne.space/pkgconf/pkgconf-2.5.1.tar.xz',
-+    'fontconfig': 'https://gitlab.freedesktop.org/fontconfig/fontconfig/-/archive/2.17.1/fontconfig-2.17.1.tar.gz',
-+    'freetype': 'https://downloads.sourceforge.net/project/freetype/freetype2/2.14.1/freetype-2.14.1.tar.xz',
-+    'sdl2': 'https://github.com/libsdl-org/SDL/releases/download/release-2.32.10/SDL2-2.32.10.tar.gz',
-+    'libjpeg': 'https://www.ijg.org/files/jpegsrc.v9f.tar.gz',
-+    'openssl': 'https://github.com/openssl/openssl/releases/download/openssl-3.6.3/openssl-3.6.3.tar.gz',
-+    'libcurl': 'https://curl.se/download/curl-8.17.0.tar.bz2',
-+    'zlib': 'https://zlib.net/zlib-1.4.tar.gz'
++ARCHIVES = {
++    'libedit': 'libedit-20251016-3.1.tar.gz',
++    'libpng': 'libpng-1.6.51.tar.xz',
++    'opus': 'opus-1.5.2.tar.gz',
++    'pkgconf': 'pkgconf-2.5.1.tar.xz',
++    'fontconfig': 'fontconfig-2.17.1.tar.xz',
++    'freetype': 'freetype-2.14.1.tar.xz',
++    'sdl2': 'SDL2-2.32.10.tar.gz',
++    'libjpeg': 'jpegsrc.v9f.tar.gz',
++    'openssl': 'openssl-3.6.3.tar.gz',
++    'libcurl': 'curl-8.17.0.tar.bz2',
++    'zlib': 'zlib-1.4.tar.gz'
 +}
 +
 +for d in [DOWNLOAD_DIR, SRC_DIR, INSTALL_DIR]:
@@ -36,12 +35,8 @@
 +FORCE_REBUILD = False
 +
 +
-+def download_and_extract(name, url):
-+    filename = url.split('/')[-1]
-+    filepath = os.path.join(DOWNLOAD_DIR, filename)
-+    if not os.path.exists(filepath):
-+        print(f'Downloading {name} from {url}...')
-+        urllib.request.urlretrieve(url, filepath)
++def extract(name):
++    filepath = os.path.join(DOWNLOAD_DIR, ARCHIVES[name])
 +    print(f'Extracting {name}...')
 +    with tarfile.open(filepath) as tar:
 +        tar.extractall(path=SRC_DIR)
@@ -85,7 +80,7 @@
 +    if is_installed('edit'):
 +        print('libedit already installed. Skipping.')
 +        return
-+    src_dir = download_and_extract('libedit', URLS['libedit'])
++    src_dir = extract('libedit')
 +    args = ['./configure'] + get_std_configure_args()
 +    run_command(args, src_dir)
 +    run_command(['make', 'install'], src_dir)
@@ -95,7 +90,7 @@
 +    if is_installed('png16'):
 +        print('libpng already installed. Skipping.')
 +        return
-+    src_dir = download_and_extract('libpng', URLS['libpng'])
++    src_dir = extract('libpng')
 +    args = ['./configure'] + get_std_configure_args()
 +    run_command(args, src_dir)
 +    run_command(['make'], src_dir)
@@ -106,7 +101,7 @@
 +    if is_installed('opus'):
 +        print('opus already installed. Skipping.')
 +        return
-+    src_dir = download_and_extract('opus', URLS['opus'])
++    src_dir = extract('opus')
 +    args = ['./configure', '--disable-doc'] + get_std_configure_args()
 +    if not os.path.exists(os.path.join(src_dir, 'configure')):
 +        run_command(['./autogen.sh'], src_dir)
@@ -118,7 +113,7 @@
 +    if is_installed('pkgconf'):
 +        print('pkgconf already installed. Skipping.')
 +        return
-+    src_dir = download_and_extract('pkgconf', URLS['pkgconf'])
++    src_dir = extract('pkgconf')
 +    pc_path = [
 +        os.path.join(PREFIX, 'lib', 'pkgconfig'),
 +        os.path.join(PREFIX, 'share', 'pkgconfig'),
@@ -145,7 +140,7 @@
 +    if is_installed('fontconfig'):
 +        print('fontconfig already installed. Skipping.')
 +        return
-+    src_dir = download_and_extract('fontconfig', URLS['fontconfig'])
++    src_dir = extract('fontconfig')
 +    font_dirs = [
 +        '/System/Library/Fonts',
 +        '/Library/Fonts',
@@ -185,7 +180,7 @@
 +    if is_installed('freetype'):
 +        print('freetype already installed. Skipping.')
 +        return
-+    src_dir = download_and_extract('freetype', URLS['freetype'])
++    src_dir = extract('freetype')
 +    args = [
 +        './configure',
 +        f'--prefix={PREFIX}',
@@ -204,7 +199,7 @@
 +    if is_installed('SDL2'):
 +        print('SDL2 already installed. Skipping.')
 +        return
-+    src_dir = download_and_extract('sdl2', URLS['sdl2'])
++    src_dir = extract('sdl2')
 +    args = [f'--prefix={PREFIX}', '--enable-hidapi']
 +    if sys.platform == 'darwin':
 +        args.append('--without-x')
@@ -218,7 +213,7 @@
 +    if is_installed('jpeg'):
 +        print('libjpeg already installed. Skipping.')
 +        return
-+    src_dir = download_and_extract('libjpeg', URLS['libjpeg'])
++    src_dir = extract('libjpeg')
 +    args = ['./configure'] + get_std_configure_args()
 +    run_command(args, src_dir)
 +    run_command(['make', 'install'], src_dir)
@@ -228,7 +223,7 @@
 +    if is_installed('z'):
 +        print('zlib already installed. Skipping.')
 +        return
-+    src_dir = download_and_extract('zlib', URLS['zlib'])
++    src_dir = extract('zlib')
 +    args = ['./configure', f'--prefix={PREFIX}']
 +    run_command(args, src_dir)
 +    run_command(['make', 'install'], src_dir)
@@ -238,12 +233,7 @@
 +    if is_installed('ssl') and is_installed('crypto'):
 +        print('openssl already installed. Skipping.')
 +        return
-+    src_dir = download_and_extract('openssl', URLS['openssl'])
-+
-+    ca_bundle_path = os.path.join(PREFIX, 'cert.pem')
-+    if not os.path.exists(ca_bundle_path):
-+        print('Downloading cacert.pem...')
-+        urllib.request.urlretrieve("https://curl.se/ca/cacert.pem", ca_bundle_path)
++    src_dir = extract('openssl')
 +
 +    arch = platform.machine()
 +    if arch == 'arm64':
@@ -272,7 +262,7 @@
 +    if is_installed('curl'):
 +        print('libcurl already installed. Skipping.')
 +        return
-+    src_dir = download_and_extract('libcurl', URLS['libcurl'])
++    src_dir = extract('libcurl')
 +    args = [
 +        './configure',
 +        '--disable-silent-rules',
