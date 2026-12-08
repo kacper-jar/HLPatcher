@@ -6,8 +6,8 @@ import pytest
 
 from patcher.core import GameDetector
 
-COMPONENT_FIELDS = {"id", "name", "game", "subfolder", "steps", "depends_on", "auto_select", "downgrade_group",
-                    "downgrade_requires", "estimated_time", "estimated_space"}
+COMPONENT_FIELDS = {"name", "subfolder", "steps", "depends_on", "auto_select", "downgrade_group", "downgrade_requires",
+                    "estimated_time", "estimated_space"}
 GUIDE_FIELDS = {"title", "steps"}
 GUIDE_STEP_FIELDS = {"step_title", "step_description", "step_command", "step_button_text", "step_button_url"}
 WAF_PLACEHOLDERS = {"working_dir", "waf_game"}
@@ -51,8 +51,14 @@ def games(data_dir):
 
 
 @pytest.fixture(scope="module")
-def components(data_dir):
-    return read(data_dir / "components.json")
+def component_files(data_dir):
+    return {path.stem: read(path) for path in sorted((data_dir / "components").glob("*.json"))}
+
+
+@pytest.fixture(scope="module")
+def components(games, component_files):
+    return [{**component_files[comp_id], "id": comp_id, "game": game["id"]}
+            for game in games for comp_id in game["components"]]
 
 
 @pytest.fixture(scope="module")
@@ -100,12 +106,17 @@ def test_games_come_after_the_games_they_depend_on(games, components):
             if position[game_of[dependency]] > position[comp["game"]]] == []
 
 
+def test_every_component_file_is_listed_by_one_game(component_files, components):
+    assert sorted(component_files) == sorted(comp["id"] for comp in components)
+
+
 def test_the_detector_accepts_the_shipped_components(tmp_path):
     assert GameDetector(tmp_path).scan() == []
 
 
-def test_components_use_only_fields_the_detector_reads(components):
-    assert [(comp["id"], field) for comp in components for field in sorted(comp.keys() - COMPONENT_FIELDS)] == []
+def test_components_use_only_fields_the_detector_reads(component_files):
+    assert [(comp_id, field) for comp_id, comp in component_files.items()
+            for field in sorted(comp.keys() - COMPONENT_FIELDS)] == []
 
 
 def test_every_component_fetches_a_folder_before_working_on_it(components):

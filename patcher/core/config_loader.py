@@ -7,8 +7,9 @@ from patcher.core.models import EngineType, GameConfig
 DATA_DIR = Path(__file__).resolve().parent.parent.parent / "data"
 
 
-def load_components_config() -> list[dict[str, Any]]:
-    return _load_data_file("components.json")
+def load_components_config() -> dict[str, dict[str, Any]]:
+    return {path.stem: {**json.loads(path.read_text(encoding="utf-8")), "id": path.stem}
+            for path in (DATA_DIR / "components").iterdir() if path.suffix == ".json"}
 
 
 def load_games_config() -> list[GameConfig]:

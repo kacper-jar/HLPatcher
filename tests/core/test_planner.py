@@ -18,7 +18,7 @@ def games(tmp_path, make_component):
         ]),
         Game("Half-Life 2", tmp_path / "Half-Life 2", source, [
             comp("Half-Life 2", "hl2", source, 3, 25),
-            comp("Lost Coast", "lostcoast", source, 3, 25),
+            comp("Lost Coast", "lostcoast", source, 3, 25, id="half-life-2-lost-coast"),
         ]),
         Game("Half-Life 2 Deathmatch", tmp_path / "Half-Life 2 Deathmatch", source, [
             comp("Half-Life 2: Deathmatch", "hl2mp", source, 3, 25, id="half-life-2-deathmatch",
@@ -55,10 +55,10 @@ def summary(games):
 
 
 def test_plans_the_selected_components_by_game_in_detection_order(planner, select):
-    plan = planner().plan(select("half-life-2-deathmatch", "lost-coast", "half-life-2"))
+    plan = planner().plan(select("half-life-2-deathmatch", "half-life-2-lost-coast", "half-life-2"))
 
     assert summary(plan) == [
-        ("Half-Life 2", ["half-life-2", "lost-coast"]),
+        ("Half-Life 2", ["half-life-2", "half-life-2-lost-coast"]),
         ("Half-Life 2 Deathmatch", ["half-life-2-deathmatch"]),
     ]
 
@@ -97,7 +97,7 @@ def test_plans_copies_of_the_games_and_leaves_the_originals_untouched(games, pla
     ([], [], (0, 0)),
     (["half-life", "opposing-force"], [], (1 + 1 + 1, 350 + 60 + 60 + 150)),
     (["half-life"], ["goldsrc-engine"], (1, 60 + 150)),
-    (["half-life-2", "lost-coast"], [], (3 + 3 + 9, 25 + 25 + 1500 + 150)),
+    (["half-life-2", "half-life-2-lost-coast"], [], (3 + 3 + 9, 25 + 25 + 1500 + 150)),
     (["half-life", "half-life-2-deathmatch"], [], (1 + 1 + 3 + 9, 350 + 60 + 25 + 1500 + 150)),
 ], ids=["nothing", "mods-with-engine", "engine-already-patched", "source-games", "both-engines"])
 def test_estimates_minutes_and_megabytes(planner, select, selected, patched, expected):
@@ -137,7 +137,7 @@ def test_a_dependency_that_is_not_installed_is_missing(games, components):
 
 
 def test_finds_the_selected_components_that_need_a_downgrade_in_detection_order(planner, components, select):
-    for comp_id in ("half-life-2", "day-of-defeat-source", "lost-coast"):
+    for comp_id in ("half-life-2", "day-of-defeat-source", "half-life-2-lost-coast"):
         components[comp_id].downgrade_requires = {f"{components[comp_id].subfolder}/bin/client.dylib": "0" * 64}
 
     found = planner().find_components_to_downgrade(select("day-of-defeat-source", "half-life", "half-life-2"))

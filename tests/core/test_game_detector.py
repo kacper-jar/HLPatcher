@@ -1,7 +1,10 @@
 import json
+from dataclasses import replace
+
 import pytest
 
 from patcher.core import EngineType, GameDetector, PatchStatus
+from patcher.core.config_loader import load_components_config, load_games_config
 from patcher.core.pipeline import parse_step_config
 
 PATCHED = PatchStatus.ALREADY_PATCHED
@@ -29,8 +32,8 @@ def components_by_id(games):
 
 
 @pytest.fixture
-def definitions(pytestconfig):
-    return json.loads((pytestconfig.rootpath / "data" / "components.json").read_text())
+def definitions():
+    return load_components_config()
 
 
 @pytest.fixture
@@ -42,8 +45,8 @@ def game_configs(pytestconfig):
 def full_library(tmp_path, definitions, game_configs):
     for game in game_configs.values():
         touch(tmp_path / game["folder"] / game["install_marker"])
-    for definition in definitions:
-        (tmp_path / game_configs[definition["game"]]["folder"] / definition["subfolder"]).mkdir(exist_ok=True)
+        for comp_id in game["components"]:
+            (tmp_path / game["folder"] / definitions[comp_id]["subfolder"]).mkdir(exist_ok=True)
     return tmp_path
 
 
@@ -74,7 +77,7 @@ def test_lists_only_the_components_whose_folders_exist(mock_steam_library):
 
     assert {game.name: [comp.id for comp in game.components] for game in games} == {
         "GoldSrc (Half-Life)": ["goldsrc-engine", "half-life", "opposing-force", "counter-strike"],
-        "Source (Half-Life 2)": ["half-life-2", "episodic"],
+        "Source (Half-Life 2)": ["half-life-2", "half-life-2-episodic"],
         "Source (Half-Life 2 Deathmatch)": ["half-life-2-deathmatch"],
         "Source (Day of Defeat Source)": ["day-of-defeat-source"],
         "Source (Counter-Strike Source)": ["counter-strike-source"],
@@ -83,23 +86,25 @@ def test_lists_only_the_components_whose_folders_exist(mock_steam_library):
 
 def test_every_component_carries_its_definition(full_library, definitions, game_configs):
     detected = components_by_id(GameDetector(full_library).scan())
+    game_of = {comp_id: game for game in game_configs.values() for comp_id in game["components"]}
 
-    assert detected.keys() == {definition["id"] for definition in definitions}
-    for definition in definitions:
+    assert detected.keys() == definitions.keys()
+    for definition in definitions.values():
         comp = detected[definition["id"]]
         present = {key: attr for key, attr in DEFINITION_FIELDS.items() if key in definition}
         assert {attr: getattr(comp, attr) for attr in present.values()} == {
             attr: definition[key] for key, attr in present.items()
         }
-        assert comp.engine_type == EngineType(game_configs[definition["game"]]["engine_type"])
+        assert comp.engine_type == EngineType(game_of[definition["id"]]["engine_type"])
         assert comp.steps == [parse_step_config(step) for step in definition["steps"]]
 
 
 @pytest.mark.parametrize(("files", "found"), [
     (["hl2/gameinfo.txt", "episodic/gameinfo.txt", "hl2_complete/gameinfo.txt"],
-     [["half-life-2", "episodic"], ["half-life-2-complete"]]),
-    (["hl2/gameinfo.txt", "episodic/gameinfo.txt"], [["half-life-2", "episodic"]]),
-    (["hl2/gameinfo.txt", "episodic/gameinfo.txt", "hl2_complete/bin/libclient.dylib"], [["half-life-2", "episodic"]]),
+     [["half-life-2", "half-life-2-episodic"], ["half-life-2-complete"]]),
+    (["hl2/gameinfo.txt", "episodic/gameinfo.txt"], [["half-life-2", "half-life-2-episodic"]]),
+    (["hl2/gameinfo.txt", "episodic/gameinfo.txt", "hl2_complete/bin/libclient.dylib"],
+     [["half-life-2", "half-life-2-episodic"]]),
 ], ids=["20th-anniversary", "before-20th-anniversary", "complete-patch-left-after-a-downgrade"])
 def test_finds_half_life_2_complete_only_with_valves_files(mock_steam_library, files, found):
     for file in files:
@@ -152,17 +157,27 @@ def test_finds_only_multiplayer_games_by_gameinfo_when_the_launcher_is_missing(t
     assert [game.path for game in games] == ([tmp_path / folder] if found else [])
 
 
+@pytest.mark.parametrize(("game_id", "components", "message"), [
+    ("portal", ["portal", "portal-2"], "Unknown components listed by games: portal-2$"),
+    ("half-life-2-complete", ["half-life-2-complete", "half-life-2"], "Components listed more than once: half-life-2$"),
+], ids=["unknown-component", "listed-twice"])
+def test_rejects_broken_component_lists(tmp_path, mocker, game_id, components, message):
+    games = [replace(game, components=components) if game.id == game_id else game for game in load_games_config()]
+    mocker.patch("patcher.core.game_detector.load_games_config", return_value=games)
+
+    with pytest.raises(ValueError, match=message):
+        GameDetector(tmp_path)
+
+
 @pytest.mark.parametrize(("comp_id", "changes", "message"), [
-    ("portal", {"game": "portal-2"}, "Components with an unknown game: Portal$"),
-    ("lost-coast", {"id": "half-life-2"}, "Duplicate component ids: half-life-2$"),
     ("day-of-defeat-source", {"depends_on": ["half-life-2-episode-two"]},
      "Components depending on unknown components: Day of Defeat: Source$"),
     ("half-life", {"steps": [{"type": "svn-fetcher"}]}, "Invalid step in Half-Life: Unknown step type: 'svn-fetcher'$"),
     ("half-life", {"steps": [{"type": "git-fetcher", "brnch": "hlfixed"}]},
      "Invalid step in Half-Life: .*unexpected keyword argument 'brnch'"),
-], ids=["unknown-game", "duplicate-id", "unknown-dependency", "unknown-step-type", "unknown-step-field"])
+], ids=["unknown-dependency", "unknown-step-type", "unknown-step-field"])
 def test_rejects_broken_component_data(tmp_path, definitions, mocker, comp_id, changes, message):
-    next(definition for definition in definitions if definition["id"] == comp_id).update(changes)
+    definitions[comp_id].update(changes)
     mocker.patch("patcher.core.game_detector.load_components_config", return_value=definitions)
 
     with pytest.raises(ValueError, match=message):

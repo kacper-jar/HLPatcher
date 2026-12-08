@@ -395,9 +395,10 @@ def downgrade_files(app, make_component, tmp_path):
     half_life_2 = Game("Source (Half-Life 2)", tmp_path / "Half-Life 2", SOURCE, [
         make_component("Half-Life 2", "hl2", SOURCE, downgrade_group="hl2",
                        downgrade_requires={"hl2/bin/client.dylib": sha256(b"hl2 client")}),
-        make_component("Half-Life 2: Lost Coast", "lostcoast", SOURCE, id="lost-coast", downgrade_group="hl2",
+        make_component("Half-Life 2: Lost Coast", "lostcoast", SOURCE, id="half-life-2-lost-coast",
+                       downgrade_group="hl2",
                        downgrade_requires={"lostcoast/bin/client.dylib": sha256(b"lost coast client")}),
-        make_component("Half-Life 2: Episodic", "episodic", SOURCE, id="episodic", downgrade_group="hl2",
+        make_component("Half-Life 2: Episodic", "episodic", SOURCE, id="half-life-2-episodic", downgrade_group="hl2",
                        downgrade_requires={"episodic/bin/client.dylib": sha256(b"episodic client")}),
     ])
     deathmatch = Game("Source (Half-Life 2 Deathmatch)", tmp_path / "Half-Life 2 Deathmatch", SOURCE, [
@@ -409,7 +410,7 @@ def downgrade_files(app, make_component, tmp_path):
     app.context.selected_components = [*half_life_2.components[:2], *deathmatch.components, *portal.components]
     return {
         "hl2": (half_life_2.path / "hl2/bin/client.dylib", b"hl2 client"),
-        "lost-coast": (half_life_2.path / "lostcoast/bin/client.dylib", b"lost coast client"),
+        "half-life-2-lost-coast": (half_life_2.path / "lostcoast/bin/client.dylib", b"lost coast client"),
         "deathmatch": (deathmatch.path / "hl2mp/bin/client.dylib", b"any client"),
     }
 
@@ -566,8 +567,8 @@ def progress_page(make_page, app, make_component, mocker, tmp_path, failure_repo
     mocker.patch("patcher.ui.pages.progress_page.Patcher", ScriptedPatcher)
     half_life_2 = Game("Source (Half-Life 2)", tmp_path / "Half-Life 2", SOURCE, [
         make_component("Half-Life 2", "hl2", SOURCE),
-        make_component("Half-Life 2: Lost Coast", "lostcoast", SOURCE, id="lost-coast"),
-        make_component("Half-Life 2: Episodic", "episodic", SOURCE, id="episodic"),
+        make_component("Half-Life 2: Lost Coast", "lostcoast", SOURCE, id="half-life-2-lost-coast"),
+        make_component("Half-Life 2: Episodic", "episodic", SOURCE, id="half-life-2-episodic"),
     ])
     app.context.games = [half_life_2]
     app.context.selected_components = half_life_2.components[:2]
@@ -583,7 +584,7 @@ def test_progress_shows_the_component_and_step_being_patched(progress_page, tk_r
     assert run_until(tk_root, lambda: lost_coast in texts(progress_page))
     overall, step = widgets(progress_page, ctk.CTkProgressBar)
 
-    assert [comp.id for comp in progress_page.patcher.games[0].components] == ["half-life-2", "lost-coast"]
+    assert [comp.id for comp in progress_page.patcher.games[0].components] == ["half-life-2", "half-life-2-lost-coast"]
     assert (overall.get(), step.get()) == (0.5, 0.5)
     assert "progress_step_format current=1 total=2" in texts(progress_page)
     assert (app.footer.next_enabled, app.footer.back_enabled) == (False, False)

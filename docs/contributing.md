@@ -34,10 +34,10 @@ Here is a quick overview of the project's structure to help you navigate the cod
     - `workflows/release.yml`: Triggered on a tag push - runs tests, creates a ZIP archive, and opens a draft GitHub Release.
     - `workflows/docs.yml`: Builds and deploys Zensical documentation.
 - `data/`: Game data, patches, guides, and localization files. Their formats are described in [Data Files](#data-files).
+    - `components/`: Game component definitions used by the patcher, one JSON file per component.
     - `fixes/`: Source code patches applied to the fetched projects before they're built.
     - `guides/`: Game downgrade guides shown to the user (JSON format).
     - `locales/`: Translation files for each supported language.
-    - `components.json`: Game component definitions used by the patcher.
     - `games.json`: Supported game installs (Steam folder, launcher, engine) used for game detection.
     - `locales.json`: Language mappings.
 - `docs/`: Documentation source files (Zensical).
@@ -72,10 +72,11 @@ listed, so a game must come after every game its components depend on.
 
 | Key               | Required | Description                                                                                                                                        |
 |:------------------|:---------|:---------------------------------------------------------------------------------------------------------------------------------------------------|
-| `id`              | Yes      | Unique name that components use to refer to this game.                                                                                             |
+| `id`              | Yes      | Unique name of the game install.                                                                                                                   |
 | `folder`          | Yes      | Folder name inside the games folder, for example `Half-Life 2`.                                                                                    |
 | `install_marker`  | Yes      | File in that folder that shows the game is installed, for example `hl2_osx`.                                                                       |
 | `engine_type`     | Yes      | `GoldSrc` or `Source`.                                                                                                                             |
+| `components`      | Yes      | The game's component `id`s, in the order HLPatcher lists and patches them. Each needs a `components/<id>.json` file and can't be listed twice.     |
 | `fallback_marker` | No       | If `install_marker` is missing, the game still counts as installed when one of its component subfolders has this file, for example `gameinfo.txt`. |
 
 A key HLPatcher doesn't know stops the scan of the games folder with an error.
@@ -88,24 +89,34 @@ A key HLPatcher doesn't know stops the scan of the games folder with an error.
     "id": "half-life-2",
     "folder": "Half-Life 2",
     "install_marker": "hl2_osx",
-    "engine_type": "Source"
+    "engine_type": "Source",
+    "components": [
+      "half-life-2",
+      "half-life-2-lost-coast",
+      "half-life-2-episodic",
+      "half-life-source"
+    ]
   },
   {
     "id": "counter-strike-source",
     "folder": "Counter-Strike Source",
     "install_marker": "hl2_osx",
     "engine_type": "Source",
+    "components": [
+      "counter-strike-source"
+    ],
     "fallback_marker": "gameinfo.txt"
   }
 ]
 ```
 
-### components.json
+### components/*.json
 
 #### Description
 
-A list of components: the parts of a game HLPatcher can patch, such as a mod folder or the engine. Each one belongs to
-one game from `games.json`. HLPatcher shows a component as already patched when it finds the files it installs:
+Each file holds one component: a part of a game HLPatcher can patch, such as a mod folder or the engine. The file is
+named after the component's `id`, for example `half-life-2-lost-coast.json`, and its game is the one that lists it in
+`games.json`. HLPatcher shows a component as already patched when it finds the files it installs:
 
 - GoldSrc engine: `libxash.dylib`, `libmenu.dylib` and `SDL2.framework` in the game folder.
 - GoldSrc mod: a `*_arm64.dylib` in the mod's `dlls` or `cl_dlls` folder.
@@ -115,9 +126,7 @@ one game from `games.json`. HLPatcher shows a component as already patched when 
 
 | Key                  | Required | Description                                                                                                                                                                                                                              |
 |:---------------------|:---------|:-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| `id`                 | Yes      | Unique name, used by `depends_on`.                                                                                                                                                                                                       |
 | `name`               | Yes      | Name shown in HLPatcher.                                                                                                                                                                                                                 |
-| `game`               | Yes      | `id` of its game in `games.json`.                                                                                                                                                                                                        |
 | `subfolder`          | Yes      | Folder inside the game folder, for example `hl2`. The component is only offered when this folder exists. Empty for the GoldSrc engine, which lives in the game folder itself.                                                            |
 | `steps`              | Yes      | Steps that fetch, patch, build and install the component, run in order. See [Step Types](#step-types).                                                                                                                                   |
 | `depends_on`         | No       | `id`s of components that must be patched too. One with `auto_select` is added automatically; any other one has to be selected or already patched.                                                                                        |
@@ -127,8 +136,8 @@ one game from `games.json`. HLPatcher shows a component as already patched when 
 | `estimated_time`     | No       | Minutes the component takes to patch. Source components share one engine build, which HLPatcher counts separately.                                                                                                                       |
 | `estimated_space`    | No       | Free space the component needs, in MB.                                                                                                                                                                                                   |
 
-The scan of the games folder stops with an error when a component names a `game` that isn't in `games.json`, when two
-components share an `id`, or when `depends_on` names a component that doesn't exist.
+The scan of the games folder stops with an error when a game lists a component that has no file, when a component is
+listed more than once, or when `depends_on` names a component that doesn't exist.
 
 ##### Step Types
 
@@ -252,45 +261,41 @@ Copies files out of a game's VPK archive into the component's subfolder.
 #### Examples
 
 ```json
-[
-  {
-    "id": "lost-coast",
-    "name": "Half-Life 2: Lost Coast",
-    "subfolder": "lostcoast",
-    "downgrade_group": "hl2",
-    "game": "half-life-2",
-    "estimated_time": 3,
-    "estimated_space": 25,
-    "downgrade_requires": {
-      "lostcoast/bin/client.dylib": "caeec4bdea829dd9658db9348e20f032d6b4c2275a07637b72e47fbaf0ef7aa8",
-      "lostcoast/bin/server.dylib": "8645ca9e54c9ed2caf31590a9561c167d71fcd40d170e1d91b66acfc03c98174"
+{
+  "name": "Half-Life 2: Lost Coast",
+  "subfolder": "lostcoast",
+  "downgrade_group": "hl2",
+  "estimated_time": 3,
+  "estimated_space": 25,
+  "downgrade_requires": {
+    "lostcoast/bin/client.dylib": "caeec4bdea829dd9658db9348e20f032d6b4c2275a07637b72e47fbaf0ef7aa8",
+    "lostcoast/bin/server.dylib": "8645ca9e54c9ed2caf31590a9561c167d71fcd40d170e1d91b66acfc03c98174"
+  },
+  "steps": [
+    {
+      "type": "git-fetcher",
+      "url": "https://github.com/nillerusr/source-engine",
+      "patch_dir_name": "source-engine",
+      "stable_commit": "9f9a2053b7a449ec8389c3eeaad693aa113396ec",
+      "force_stable": false
     },
-    "steps": [
-      {
-        "type": "git-fetcher",
-        "url": "https://github.com/nillerusr/source-engine",
-        "patch_dir_name": "source-engine",
-        "stable_commit": "9f9a2053b7a449ec8389c3eeaad693aa113396ec",
-        "force_stable": false
-      },
-      {
-        "type": "patch",
-        "patch_dir_name": "source-engine"
-      },
-      {
-        "type": "waf-builder",
-        "patch_dir_name": "source-engine",
-        "build_args": ["-T", "release", "--prefix=", "--build-games=hl2"],
-        "waf_game": "hl2"
-      },
-      {
-        "type": "source-installer",
-        "patch_dir_name": "source-engine",
-        "install_from": "hl2"
-      }
-    ]
-  }
-]
+    {
+      "type": "patch",
+      "patch_dir_name": "source-engine"
+    },
+    {
+      "type": "waf-builder",
+      "patch_dir_name": "source-engine",
+      "build_args": ["-T", "release", "--prefix=", "--build-games=hl2"],
+      "waf_game": "hl2"
+    },
+    {
+      "type": "source-installer",
+      "patch_dir_name": "source-engine",
+      "install_from": "hl2"
+    }
+  ]
+}
 ```
 
 ### guides/*.json
