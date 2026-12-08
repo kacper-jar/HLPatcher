@@ -13,7 +13,7 @@ def download_verified(url: str, destination: Path, sha256: str, raise_if_stopped
     if not re.fullmatch(r"[0-9a-fA-F]{64}", sha256):
         raise ValueError(f"Expected a 64-character SHA-256 checksum for {url}")
 
-    request = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"})
+    request = urllib.request.Request(url, headers={"User-Agent": "HLPatcher"})
     digest = hashlib.sha256()
     destination.parent.mkdir(parents=True, exist_ok=True)
 
@@ -36,10 +36,20 @@ def download_verified(url: str, destination: Path, sha256: str, raise_if_stopped
 @step("url-fetcher", config=UrlFetchStepConfig)
 class UrlFetcherStep(BaseStep):
     def execute(self, game: Game, comp: Component, step_config: UrlFetchStepConfig):
-        self.context.log(f"Downloading from {step_config.url}")
+        destination = self.context.working_dir / step_config.patch_dir_name / step_config.destination
+        if destination.is_file():
+            with destination.open("rb") as file:
+                if hashlib.file_digest(file, "sha256").hexdigest() == step_config.sha256.lower():
+                    self.context.log(f"{destination.name} is already downloaded")
+                    return
 
-        patch_dir = self.context.working_dir / step_config.patch_dir_name
-        download_verified(
-            step_config.url, patch_dir / "archive.tmp", step_config.sha256,
-            self.context.executor.raise_if_stopped,
-        )
+        urls = [step_config.url, *step_config.mirrors]
+        for number, url in enumerate(urls, start=1):
+            self.context.log(f"Downloading from {url}")
+            try:
+                download_verified(url, destination, step_config.sha256, self.context.executor.raise_if_stopped)
+                return
+            except (OSError, ValueError) as error:
+                if number == len(urls):
+                    raise
+                self.context.log(f"Download from {url} failed, trying the next link: {error}")

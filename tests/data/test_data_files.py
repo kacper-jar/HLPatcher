@@ -25,6 +25,21 @@ def guide_key(component):
     return component.get("downgrade_group") or component["subfolder"]
 
 
+def build_deps_archives(patch_folder):
+    folder, archives, file = None, {}, None
+    for patch in sorted(patch_folder.glob("*.patch")):
+        for line in patch.read_text(encoding="utf-8").splitlines():
+            if line.startswith("+++ "):
+                file = line.split()[1].rsplit("/", 1)[-1]
+            elif file != "build_deps.py":
+                continue
+            elif match := re.fullmatch(r"\+THIRDPARTY_DIR = os\.path\.abspath\('([^']+)'\)", line):
+                folder = match[1]
+            elif match := re.fullmatch(r"\+\s+'(\w+)': '([^']+)',?", line):
+                archives[match[1]] = match[2]
+    return sorted(f"{folder}/downloads/{archive}" for archive in archives.values())
+
+
 @pytest.fixture(scope="module")
 def data_dir(pytestconfig):
     return pytestconfig.rootpath / "data"
@@ -113,8 +128,38 @@ def test_every_git_fetch_pins_a_full_stable_commit(steps):
 
 
 def test_downloads_use_https(steps):
-    assert [(comp_id, step["url"]) for comp_id, step in steps
-            if "url" in step and not step["url"].startswith("https://")] == []
+    assert [(comp_id, url) for comp_id, step in steps for url in [step.get("url", "https://"), *step.get("mirrors", [])]
+            if not url.startswith("https://")] == []
+
+
+def test_downloads_into_a_clone_come_after_the_clone(components):
+    problems = []
+    for comp in components:
+        cloned = set()
+        for step in comp["steps"]:
+            if step["type"] in ("git-fetcher", "goldsrc-engine-fetcher"):
+                cloned.add(step["patch_dir_name"])
+            elif step["type"] == "url-fetcher" and step["patch_dir_name"] not in cloned and any(
+                    other["type"] in ("git-fetcher", "goldsrc-engine-fetcher")
+                    and other["patch_dir_name"] == step["patch_dir_name"] for other in comp["steps"]):
+                problems.append((comp["id"], step["url"]))
+
+    assert problems == []
+
+
+def test_dependency_downloads_match_the_archives_in_build_deps(components, data_dir):
+    problems = []
+    for comp in components:
+        for patch in (step for step in comp["steps"] if step["type"] == "patch"):
+            clone = patch["patch_dir_name"]
+            expected = build_deps_archives(
+                data_dir / "fixes" / "src" / (patch.get("patch_container") or f"{clone}-base"))
+            downloads = sorted(step["destination"] for step in comp["steps"]
+                               if step["type"] == "url-fetcher" and step["patch_dir_name"] == clone)
+            if downloads != expected:
+                problems.append((comp["id"], sorted(set(downloads) ^ set(expected))))
+
+    assert problems == []
 
 
 def test_build_arguments_go_only_to_waf_and_use_the_placeholders_it_fills_in(steps):

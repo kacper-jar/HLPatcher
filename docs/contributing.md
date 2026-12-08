@@ -158,14 +158,17 @@ that framework is already there, the step does nothing. It takes the same fields
 
 ###### url-fetcher
 
-Downloads a file to `<patch_dir_name>/archive.tmp` and checks its SHA-256. `archive-installer` then copies files out of
-it.
+Downloads a file to `<patch_dir_name>/<destination>` and checks its SHA-256, trying the mirrors when a link fails. When
+the file is already there with the right SHA-256, the step does nothing. `archive-installer` copies files out of a
+download saved as `archive.tmp`.
 
-| Field            | Required | Description                                                                                |
-|:-----------------|:---------|:-------------------------------------------------------------------------------------------|
-| `url`            | Yes      | File to download. Must start with `https://`.                                              |
-| `sha256`         | Yes      | SHA-256 of the file, as 64 hex characters. The step fails when the download doesn't match. |
-| `patch_dir_name` | Yes      | Folder in `/tmp/HLPatcher` to download into.                                               |
+| Field            | Required | Description                                                                                                                                                  |
+|:-----------------|:---------|:-------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| `url`            | Yes      | File to download. Must start with `https://`.                                                                                                                |
+| `mirrors`        | No       | More links to the same file, tried in order when a download fails or doesn't match `sha256`. Each must start with `https://`.                                |
+| `sha256`         | Yes      | SHA-256 of the file, as 64 hex characters. The step fails when no link gives a matching file.                                                                |
+| `patch_dir_name` | Yes      | Folder in `/tmp/HLPatcher` to download into.                                                                                                                 |
+| `destination`    | No       | Path of the file inside `patch_dir_name`, for example `thirdparty/downloads/zlib-1.4.tar.gz`. Defaults to `archive.tmp`, the file `archive-installer` reads. |
 
 ###### patch
 
@@ -392,9 +395,8 @@ Each folder holds the patches for one project. It's named `<patch_dir_name>-base
 fixes/src/source-engine-base/
 ├── 01_fixes.patch
 ├── 02_local_deps.patch
-├── 03_download_retry.patch
-├── 04_notch_mouse_y_fix.patch
-├── 05_steam_launcher.patch
+├── 03_notch_mouse_y_fix.patch
+├── 04_steam_launcher.patch
 └── README.md
 ```
 

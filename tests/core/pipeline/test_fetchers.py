@@ -31,8 +31,8 @@ def xash_config():
                               stable_commit=XASH_STABLE)
 
 
-def url_config(url, sha256="0" * 64):
-    return UrlFetchStepConfig("url-fetcher", url=url, patch_dir_name="dejavu-fonts", sha256=sha256)
+def url_config(url, sha256="0" * 64, **fields):
+    return UrlFetchStepConfig("url-fetcher", url=url, patch_dir_name="dejavu-fonts", sha256=sha256, **fields)
 
 
 @pytest.fixture
@@ -255,6 +255,57 @@ def test_url_fetcher_downloads_the_archive(step_context, fetch, download_server)
 
     download_dir = step_context.working_dir / "dejavu-fonts"
     assert (download_dir / "archive.tmp").read_bytes() == content
+
+
+def test_url_fetcher_downloads_into_its_destination(step_context, fetch, download_server):
+    url = serve(download_server, "/zlib-1.4.tar.gz", [b"zlib"])
+
+    fetch(UrlFetcherStep, url_config(url, hashlib.sha256(b"zlib").hexdigest(),
+                                     destination="thirdparty/downloads/zlib-1.4.tar.gz"))
+
+    downloads = step_context.working_dir / "dejavu-fonts" / "thirdparty" / "downloads"
+    assert [(path.name, path.read_bytes()) for path in downloads.iterdir()] == [("zlib-1.4.tar.gz", b"zlib")]
+
+
+def test_url_fetcher_moves_on_to_the_next_mirror(step_context, fetch, download_server):
+    missing = serve(download_server, "/missing.zip", [b"fonts"]).replace("missing", "gone")
+    tampered = serve(download_server, "/tampered.zip", [b"tampered archive"])
+    mirror = serve(download_server, "/mirror.zip", [b"fonts"])
+
+    fetch(UrlFetcherStep, url_config(missing, hashlib.sha256(b"fonts").hexdigest(), mirrors=[tampered, mirror]))
+
+    assert (step_context.working_dir / "dejavu-fonts" / "archive.tmp").read_bytes() == b"fonts"
+
+
+def test_url_fetcher_fails_when_every_link_fails(step_context, fetch, download_server):
+    missing = serve(download_server, "/missing.zip", [b"fonts"]).replace("missing", "gone")
+    tampered = serve(download_server, "/tampered.zip", [b"tampered archive"])
+
+    with pytest.raises(ValueError, match="SHA-256 mismatch"):
+        fetch(UrlFetcherStep, url_config(missing, hashlib.sha256(b"fonts").hexdigest(), mirrors=[tampered]))
+
+    assert list((step_context.working_dir / "dejavu-fonts").iterdir()) == []
+
+
+def test_url_fetcher_skips_a_file_it_already_has(step_context, fetch):
+    archive = step_context.working_dir / "dejavu-fonts" / "archive.tmp"
+    archive.parent.mkdir(parents=True)
+    archive.write_bytes(b"fonts")
+
+    fetch(UrlFetcherStep, url_config("http://127.0.0.1:9/gone.zip", hashlib.sha256(b"fonts").hexdigest()))
+
+    assert archive.read_bytes() == b"fonts"
+
+
+def test_url_fetcher_replaces_a_file_with_the_wrong_checksum(step_context, fetch, download_server):
+    archive = step_context.working_dir / "dejavu-fonts" / "archive.tmp"
+    archive.parent.mkdir(parents=True)
+    archive.write_bytes(b"half downloaded")
+    url = serve(download_server, "/fonts.zip", [b"fonts"])
+
+    fetch(UrlFetcherStep, url_config(url, hashlib.sha256(b"fonts").hexdigest()))
+
+    assert archive.read_bytes() == b"fonts"
 
 
 def test_url_fetcher_does_not_publish_a_mismatched_archive(step_context, fetch, download_server):
