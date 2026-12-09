@@ -12,6 +12,10 @@ class SuccessPage(BasePage):
         warning.add_title(self._app.i18n.t("success_warning_title"), color=WARNING)
         warning.add_text(self._app.i18n.t("success_warning_text"))
 
+        repatch = Card(self)
+        repatch.add_title(self._app.i18n.t("success_repatch_title"), color=WARNING)
+        repatch.add_text(self._app.i18n.t("success_repatch_text"))
+
         Message(self, self._app.i18n.t("success_enjoy")).pack(pady=10)
 
     def get_title(self) -> str:

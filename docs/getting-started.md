@@ -52,3 +52,6 @@ Once HLPatcher opens, it will guide you through the rest of the process:
     After patching, macOS may block `SDL2.framework` on first launch. If this happens, go to **System Settings**, then **Privacy & Security** and click **Open Anyway**.
 
 Once done, close HLPatcher and launch your games from Steam as usual.
+
+!!! warning "Steam can undo the patch"
+    Steam puts the original files back when you switch a game's branch or verify its files, and when the game gets an update. If that happens, patch the game again with HLPatcher. Switch a game to the branch it needs before you patch it.
