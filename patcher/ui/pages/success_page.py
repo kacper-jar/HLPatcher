@@ -8,6 +8,10 @@ class SuccessPage(BasePage):
     def __init__(self, parent, app, **kwargs):
         super().__init__(parent, app, **kwargs)
 
+        launch = Card(self)
+        launch.add_title(self._app.i18n.t("success_launch_title"))
+        launch.add_text(self._app.i18n.t("success_launch_text"))
+
         warning = Card(self)
         warning.add_title(self._app.i18n.t("success_warning_title"), color=WARNING)
         warning.add_text(self._app.i18n.t("success_warning_text"))

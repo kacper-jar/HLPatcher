@@ -63,6 +63,8 @@
   "failure_note": "Note: GitHub account is required to submit an issue.",
   "failure_unknown": "Unknown error occurred.",
   "success_title": "Patching Complete",
+  "success_launch_title": "Launching Your Games",
+  "success_launch_text": "Start your games from the Steam Library as usual. Steam now opens the patched versions.",
   "success_warning_title": "Important Note",
   "success_warning_text": "macOS may block 'SDL2.framework' when launching the game for the first time. SDL2 is a crucial part of the game - it creates the game window and renders its content. Half-Life will not run without it.\n\nIf it gets blocked, open System Settings, go to 'Privacy & Security', and look for a message saying SDL2.framework was blocked. Click 'Open Anyway' and confirm.",
   "success_repatch_title": "Steam Can Undo the Patch",
