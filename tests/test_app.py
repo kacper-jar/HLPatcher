@@ -19,6 +19,7 @@ PATCHED_HALF_LIFE = HALF_LIFE + ["Half-Life/libxash.dylib", "Half-Life/libmenu.d
 HALF_LIFE_2 = ["Half-Life 2/hl2_osx", "Half-Life 2/hl2/gameinfo.txt"]
 PATCHED_HALF_LIFE_2 = HALF_LIFE_2 + ["Half-Life 2/hl2/bin/libclient.dylib", "Half-Life 2/hl2/bin/libserver.dylib"]
 HL2DM = ["Half-Life 2 Deathmatch/hl2mp/gameinfo.txt"]
+HALF_LIFE_SOURCE = ["Half-Life 2/hl1/gameinfo.txt"]
 HL2_COMPLETE = ["Half-Life 2/hl2_complete/gameinfo.txt"]
 PATCHED_HL2_COMPLETE = HL2_COMPLETE + ["Half-Life 2/hl2_complete/bin/libclient.dylib",
                                        "Half-Life 2/hl2_complete/bin/libserver.dylib"]
@@ -85,6 +86,13 @@ def install(library, *files):
     for file in files:
         (library / file).parent.mkdir(parents=True, exist_ok=True)
         (library / file).touch()
+
+
+def label_texts(widget):
+    for child in widget.winfo_children():
+        if isinstance(child, ctk.CTkLabel):
+            yield child.cget("text")
+        yield from label_texts(child)
 
 
 def open_library(app, library):
@@ -211,6 +219,7 @@ def test_scanning_another_library_rebuilds_the_selection(app, tmp_path):
 def test_the_half_life_2_version_decides_which_games_are_offered(app, library, edition, offered):
     install(library, *HALF_LIFE_2, *HL2_COMPLETE, *HL2DM)
     open_library(app, library)
+    assert app.router.get_current_page()._classic_radio.cget("state") == "normal"
     if edition:
         app.router.get_current_page()._edition_var.set(edition)
 
@@ -225,7 +234,7 @@ def test_the_half_life_2_version_decides_which_games_are_offered(app, library, e
 
 
 def test_keeps_half_life_2_complete_when_it_is_already_patched(app, library):
-    install(library, *PATCHED_HALF_LIFE_2, *PATCHED_HL2_COMPLETE, *HL2DM)
+    install(library, *HALF_LIFE_2, *PATCHED_HL2_COMPLETE)
     open_library(app, library)
 
     assert app.router.current_page_key == PageRoute.ALL_PATCHED
@@ -234,6 +243,22 @@ def test_keeps_half_life_2_complete_when_it_is_already_patched(app, library):
     app.router.go_back()
 
     assert app.router.current_page_key == PageRoute.LIBRARY
+
+
+@pytest.mark.parametrize("hidden", [HL2DM, HALF_LIFE_SOURCE], ids=["deathmatch", "half-life-source"])
+def test_explains_the_games_a_patched_half_life_2_complete_hides(app, library, hidden):
+    install(library, *HALF_LIFE_2, *PATCHED_HL2_COMPLETE, *hidden)
+    open_library(app, library)
+    page = app.router.get_current_page()
+
+    assert app.router.current_page_key == PageRoute.HL2_EDITION
+    assert page._classic_radio.cget("state") == "disabled"
+    assert app.i18n.t("hl2_edition_complete_patched") in label_texts(page)
+
+    app.router.go_next()
+
+    assert app.router.current_page_key == PageRoute.ALL_PATCHED
+    assert [game.id for game in app.context.games] == ["half-life-2-complete"]
 
 
 @pytest.mark.parametrize(("files", "shown"), [

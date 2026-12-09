@@ -1,11 +1,12 @@
 import customtkinter as ctk
-from patcher.core import Game, Planner
+from patcher.core import Component, Game, Planner
 from patcher.ui.base_page import BasePage
 from patcher.ui.page_route import PageRoute
 from patcher.ui.widgets import WARNING, Card, Hint
 
 COMPLETE = "half-life-2-complete"
 CLASSIC = "half-life-2"
+REPLACED_BY_COMPLETE = {"half-life-2", "half-life-2-lost-coast", "half-life-2-episodic"}
 
 
 class Hl2EditionPage(BasePage):
@@ -22,8 +23,11 @@ class Hl2EditionPage(BasePage):
         editions = Card(self)
         editions.add_radio(t("hl2_edition_complete"), self._edition_var, COMPLETE)
         editions.add_note(t("hl2_edition_complete_desc"))
-        editions.add_radio(t("hl2_edition_classic"), self._edition_var, CLASSIC)
+        self._classic_radio = editions.add_radio(t("hl2_edition_classic"), self._edition_var, CLASSIC)
         editions.add_note(t("hl2_edition_classic_desc"))
+        if self._complete_patched(self._app.context.detected_games):
+            self._classic_radio.configure(state="disabled")
+            editions.add_text(t("hl2_edition_complete_patched"))
 
         note = Card(self)
         note.add_title(t("hl2_edition_note_title"), color=WARNING)
@@ -31,9 +35,20 @@ class Hl2EditionPage(BasePage):
 
     @staticmethod
     def version_without_asking(games: list[Game]) -> str | None:
-        complete_patched = any(not component.needs_patch for game in games if game.id == COMPLETE
-                               for component in game.components)
-        return COMPLETE if complete_patched else None
+        if Hl2EditionPage._complete_patched(games) and not Hl2EditionPage._hidden_by_complete(games):
+            return COMPLETE
+        return None
+
+    @staticmethod
+    def _complete_patched(games: list[Game]) -> bool:
+        return any(not component.needs_patch for game in games if game.id == COMPLETE for component in game.components)
+
+    @staticmethod
+    def _hidden_by_complete(games: list[Game]) -> list[Component]:
+        kept = {component.id for game in Hl2EditionPage.games_for_version(games, COMPLETE)
+                for component in game.components}
+        return [component for game in games for component in game.components
+                if component.id not in kept | REPLACED_BY_COMPLETE]
 
     @staticmethod
     def games_for_version(games: list[Game], version: str) -> list[Game]:
