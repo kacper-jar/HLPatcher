@@ -18,6 +18,7 @@ assignees: ''
 
 ### Source
 - [ ] Half-Life: Source
+- [ ] Half-Life 2: Complete (20th Anniversary)
 - [ ] Half-Life 2
 - [ ] Half-Life 2: Lost Coast
 - [ ] Half-Life 2: Episode One
@@ -63,6 +64,8 @@ assignees: ''
 **Compatible with Xash3D FWGS?** *Yes / Partial / No / Unknown / N/A (Source game)*
 
 **Compatible with nillerusr's modified version of Source Engine?** *Yes / Partial / No / Unknown / N/A (GoldSrc game)*
+
+**Compatible with the 20th Anniversary engine (source-engine-anniversary)?** *Yes / Partial / No / Unknown / N/A (not Half-Life 2: Complete)*
 
 ## Implementation Notes
 *Any technical details or considerations for integrating this?*

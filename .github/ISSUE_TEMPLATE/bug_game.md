@@ -7,7 +7,7 @@ assignees: ''
 ---
 
 ## HLPatcher Version Used
-*Which version of HLPatcher did you use to patch the game? (e.g., 3.0.0)*
+*Which version of HLPatcher did you use to patch the game? (e.g., 3.4.0)*
 
 
 ## Affected Game
@@ -22,6 +22,7 @@ assignees: ''
 
 ### Source
 - [ ] Half-Life: Source
+- [ ] Half-Life 2: Complete (20th Anniversary)
 - [ ] Half-Life 2
 - [ ] Half-Life 2: Lost Coast
 - [ ] Half-Life 2: Episode One
@@ -34,7 +35,7 @@ assignees: ''
 ## System Information
 **macOS Version:** *e.g., macOS 14 (Sonoma)*
 
-**Mac Chip Type:** *Apple Silicon (M1/M2/M3/M4)*
+**Mac Chip Type:** *Apple Silicon (M1/M2/M3/M4/M5)*
 
 ## Issue Category
 *Select the category that best describes your issue:*
