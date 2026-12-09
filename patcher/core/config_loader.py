@@ -24,7 +24,7 @@ def load_games_config() -> list[GameConfig]:
 
 
 def _load_data_file(file_name: str) -> list[dict[str, Any]]:
-    with open(DATA_DIR / file_name) as f:
+    with open(DATA_DIR / file_name, encoding="utf-8") as f:
         return json.load(f)
 
 
