@@ -431,11 +431,10 @@ diff -ruN a/wscript b/wscript
  	else:
  		conf.check(lib='SDL2', uselib_store='SDL2')
  		conf.check(lib='freetype2', uselib_store='FT2')
-@@ -453,6 +515,32 @@
- 		conf.load('fwgslib reconfigure subproject retail_manifest retail_osx32 retail_linux32')
- 		conf.retail_linux32_configure()
- 		return
-+
+@@ -441,6 +503,32 @@
+ 		# conf.multicheck(*a, run_all_tests = True, mandatory = True)
+ 
+ def configure(conf):
 +	conf.start_msg('Building dependencies')
 +	thirdparty_install = os.path.abspath('thirdparty/install')
 +	lib_dir = os.path.join(thirdparty_install, 'lib')
@@ -461,6 +460,7 @@ diff -ruN a/wscript b/wscript
 +	else:
 +		print("Local dependencies appear to be present. Skipping build.")
 +	conf.end_msg('yes')
- 
++
  	conf.load('fwgslib reconfigure compiler_optimizations')
  
+ 	# Force XP compability, all build targets should add
