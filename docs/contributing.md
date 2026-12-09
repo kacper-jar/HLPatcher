@@ -33,6 +33,7 @@ Here is a quick overview of the project's structure to help you navigate the cod
     - `workflows/commitlint.yml`: Validates commit messages against Conventional Commits.
     - `workflows/release.yml`: Triggered on a tag push - runs tests, creates a ZIP archive, and opens a draft GitHub Release.
     - `workflows/docs.yml`: Builds and deploys Zensical documentation.
+    - `workflows/check_download_links.yml`: Downloads every link and mirror in `data/components/` and `data/macros/` and checks its SHA-256, every Monday and on pull requests that change those folders. Scheduled runs list the links that still fail after 3 tries in an issue, commenting on the open one if there is one.
 - `data/`: Game data, patches, guides, and localization files. Their formats are described in [Data Files](#data-files).
     - `components/`: Game component definitions used by the patcher, one JSON file per component.
     - `fixes/`: Source code patches applied to the fetched projects before they're built.
