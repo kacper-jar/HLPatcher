@@ -9,13 +9,13 @@ assignees: ''
 *If patching failed and HLPatcher showed the "Patching Failed" page, please use the Patching Issues form instead.*
 
 ## HLPatcher Version
-*Which version of HLPatcher are you using? (e.g., 3.0.0)*
+*Which version of HLPatcher are you using? (e.g., 3.4.0)*
 
 
 ## System Information
 **macOS Version:** *e.g., macOS 14 (Sonoma)*
 
-**Mac Chip Type:** *Apple Silicon (M1/M2/M3/M4)*
+**Mac Chip Type:** *Apple Silicon (M1/M2/M3/M4/M5)*
 
 **Xcode Command Line Tools Installed:** *Yes / No / Not sure*
 
@@ -24,6 +24,7 @@ assignees: ''
 - During initial setup / bootstrap
 - When starting HLPatcher
 - When selecting the Steam library folder
+- On the Choose Half-Life 2 Version page
 - When selecting games/components to patch
 - When configuring patch options
 - On the Downgrade Required page
