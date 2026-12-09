@@ -8,8 +8,12 @@ DATA_DIR = Path(__file__).resolve().parent.parent.parent / "data"
 
 
 def load_components_config() -> dict[str, dict[str, Any]]:
-    return {path.stem: {**json.loads(path.read_text(encoding="utf-8")), "id": path.stem}
-            for path in (DATA_DIR / "components").iterdir() if path.suffix == ".json"}
+    components = {}
+    for path in (DATA_DIR / "components").iterdir():
+        if path.suffix == ".json":
+            component = json.loads(path.read_text(encoding="utf-8"))
+            components[path.stem] = {**component, "id": path.stem, "steps": _expand_macros(component.get("steps", []))}
+    return components
 
 
 def load_games_config() -> list[GameConfig]:
@@ -22,3 +26,15 @@ def load_games_config() -> list[GameConfig]:
 def _load_data_file(file_name: str) -> list[dict[str, Any]]:
     with open(DATA_DIR / file_name) as f:
         return json.load(f)
+
+
+def _expand_macros(steps: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    expanded = []
+    for step in steps:
+        if "macro" in step:
+            fields = {key: value for key, value in step.items() if key != "macro"}
+            macro = json.loads((DATA_DIR / "macros" / f"{step['macro']}.json").read_text(encoding="utf-8"))
+            expanded += [{**macro_step, **fields} for macro_step in macro]
+        else:
+            expanded.append(step)
+    return expanded

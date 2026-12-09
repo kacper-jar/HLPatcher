@@ -38,6 +38,7 @@ Here is a quick overview of the project's structure to help you navigate the cod
     - `fixes/`: Source code patches applied to the fetched projects before they're built.
     - `guides/`: Game downgrade guides shown to the user (JSON format).
     - `locales/`: Translation files for each supported language.
+    - `macros/`: Step lists shared by several components, one JSON file per macro.
     - `games.json`: Supported game installs (Steam folder, launcher, engine) used for game detection.
     - `locales.json`: Language mappings.
 - `docs/`: Documentation source files (Zensical).
@@ -128,7 +129,7 @@ named after the component's `id`, for example `half-life-2-lost-coast.json`, and
 |:---------------------|:---------|:-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
 | `name`               | Yes      | Name shown in HLPatcher.                                                                                                                                                                                                                 |
 | `subfolder`          | Yes      | Folder inside the game folder, for example `hl2`. The component is only offered when this folder exists. Empty for the GoldSrc engine, which lives in the game folder itself.                                                            |
-| `steps`              | Yes      | Steps that fetch, patch, build and install the component, run in order. See [Step Types](#step-types).                                                                                                                                   |
+| `steps`              | Yes      | Steps that fetch, patch, build and install the component, run in order. See [Step Types](#step-types). A step can also name a macro instead, as described in [macros/*.json](#macrosjson).                                               |
 | `depends_on`         | No       | `id`s of components that must be patched too. One with `auto_select` is added automatically; any other one has to be selected or already patched.                                                                                        |
 | `auto_select`        | No       | Patch this component whenever one that depends on it is selected. It gets no checkbox of its own. Used for the GoldSrc engine.                                                                                                           |
 | `downgrade_group`    | No       | Downgrade guide to show. Set it when several components share one guide, like `hl2` for Half-Life 2, Lost Coast and the episodes. Defaults to `subfolder`.                                                                               |
@@ -280,6 +281,10 @@ Copies files out of a game's VPK archive into the component's subfolder.
       "force_stable": false
     },
     {
+      "macro": "source-engine-dependencies",
+      "patch_dir_name": "source-engine"
+    },
+    {
       "type": "patch",
       "patch_dir_name": "source-engine"
     },
@@ -296,6 +301,34 @@ Copies files out of a game's VPK archive into the component's subfolder.
     }
   ]
 }
+```
+
+### macros/*.json
+
+#### Description
+
+Each file is a macro: a list of steps that several components share. The file name, without `.json`, is the macro's
+name. A component uses a macro with a step that has a `macro` field instead of `type`. HLPatcher replaces that step with
+the macro's steps and copies its other fields, such as `patch_dir_name`, into each one. Every macro must be used by at
+least one component.
+
+`source-engine-dependencies.json` has a `url-fetcher` step for each archive that `build_deps.py` unpacks to build the
+Source engine's dependencies.
+
+#### Examples
+
+```json
+[
+  {
+    "type": "url-fetcher",
+    "url": "https://zlib.net/fossils/zlib-1.4.tar.gz",
+    "mirrors": [
+      "https://github.com/madler/zlib/releases/download/v1.4/zlib-1.4.tar.gz"
+    ],
+    "sha256": "02dd159783677a749c04adbdd02b55b8a2bcc7e054f51b76b549199a916ad584",
+    "destination": "thirdparty/downloads/zlib-1.4.tar.gz"
+  }
+]
 ```
 
 ### guides/*.json
