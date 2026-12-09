@@ -111,6 +111,10 @@ class App(ctk.CTk):
             self._check_downgrade_needed()
             return PageRoute.HALT
 
+        if current_key == PageRoute.HL2_EDITION and next_key == PageRoute.SELECTION:
+            if all(game.all_patched for game in self.context.games):
+                return PageRoute.ALL_PATCHED
+
         if current_key == PageRoute.SELECTION and next_key == PageRoute.OPTIONS:
             if Planner(self.context.games).find_missing_dependencies(self.context.selected_components):
                 return PageRoute.HL2_REQUIRED

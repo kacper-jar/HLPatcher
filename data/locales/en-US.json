@@ -33,6 +33,7 @@
   "hl2_edition_complete_desc": "Patches the version Steam installs today, including both episodes and Lost Coast. No downgrade needed.",
   "hl2_edition_classic": "Half-Life 2 (before the 20th Anniversary)",
   "hl2_edition_classic_desc": "Patches the older version. HLPatcher will ask you to downgrade the game through Steam before patching.",
+  "hl2_edition_complete_patched": "Half-Life 2: Complete is already patched, so it has to stay selected.",
   "hl2_edition_note_title": "Only before the 20th Anniversary",
   "hl2_edition_note_desc": "Half-Life: Source, Half-Life 2: Deathmatch, Day of Defeat: Source and Counter-Strike: Source currently only work with the version from before the 20th Anniversary. They won't be listed if you choose Half-Life 2: Complete.",
   "options_title": "Patching Options",
