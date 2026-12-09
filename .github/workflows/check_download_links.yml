@@ -6,12 +6,6 @@ on:
   workflow_dispatch:
   pull_request:
     branches: [ "main" ]
-    paths:
-      - "data/components/**"
-      - "data/macros/**"
-      - "patcher/core/pipeline/fetchers/**"
-      - ".github/scripts/check_download_links.py"
-      - ".github/workflows/check_download_links.yml"
 
 permissions:
   contents: read
@@ -25,17 +19,35 @@ jobs:
     steps:
       - name: Checkout code
         uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+
+      - name: Check whether the download links could have changed
+        id: changes
+        run: |
+          paths='^(data/components/|data/macros/|patcher/core/pipeline/fetchers/|\.github/scripts/check_download_links\.py$|\.github/workflows/check_download_links\.yml$)'
+          if [ "${{ github.event_name }}" != "pull_request" ]; then
+            echo "run=true" >> "$GITHUB_OUTPUT"
+          else
+            changed=$(git diff --name-only HEAD^1 HEAD)
+            if grep -qE "$paths" <<< "$changed"; then
+              echo "run=true" >> "$GITHUB_OUTPUT"
+            fi
+          fi
 
       - name: Set up Python 3.14
+        if: steps.changes.outputs.run == 'true'
         uses: actions/setup-python@v5
         with:
           python-version: "3.14"
           cache: "pip"
 
       - name: Install dependencies
+        if: steps.changes.outputs.run == 'true'
         run: pip install -r requirements.txt
 
       - name: Download every link and mirror
+        if: steps.changes.outputs.run == 'true'
         env:
           PYTHONPATH: ${{ github.workspace }}
         run: python .github/scripts/check_download_links.py broken-links.md
