@@ -1,0 +1,55 @@
+name: Check Download Links
+
+on:
+  schedule:
+    - cron: '0 6 * * 1'
+  workflow_dispatch:
+  pull_request:
+    branches: [ "main" ]
+    paths:
+      - "data/components/**"
+      - "data/macros/**"
+      - "patcher/core/pipeline/fetchers/**"
+      - ".github/scripts/check_download_links.py"
+      - ".github/workflows/check_download_links.yml"
+
+permissions:
+  contents: read
+  issues: write
+
+jobs:
+  check:
+    name: Download every link and mirror
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.14
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.14"
+          cache: "pip"
+
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+
+      - name: Download every link and mirror
+        env:
+          PYTHONPATH: ${{ github.workspace }}
+        run: python .github/scripts/check_download_links.py broken-links.md
+
+      - name: Open or update the broken links issue
+        if: failure() && github.event_name != 'pull_request' && hashFiles('broken-links.md') != ''
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          title="Components contain broken download links"
+          number=$(gh issue list --state open --search "in:title \"$title\"" --json number,title \
+            --jq ".[] | select(.title == \"$title\") | .number" | head -n 1)
+          if [ -n "$number" ]; then
+            gh issue comment "$number" --body-file broken-links.md
+          else
+            gh issue create --title "$title" --label patching --body-file broken-links.md
+          fi
