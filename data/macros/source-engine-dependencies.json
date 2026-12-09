@@ -1,0 +1,104 @@
+[
+  {
+    "type": "url-fetcher",
+    "url": "https://distfiles.ariadne.space/pkgconf/pkgconf-2.5.1.tar.xz",
+    "mirrors": [
+      "https://deb.debian.org/debian/pool/main/p/pkgconf/pkgconf_2.5.1.orig.tar.xz",
+      "https://snapshot.debian.org/file/402f512417561fbfb2421d0d9c05c25984a8d8c1"
+    ],
+    "sha256": "cd05c9589b9f86ecf044c10a2269822bc9eb001eced2582cfffd658b0a50c243",
+    "destination": "thirdparty/downloads/pkgconf-2.5.1.tar.xz"
+  },
+  {
+    "type": "url-fetcher",
+    "url": "https://zlib.net/fossils/zlib-1.4.tar.gz",
+    "mirrors": [
+      "https://github.com/madler/zlib/releases/download/v1.4/zlib-1.4.tar.gz"
+    ],
+    "sha256": "02dd159783677a749c04adbdd02b55b8a2bcc7e054f51b76b549199a916ad584",
+    "destination": "thirdparty/downloads/zlib-1.4.tar.gz"
+  },
+  {
+    "type": "url-fetcher",
+    "url": "https://thrysoee.dk/editline/libedit-20251016-3.1.tar.gz",
+    "mirrors": [
+      "https://distfiles.macports.org/libedit/libedit-20251016-3.1.tar.gz"
+    ],
+    "sha256": "21362b00653bbfc1c71f71a7578da66b5b5203559d43134d2dd7719e313ce041",
+    "destination": "thirdparty/downloads/libedit-20251016-3.1.tar.gz"
+  },
+  {
+    "type": "url-fetcher",
+    "url": "https://downloads.sourceforge.net/project/libpng/libpng16/1.6.51/libpng-1.6.51.tar.xz",
+    "mirrors": [
+      "https://distfiles.macports.org/libpng/libpng-1.6.51.tar.xz"
+    ],
+    "sha256": "a050a892d3b4a7bb010c3a95c7301e49656d72a64f1fc709a90b8aded192bed2",
+    "destination": "thirdparty/downloads/libpng-1.6.51.tar.xz"
+  },
+  {
+    "type": "url-fetcher",
+    "url": "https://www.ijg.org/files/jpegsrc.v9f.tar.gz",
+    "mirrors": [
+      "https://distfiles.macports.org/jpeg/jpegsrc.v9f.tar.gz"
+    ],
+    "sha256": "04705c110cb2469caa79fb71fba3d7bf834914706e9641a4589485c1f832565b",
+    "destination": "thirdparty/downloads/jpegsrc.v9f.tar.gz"
+  },
+  {
+    "type": "url-fetcher",
+    "url": "https://ftp.osuosl.org/pub/xiph/releases/opus/opus-1.5.2.tar.gz",
+    "mirrors": [
+      "https://downloads.xiph.org/releases/opus/opus-1.5.2.tar.gz",
+      "https://distfiles.macports.org/libopus/opus-1.5.2.tar.gz"
+    ],
+    "sha256": "65c1d2f78b9f2fb20082c38cbe47c951ad5839345876e46941612ee87f9a7ce1",
+    "destination": "thirdparty/downloads/opus-1.5.2.tar.gz"
+  },
+  {
+    "type": "url-fetcher",
+    "url": "https://downloads.sourceforge.net/project/freetype/freetype2/2.14.1/freetype-2.14.1.tar.xz",
+    "mirrors": [
+      "https://download.savannah.gnu.org/releases/freetype/freetype-2.14.1.tar.xz"
+    ],
+    "sha256": "32427e8c471ac095853212a37aef816c60b42052d4d9e48230bab3bdf2936ccc",
+    "destination": "thirdparty/downloads/freetype-2.14.1.tar.xz"
+  },
+  {
+    "type": "url-fetcher",
+    "url": "https://gitlab.freedesktop.org/api/v4/projects/890/packages/generic/fontconfig/2.17.1/fontconfig-2.17.1.tar.xz",
+    "mirrors": [
+      "https://distfiles.macports.org/fontconfig/fontconfig-2.17.1.tar.xz"
+    ],
+    "sha256": "9f5cae93f4fffc1fbc05ae99cdfc708cd60dfd6612ffc0512827025c026fa541",
+    "destination": "thirdparty/downloads/fontconfig-2.17.1.tar.xz"
+  },
+  {
+    "type": "url-fetcher",
+    "url": "https://github.com/libsdl-org/SDL/releases/download/release-2.32.10/SDL2-2.32.10.tar.gz",
+    "mirrors": [
+      "https://www.libsdl.org/release/SDL2-2.32.10.tar.gz",
+      "https://distfiles.macports.org/libsdl2/SDL2-2.32.10.tar.gz"
+    ],
+    "sha256": "5f5993c530f084535c65a6879e9b26ad441169b3e25d789d83287040a9ca5165",
+    "destination": "thirdparty/downloads/SDL2-2.32.10.tar.gz"
+  },
+  {
+    "type": "url-fetcher",
+    "url": "https://github.com/openssl/openssl/releases/download/openssl-3.6.3/openssl-3.6.3.tar.gz",
+    "mirrors": [
+      "https://distfiles.macports.org/openssl3/openssl-3.6.3.tar.gz"
+    ],
+    "sha256": "243a86649cf6f23eeb6a2ff2456e09e5d77dd9018a54d3d96b0c6bdd6ba6c7f1",
+    "destination": "thirdparty/downloads/openssl-3.6.3.tar.gz"
+  },
+  {
+    "type": "url-fetcher",
+    "url": "https://curl.se/download/curl-8.17.0.tar.bz2",
+    "mirrors": [
+      "https://github.com/curl/curl/releases/download/curl-8_17_0/curl-8.17.0.tar.bz2"
+    ],
+    "sha256": "230032528ce5f85594d4f3eace63364c4244ccc3c801b7f8db1982722f2761f4",
+    "destination": "thirdparty/downloads/curl-8.17.0.tar.bz2"
+  }
+]

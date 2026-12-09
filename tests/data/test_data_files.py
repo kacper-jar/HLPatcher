@@ -5,6 +5,7 @@ import string
 import pytest
 
 from patcher.core import GameDetector
+from patcher.core.config_loader import load_components_config
 
 COMPONENT_FIELDS = {"name", "subfolder", "steps", "depends_on", "auto_select", "downgrade_group", "downgrade_requires",
                     "estimated_time", "estimated_space"}
@@ -56,9 +57,9 @@ def component_files(data_dir):
 
 
 @pytest.fixture(scope="module")
-def components(games, component_files):
-    return [{**component_files[comp_id], "id": comp_id, "game": game["id"]}
-            for game in games for comp_id in game["components"]]
+def components(games):
+    loaded = load_components_config()
+    return [{**loaded[comp_id], "game": game["id"]} for game in games for comp_id in game["components"]]
 
 
 @pytest.fixture(scope="module")
@@ -108,6 +109,12 @@ def test_games_come_after_the_games_they_depend_on(games, components):
 
 def test_every_component_file_is_listed_by_one_game(component_files, components):
     assert sorted(component_files) == sorted(comp["id"] for comp in components)
+
+
+def test_every_macro_is_used_by_a_component(data_dir, component_files):
+    used = {step["macro"] for comp in component_files.values() for step in comp["steps"] if "macro" in step}
+
+    assert sorted(path.stem for path in (data_dir / "macros").glob("*.json")) == sorted(used)
 
 
 def test_the_detector_accepts_the_shipped_components(tmp_path):

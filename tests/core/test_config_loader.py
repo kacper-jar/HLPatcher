@@ -64,6 +64,35 @@ def test_returns_each_component_as_written_under_its_file_name(data_dir):
                                         "half-life-2-lost-coast": {**lost_coast, "id": "half-life-2-lost-coast"}}
 
 
+def test_puts_the_steps_of_a_macro_in_place_of_the_step_that_names_it(data_dir):
+    write(data_dir, "macros/engine-dependencies.json", [
+        {"type": "url-fetcher", "url": "https://zlib.net/zlib.tar.gz", "destination": "downloads/zlib.tar.gz"},
+        {"type": "url-fetcher", "url": "https://libsdl.org/SDL2.tar.gz", "destination": "downloads/SDL2.tar.gz"},
+    ])
+    write(data_dir, "components/portal.json", {"name": "Portal", "subfolder": "portal", "steps": [
+        {"type": "git-fetcher", "patch_dir_name": "source-engine"},
+        {"macro": "engine-dependencies", "patch_dir_name": "source-engine"},
+        {"type": "patch", "patch_dir_name": "source-engine"},
+    ]})
+
+    assert load_components_config()["portal"]["steps"] == [
+        {"type": "git-fetcher", "patch_dir_name": "source-engine"},
+        {"type": "url-fetcher", "url": "https://zlib.net/zlib.tar.gz", "destination": "downloads/zlib.tar.gz",
+         "patch_dir_name": "source-engine"},
+        {"type": "url-fetcher", "url": "https://libsdl.org/SDL2.tar.gz", "destination": "downloads/SDL2.tar.gz",
+         "patch_dir_name": "source-engine"},
+        {"type": "patch", "patch_dir_name": "source-engine"},
+    ]
+
+
+def test_fails_loudly_on_a_macro_that_does_not_exist(data_dir):
+    write(data_dir, "components/portal.json",
+          {"name": "Portal", "subfolder": "portal", "steps": [{"macro": "engine-dependencies"}]})
+
+    with pytest.raises(FileNotFoundError, match="engine-dependencies.json"):
+        load_components_config()
+
+
 @pytest.mark.parametrize(("loader", "file_name"), [
     (load_games_config, "games.json"),
     (load_components_config, "components/half-life.json"),
