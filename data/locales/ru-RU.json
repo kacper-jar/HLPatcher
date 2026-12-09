@@ -31,7 +31,7 @@
   "hl2_edition_hint": "Теперь Steam устанавливает Half-Life 2 как Half-Life 2: Complete. HLPatcher может исправлять эту версию или версию до 20-й годовщины.",
   "hl2_edition_complete": "Half-Life 2: Complete (версия 20-летия игры)",
   "hl2_edition_complete_desc": "Исправляет Steam-версию, включая оба эпизода и Lost Coast. Не требуется понижения версии.",
-  "hl2_edition_classic": "Half-Life 2: Complete (версия до 20-летия игры)",
+  "hl2_edition_classic": "Half-Life 2 (версия до 20-летия игры)",
   "hl2_edition_classic_desc": "Исправление старой версии. HLPatcher попросит вас понизить уровень игры через Steam перед патчем.",
   "hl2_edition_note_title": "Только до версии 20-й годовщины",
   "hl2_edition_note_desc": "Half-Life: Source, Half-Life 2: Deathmatch, Day of Defeat: Source and Counter-Strike: Source на данный момент работают только с версией игры до 20-летней годовщины. Они не будут перечислены, если вы выберете Half-Life 2: Завершено.",
