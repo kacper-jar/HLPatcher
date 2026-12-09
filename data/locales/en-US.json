@@ -65,6 +65,8 @@
   "success_title": "Patching Complete",
   "success_warning_title": "Important Note",
   "success_warning_text": "macOS may block 'SDL2.framework' when launching the game for the first time. SDL2 is a crucial part of the game - it creates the game window and renders its content. Half-Life will not run without it.\n\nIf it gets blocked, open System Settings, go to 'Privacy & Security', and look for a message saying SDL2.framework was blocked. Click 'Open Anyway' and confirm.",
+  "success_repatch_title": "Steam Can Undo the Patch",
+  "success_repatch_text": "Steam puts the original files back when you switch a game's branch or verify its files, and when the game gets an update. If that happens, patch the game again with HLPatcher.",
   "success_enjoy": "Enjoy!",
   "progress_title": "Patching",
   "progress_backing_up": "Creating backups...",
