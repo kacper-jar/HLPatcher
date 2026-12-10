@@ -37,7 +37,7 @@ def main():
         component_updated = False
 
         for step in component.get("steps", []):
-            if step.get("type") in ["git-fetcher", "goldsrc-engine-fetcher"]:
+            if step.get("type") == "git-fetcher":
                 url = step.get("url")
                 branch = step.get("branch")
                 current_stable = step.get("stable_commit")

@@ -78,6 +78,14 @@ class VpkExtractStepConfig(StepConfig):
 
 
 @dataclass
+class DmgExtractStepConfig(StepConfig):
+    patch_dir_name: str = ""
+    image: str = ""
+    folder: str = ""
+    output_dir: str = ""
+
+
+@dataclass
 class ArchiveInstallStepConfig(InstallStepConfig):
     output_dir: str = ""
     file_pattern: str = ""

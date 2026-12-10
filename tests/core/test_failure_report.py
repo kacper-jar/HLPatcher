@@ -33,7 +33,7 @@ SYSTEM = {
 def make_game(home):
     game_dir = home / "Steam" / "steamapps" / "common" / "Half-Life"
     engine = Component("GoldSrc Engine", "", GOLDSRC, PatchStatus.NEEDS_PATCH, id="goldsrc-engine", steps=[
-        GitFetchStepConfig("goldsrc-engine-fetcher", url="https://github.com/FWGS/xash3d-fwgs",
+        GitFetchStepConfig("git-fetcher", url="https://github.com/FWGS/xash3d-fwgs",
                            patch_dir_name="xash3d-fwgs"),
         BuildStepConfig("waf-builder", patch_dir_name="xash3d-fwgs", build_args=["-8", "--enable-bundled-deps"]),
     ])
@@ -222,7 +222,7 @@ def test_describes_the_session_and_every_detected_game(text):
 def test_lists_the_steps_that_ran(text):
     first, second = section(text, "Timeline").splitlines()
 
-    assert first.endswith("GoldSrc Engine, step 1 of 2 (goldsrc-engine-fetcher): done in 12.5s")
+    assert first.endswith("GoldSrc Engine, step 1 of 2 (git-fetcher): done in 12.5s")
     assert second.endswith("GoldSrc Engine, step 2 of 2 (waf-builder): FAILED")
 
 

@@ -27,6 +27,7 @@ from .models import (
     BuildStepConfig,
     InstallStepConfig,
     VpkExtractStepConfig,
+    DmgExtractStepConfig,
     ArchiveInstallStepConfig,
     GuideConfig,
     GuideStepConfig
@@ -78,6 +79,7 @@ __all__ = [
     "BuildStepConfig",
     "InstallStepConfig",
     "VpkExtractStepConfig",
+    "DmgExtractStepConfig",
     "ArchiveInstallStepConfig",
     "I18n",
     "InstanceLock",

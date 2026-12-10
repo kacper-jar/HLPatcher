@@ -1,34 +1,22 @@
 import hashlib
 import http.server
-import io
-import shutil
-import subprocess
 import threading
 import time
 import urllib.error
-from pathlib import Path
 
 import pytest
 
 from patcher.core import EngineType, Game, GitFetchStepConfig, PatchMode, UrlFetchStepConfig
-from patcher.core.pipeline.fetchers import GitFetcher, GoldSrcEngineFetcher, UrlFetcherStep
+from patcher.core.pipeline.fetchers import GitFetcher, UrlFetcherStep
 
 HLSDK_URL = "https://github.com/FWGS/hlsdk-portable"
-XASH_URL = "https://github.com/FWGS/xash3d-fwgs"
-SDL_URL = "https://github.com/libsdl-org/SDL/releases/download/release-2.32.10/SDL2-2.32.10.dmg"
 HLSDK_STABLE = "5bc5beca6bd4642ebf9681e132a9756ae68ef653"
-XASH_STABLE = "8b5732b3296731fa891ead83ad4bcfbfe64353d4"
 
 
 def hlsdk_config(**fields):
     fields = {"url": HLSDK_URL, "patch_dir_name": "hlsdk-portable-hlfixed", "branch": "hlfixed",
               "stable_commit": HLSDK_STABLE, **fields}
     return GitFetchStepConfig("git-fetcher", **fields)
-
-
-def xash_config():
-    return GitFetchStepConfig("goldsrc-engine-fetcher", url=XASH_URL, patch_dir_name="xash3d-fwgs",
-                              stable_commit=XASH_STABLE)
 
 
 def url_config(url, sha256="0" * 64, **fields):
@@ -101,114 +89,6 @@ def test_git_fetcher_skips_an_existing_checkout(step_context, fetch, mock_run_co
 
     assert mock_run_command.commands == []
     step_context.log.assert_any_call("Directory hlsdk-portable-hlfixed already exists. Skipping fetch.")
-
-
-@pytest.fixture
-def sdl_download(mocker):
-    mocker.patch("patcher.core.pipeline.fetchers.goldsrc_engine_fetcher.SDL_SHA256",
-                 hashlib.sha256(b"dmg").hexdigest())
-    return mocker.patch("urllib.request.urlopen", return_value=io.BytesIO(b"dmg"))
-
-
-@pytest.fixture
-def sdl_disk_image(mocker, mock_run_command, sdl_download):
-    def popen(cmd, *args, **kwargs):
-        if cmd[:2] == ["hdiutil", "attach"]:
-            framework = Path(cmd[cmd.index("-mountpoint") + 1]) / "SDL2.framework" / "Versions" / "A"
-            framework.mkdir(parents=True)
-            (framework / "SDL2").write_bytes(b"sdl")
-        return mock_run_command(cmd, *args, **kwargs)
-
-    mocker.patch("subprocess.Popen", side_effect=popen)
-    return mock_run_command
-
-
-def test_goldsrc_engine_fetcher_copies_sdl2_from_the_disk_image(step_context, fetch, sdl_disk_image, sdl_download):
-    fetch(GoldSrcEngineFetcher, xash_config())
-
-    framework = step_context.working_dir / "xash3d-fwgs" / "3rdparty" / "SDL2.framework"
-    assert (framework / "Versions" / "A" / "SDL2").read_bytes() == b"sdl"
-
-    assert sdl_download.call_args.args[0].full_url == SDL_URL
-    commands = [cmd for cmd, _ in sdl_disk_image.commands]
-    attach = commands[1]
-    dmg = attach[2]
-    mount_point = attach[attach.index("-mountpoint") + 1]
-    assert commands[1:] == [
-        ["hdiutil", "attach", dmg, "-nobrowse", "-readonly", "-mountpoint", mount_point],
-        ["hdiutil", "detach", mount_point],
-    ]
-    assert Path(mount_point).name.startswith("HLPatcher-SDL2-")
-    assert not Path(mount_point).exists()
-    assert not Path(dmg).exists()
-
-
-def test_goldsrc_engine_fetcher_detaches_the_image_when_the_copy_fails(fetch, mock_run_command, sdl_download):
-    with pytest.raises(FileNotFoundError):
-        fetch(GoldSrcEngineFetcher, xash_config())
-
-    attach, detach = mock_run_command.commands[1][0], mock_run_command.commands[2][0]
-    assert detach == ["hdiutil", "detach", attach[attach.index("-mountpoint") + 1]]
-
-
-def test_goldsrc_engine_fetcher_detaches_the_image_when_stopped_during_copy(
-        step_context, fetch, sdl_disk_image, mocker,
-):
-    def copy_and_stop(source, destination):
-        step_context.executor.stop()
-        return shutil.copytree(source, destination)
-
-    fetcher_shutil = mocker.patch("patcher.core.pipeline.fetchers.goldsrc_engine_fetcher.shutil")
-    fetcher_shutil.copytree.side_effect = copy_and_stop
-
-    with pytest.raises(RuntimeError, match="Execution stopped by user"):
-        fetch(GoldSrcEngineFetcher, xash_config())
-
-    attach, detach = (cmd for cmd, _ in sdl_disk_image.commands[-2:])
-    assert detach == ["hdiutil", "detach", attach[attach.index("-mountpoint") + 1]]
-    assert step_context.executor.interruptible
-    assert not (step_context.working_dir / "xash3d-fwgs" / "3rdparty").exists()
-
-
-def test_goldsrc_engine_fetcher_stops_when_the_image_does_not_mount(step_context, fetch, mocker, sdl_download):
-    commands = []
-
-    def popen(cmd, *args, **kwargs):
-        commands.append(cmd)
-        process = mocker.Mock(args=cmd, stdout=io.StringIO("hdiutil: attach failed - image not recognized\n"))
-        process.poll.return_value = 1 if cmd[:2] == ["hdiutil", "attach"] else 0
-        return process
-
-    mocker.patch("subprocess.Popen", side_effect=popen)
-
-    with pytest.raises(subprocess.CalledProcessError):
-        fetch(GoldSrcEngineFetcher, xash_config())
-
-    assert commands[-1][:2] == ["hdiutil", "attach"]
-    assert not (step_context.working_dir / "xash3d-fwgs" / "3rdparty").exists()
-
-
-def test_goldsrc_engine_fetcher_skips_a_checkout_with_sdl2(step_context, fetch, mock_run_command, sdl_download):
-    (step_context.working_dir / "xash3d-fwgs" / "3rdparty" / "SDL2.framework").mkdir(parents=True)
-
-    fetch(GoldSrcEngineFetcher, xash_config())
-
-    assert mock_run_command.commands == []
-    sdl_download.assert_not_called()
-
-
-def test_goldsrc_engine_fetcher_does_not_mount_a_mismatched_image(
-        step_context, fetch, mock_run_command, sdl_download,
-):
-    checkout = step_context.working_dir / "xash3d-fwgs"
-    checkout.mkdir()
-    sdl_download.return_value = io.BytesIO(b"tampered dmg")
-
-    with pytest.raises(ValueError, match="SHA-256 mismatch"):
-        fetch(GoldSrcEngineFetcher, xash_config())
-
-    assert mock_run_command.commands == []
-    assert list(step_context.working_dir.iterdir()) == [checkout]
 
 
 class DownloadHandler(http.server.BaseHTTPRequestHandler):
