@@ -162,11 +162,6 @@ nothing, so components sharing `patch_dir_name` clone once.
 | `branch`         | No       | Branch to clone in Latest mode. Defaults to the repository's default branch.                                                                  |
 | `force_stable`   | No       | `true` to use `stable_commit` in Latest mode too. Defaults to `false`.                                                                        |
 
-###### goldsrc-engine-fetcher
-
-Does the same as `git-fetcher`, then downloads SDL2 and copies `SDL2.framework` into `<patch_dir_name>/3rdparty`. When
-that framework is already there, the step does nothing. It takes the same fields as `git-fetcher`.
-
 ###### url-fetcher
 
 Downloads a file to `<patch_dir_name>/<destination>` and checks its SHA-256, trying the mirrors when a link fails. When
@@ -180,6 +175,18 @@ download saved as `archive.tmp`.
 | `sha256`         | Yes      | SHA-256 of the file, as 64 hex characters. The step fails when no link gives a matching file.                                                                |
 | `patch_dir_name` | Yes      | Folder in `/tmp/HLPatcher` to download into.                                                                                                                 |
 | `destination`    | No       | Path of the file inside `patch_dir_name`, for example `thirdparty/downloads/zlib-1.4.tar.gz`. Defaults to `archive.tmp`, the file `archive-installer` reads. |
+
+###### dmg-extractor
+
+Mounts a disk image that a `url-fetcher` step downloaded and copies one folder out of it, for example
+`SDL2.framework`. When the folder is already in `output_dir`, the step does nothing.
+
+| Field            | Required | Description                                                                      |
+|:-----------------|:---------|:---------------------------------------------------------------------------------|
+| `patch_dir_name` | Yes      | Folder in `/tmp/HLPatcher` holding the disk image.                               |
+| `image`          | Yes      | Path of the disk image inside `patch_dir_name`, for example `3rdparty/SDL2.dmg`. |
+| `folder`         | Yes      | Folder in the disk image to copy, for example `SDL2.framework`.                  |
+| `output_dir`     | No       | Folder in `patch_dir_name` to copy it into. Defaults to `patch_dir_name` itself. |
 
 ###### patch
 

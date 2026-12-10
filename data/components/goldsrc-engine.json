@@ -7,11 +7,25 @@
   "downgrade_requires": {},
   "steps": [
     {
-      "type": "goldsrc-engine-fetcher",
+      "type": "git-fetcher",
       "url": "https://github.com/FWGS/xash3d-fwgs",
       "patch_dir_name": "xash3d-fwgs",
       "stable_commit": "6889d58563b8c53ba141bcfc83eac42f778b438a",
       "force_stable": false
+    },
+    {
+      "type": "url-fetcher",
+      "url": "https://github.com/libsdl-org/SDL/releases/download/release-2.32.10/SDL2-2.32.10.dmg",
+      "patch_dir_name": "xash3d-fwgs",
+      "destination": "3rdparty/SDL2-2.32.10.dmg",
+      "sha256": "4a7ac31640d70214e848f994be8a12849c0f97918a7e6c2e27a40036166d1a7f"
+    },
+    {
+      "type": "dmg-extractor",
+      "patch_dir_name": "xash3d-fwgs",
+      "image": "3rdparty/SDL2-2.32.10.dmg",
+      "folder": "SDL2.framework",
+      "output_dir": "3rdparty"
     },
     {
       "type": "patch",

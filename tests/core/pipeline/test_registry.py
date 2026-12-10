@@ -3,21 +3,20 @@ import sys
 
 import pytest
 
-from patcher.core import (ArchiveInstallStepConfig, BuildStepConfig, GitFetchStepConfig, InstallStepConfig,
-                          PatchStepConfig, UrlFetchStepConfig, VpkExtractStepConfig)
+from patcher.core import (ArchiveInstallStepConfig, BuildStepConfig, DmgExtractStepConfig, GitFetchStepConfig,
+                          InstallStepConfig, PatchStepConfig, UrlFetchStepConfig, VpkExtractStepConfig)
 from patcher.core.models import SourceInstallStepConfig
 from patcher.core.pipeline import STEP_REGISTRY, BaseStep, parse_step_config, step
 from patcher.core.pipeline.builders import CMakeBuilder, WafBuilder
-from patcher.core.pipeline.fetchers import GitFetcher, GoldSrcEngineFetcher, UrlFetcherStep
+from patcher.core.pipeline.fetchers import GitFetcher, UrlFetcherStep
 from patcher.core.pipeline.installers import (ArchiveInstallerStep, GenericInstaller, GoldSrcEngineInstaller,
                                               SourceInstaller)
-from patcher.core.pipeline.misc import PatchStep, VpkExtractorStep
+from patcher.core.pipeline.misc import DmgExtractorStep, PatchStep, VpkExtractorStep
 
 HLSDK_URL = "https://github.com/FWGS/hlsdk-portable"
 
 STEPS = {
     "git-fetcher": (GitFetcher, GitFetchStepConfig),
-    "goldsrc-engine-fetcher": (GoldSrcEngineFetcher, GitFetchStepConfig),
     "url-fetcher": (UrlFetcherStep, UrlFetchStepConfig),
     "cmake-builder": (CMakeBuilder, BuildStepConfig),
     "waf-builder": (WafBuilder, BuildStepConfig),
@@ -27,13 +26,12 @@ STEPS = {
     "source-installer": (SourceInstaller, SourceInstallStepConfig),
     "archive-installer": (ArchiveInstallerStep, ArchiveInstallStepConfig),
     "vpk-extractor": (VpkExtractorStep, VpkExtractStepConfig),
+    "dmg-extractor": (DmgExtractorStep, DmgExtractStepConfig),
 }
 
 DEFINITIONS = [
     {"type": "git-fetcher", "url": HLSDK_URL, "patch_dir_name": "hlsdk-portable-hlfixed", "branch": "hlfixed",
      "stable_commit": "5bc5beca6bd4642ebf9681e132a9756ae68ef653", "force_stable": False},
-    {"type": "goldsrc-engine-fetcher", "url": "https://github.com/FWGS/xash3d-fwgs", "patch_dir_name": "xash3d-fwgs",
-     "stable_commit": "8b5732b3296731fa891ead83ad4bcfbfe64353d4", "force_stable": False},
     {"type": "url-fetcher", "patch_dir_name": "dejavu-fonts",
      "url": "https://github.com/dejavu-fonts/dejavu-fonts/releases/download/version_2_37/dejavu-fonts-ttf-2.37.zip"},
     {"type": "cmake-builder", "patch_dir_name": "cs16-client", "build_args": []},
@@ -47,6 +45,8 @@ DEFINITIONS = [
      "file_pattern": "*.ttf"},
     {"type": "vpk-extractor", "vpk_path": "Half-Life 2/hl2/hl2_misc_dir.vpk", "output_dir": "custom/shaderfix",
      "files": ["shaders/fxc/bloom_ps20.vcs", "shaders/fxc/water_ps20.vcs"]},
+    {"type": "dmg-extractor", "patch_dir_name": "xash3d-fwgs", "image": "3rdparty/SDL2-2.32.10.dmg",
+     "folder": "SDL2.framework", "output_dir": "3rdparty"},
 ]
 
 

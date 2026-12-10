@@ -141,7 +141,7 @@ def test_every_component_fetches_a_folder_before_working_on_it(components):
 
 def test_every_git_fetch_pins_a_full_stable_commit(steps):
     assert [(comp_id, step.get("stable_commit")) for comp_id, step in steps
-            if step["type"] in ("git-fetcher", "goldsrc-engine-fetcher")
+            if step["type"] == "git-fetcher"
             and not re.fullmatch(r"[0-9a-f]{40}", step.get("stable_commit", ""))] == []
 
 
@@ -155,10 +155,10 @@ def test_downloads_into_a_clone_come_after_the_clone(components):
     for comp in components:
         cloned = set()
         for step in comp["steps"]:
-            if step["type"] in ("git-fetcher", "goldsrc-engine-fetcher"):
+            if step["type"] == "git-fetcher":
                 cloned.add(step["patch_dir_name"])
             elif step["type"] == "url-fetcher" and step["patch_dir_name"] not in cloned and any(
-                    other["type"] in ("git-fetcher", "goldsrc-engine-fetcher")
+                    other["type"] == "git-fetcher"
                     and other["patch_dir_name"] == step["patch_dir_name"] for other in comp["steps"]):
                 problems.append((comp["id"], step["url"]))
 
@@ -168,12 +168,14 @@ def test_downloads_into_a_clone_come_after_the_clone(components):
 def test_dependency_downloads_match_the_archives_in_build_deps(components, data_dir):
     problems = []
     for comp in components:
+        images = {(step["patch_dir_name"], step["image"]) for step in comp["steps"] if step["type"] == "dmg-extractor"}
         for patch in (step for step in comp["steps"] if step["type"] == "patch"):
             clone = patch["patch_dir_name"]
             expected = build_deps_archives(
                 data_dir / "fixes" / "src" / (patch.get("patch_container") or f"{clone}-base"))
             downloads = sorted(step["destination"] for step in comp["steps"]
-                               if step["type"] == "url-fetcher" and step["patch_dir_name"] == clone)
+                               if step["type"] == "url-fetcher" and step["patch_dir_name"] == clone
+                               and (clone, step["destination"]) not in images)
             if downloads != expected:
                 problems.append((comp["id"], sorted(set(downloads) ^ set(expected))))
 
