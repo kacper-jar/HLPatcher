@@ -43,8 +43,6 @@ class App(ctk.CTk):
         self.context = PatchContext(
             script_dir=Path(__file__).resolve().parent.parent,
         )
-        self.patching_error = ""
-        self.failure_report: Path | None = None
         self.update_info: UpdateInfo | None = None
         self._update_check_job: str | None = None
 

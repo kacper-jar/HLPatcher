@@ -90,9 +90,6 @@ class FakeFooter:
     def set_next_text(self, text):
         self.buttons["next_text"] = text
 
-    def set_back_enabled(self, enabled):
-        self.buttons["back_enabled"] = enabled
-
     def set_next_enabled(self, enabled):
         self.buttons["next_enabled"] = enabled
 
@@ -144,7 +141,7 @@ def test_shows_a_page_with_its_title_buttons_and_footer_widget(router, header, f
     assert (router.current_page_key, page.route, page.winfo_manager()) == (route, route, "pack")
     assert header.title == route.value
     assert footer.buttons == {"back_visible": back_visible, "next_visible": next_visible, "next_text": "btn_next",
-                              "back_enabled": True, "next_enabled": True}
+                              "next_enabled": True}
     assert (footer.custom is not None and footer.custom.master is footer.custom_container) is has_widget
 
 
@@ -231,14 +228,13 @@ def test_the_interceptor_decides_where_next_leads_after_the_page_is_left(router,
     assert app.events.count(("leave", SELECTION)) == 1
 
 
-def test_showing_a_page_turns_the_footer_buttons_back_on(router, footer):
+def test_showing_a_page_turns_the_next_button_back_on(router, footer):
     router.show_page(SELECTION)
     footer.set_next_enabled(False)
-    footer.set_back_enabled(False)
 
     router.show_page(OPTIONS)
 
-    assert (footer.buttons["back_enabled"], footer.buttons["next_enabled"]) == (True, True)
+    assert footer.buttons["next_enabled"] is True
 
 
 def test_rebuilds_an_invalidated_page(router, app):

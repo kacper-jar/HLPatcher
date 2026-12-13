@@ -27,12 +27,12 @@ class FailurePage(BasePage):
         webbrowser.open(PATCHING_ISSUE_URL)
 
     def _show_report(self):
-        subprocess.run(["open", "-R", str(self._app.failure_report)])
+        subprocess.run(["open", "-R", str(self._app.context.failure_report)])
 
     def on_enter(self):
-        error_message = self._app.patching_error or self._app.i18n.t("failure_unknown")
+        error_message = self._app.context.patching_error or self._app.i18n.t("failure_unknown")
         self._error_label.configure(text=error_message)
-        if self._app.failure_report:
+        if self._app.context.failure_report:
             self._help_label.configure(text=self._app.i18n.t("failure_help_report"))
             self._help.add(self._report_button, gap=10, before=self._issue_button)
         else:

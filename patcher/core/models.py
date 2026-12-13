@@ -156,6 +156,8 @@ class PatchContext:
     detected_games: list[Game] = field(default_factory=list)
     games: list[Game] = field(default_factory=list)
     selected_components: list[Component] = field(default_factory=list)
+    patching_error: str = ""
+    failure_report: Path | None = None
 
 
 @dataclass

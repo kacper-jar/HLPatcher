@@ -50,9 +50,6 @@ class ProgressPage(BasePage):
         self._step_progress_bar.set(0)
         self._status_label.configure(text=self._app.i18n.t("progress_preparing"))
 
-        self._app.footer.set_next_enabled(False)
-        self._app.footer.set_back_enabled(False)
-
         self._total_steps = 0
         self._current_step = 0
         self._start_time = time.time()
@@ -152,8 +149,8 @@ class ProgressPage(BasePage):
         self._post(self._on_patching_error_sync, error, report)
 
     def _on_patching_error_sync(self, error: str, report: Path | None):
-        self._app.patching_error = error
-        self._app.failure_report = report
+        self._app.context.patching_error = error
+        self._app.context.failure_report = report
         self._app.router.show_page(PageRoute.FAILURE)
 
     def stop_patching(self):
