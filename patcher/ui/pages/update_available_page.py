@@ -42,8 +42,5 @@ class UpdateAvailablePage(BasePage):
     def get_next_button_text(self) -> str:
         return self._app.i18n.t("btn_proceed")
 
-    def show_back_button(self) -> bool:
-        return True
-
     def get_back_page_key(self) -> PageRoute:
         return PageRoute.WELCOME
