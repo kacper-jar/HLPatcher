@@ -75,7 +75,6 @@ class Router:
         self.footer.set_next_visible(page.show_next_button())
         self.footer.set_next_text(page.get_next_button_text())
         self.footer.set_next_enabled(True)
-        self.footer.set_back_enabled(True)
 
         custom_footer = page.get_custom_footer_widget(self.footer.custom_container)
         self.footer.set_custom_content(custom_footer)

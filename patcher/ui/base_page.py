@@ -137,9 +137,6 @@ class NavigationFooter(ctk.CTkFrame):
         self._next_button.configure(state="normal" if enabled else "disabled",
                                     fg_color=ACCENT if enabled else RAISED)
 
-    def set_back_enabled(self, enabled: bool):
-        self._back_button.configure(state="normal" if enabled else "disabled")
-
     def set_custom_content(self, widget: ctk.CTkFrame | None):
         if self._current_custom_widget:
             self._current_custom_widget.destroy()
