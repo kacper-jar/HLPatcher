@@ -63,7 +63,7 @@ class ScriptedPatcher:
         self.games = games
         for comp in [comp for game in games for comp in game.components if comp.needs_patch]:
             self.component_callback(comp.name)
-            self.step_callback(1, 2)
+            self.step_callback(1, 2, ["long", "heavy"])
         self.release.wait(5)
         if self.stopped:
             raise RuntimeError("Execution stopped by user")
@@ -588,6 +588,20 @@ def test_progress_shows_the_component_and_step_being_patched(progress_page, tk_r
 
     assert run_until(tk_root, lambda: app.router.shown == [PageRoute.SUCCESS])
     assert (overall.get(), step.get()) == (1.0, 1.0)
+
+
+def test_progress_shows_a_card_for_each_tag_of_the_current_step(progress_page, tk_root):
+    def shown_cards():
+        return [message for message in ("progress_long_step", "progress_heavy_step")
+                if find(progress_page, ctk.CTkLabel, message).master.master.winfo_manager() == "pack"]
+
+    assert run_until(tk_root, lambda: shown_cards() == ["progress_long_step", "progress_heavy_step"])
+
+    progress_page.patcher.step_callback(2, 2, ["heavy"])
+    assert run_until(tk_root, lambda: shown_cards() == ["progress_heavy_step"])
+
+    progress_page.patcher.step_callback(1, 1, [])
+    assert run_until(tk_root, lambda: shown_cards() == [])
 
 
 @pytest.mark.parametrize(("stage", "shown"), [

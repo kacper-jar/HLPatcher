@@ -16,6 +16,7 @@ ACCENT_HOVER = "#FF9433"
 ON_ACCENT = "#000000"
 ERROR = "#FF4D4F"
 SUCCESS = "#3DD68C"
+INFO = "#3B9EFF"
 WARNING = ACCENT
 SPONSOR = "#FFDD00"
 
@@ -186,9 +187,16 @@ class Note(ctk.CTkLabel):
                          **kwargs)
 
 
+def tinted(color: str, strength: float) -> str:
+    return "#" + "".join(f"{round(int(color[i:i + 2], 16) * strength):02X}" for i in (1, 3, 5))
+
+
 class Card(ctk.CTkFrame):
-    def __init__(self, parent, text_width: int = TEXT_WIDTH):
-        super().__init__(parent, **CARD_STYLE)
+    def __init__(self, parent, text_width: int = TEXT_WIDTH, tint: str | None = None):
+        style = CARD_STYLE
+        if tint:
+            style = {**CARD_STYLE, "fg_color": tinted(tint, 0.12), "border_color": tinted(tint, 0.45)}
+        super().__init__(parent, **style)
         self.pack(fill="x", padx=20, pady=5)
         self._text_width = text_width
         self.body = ctk.CTkFrame(self, fg_color="transparent")

@@ -28,7 +28,11 @@
         "--prefix=",
         "--build-games=hl1"
       ],
-      "waf_game": "hl1"
+      "waf_game": "hl1",
+      "tags": [
+        "long",
+        "heavy"
+      ]
     },
     {
       "type": "source-installer",

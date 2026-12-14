@@ -35,7 +35,11 @@
         "--prefix=",
         "--build-games=cstrike"
       ],
-      "waf_game": "cstrike"
+      "waf_game": "cstrike",
+      "tags": [
+        "long",
+        "heavy"
+      ]
     },
     {
       "type": "source-installer",

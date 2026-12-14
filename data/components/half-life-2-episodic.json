@@ -33,7 +33,11 @@
         "--prefix=",
         "--build-games=episodic"
       ],
-      "waf_game": "episodic"
+      "waf_game": "episodic",
+      "tags": [
+        "long",
+        "heavy"
+      ]
     },
     {
       "type": "source-installer",

@@ -6,10 +6,15 @@ from pathlib import Path
 from queue import Empty, SimpleQueue
 from patcher.ui.base_page import BasePage
 from patcher.ui.page_route import PageRoute
-from patcher.ui.widgets import TEXT_WIDTH, Status
+from patcher.ui.widgets import INFO, TEXT_WIDTH, WARNING, Card, Status
 from patcher.core import FailureReport, Patcher, Planner
 
 logger = logging.getLogger(__name__)
+
+TAG_CARDS = {
+    "long": ("progress_long_step", INFO),
+    "heavy": ("progress_heavy_step", WARNING)
+}
 
 
 class ProgressPage(BasePage):
@@ -35,6 +40,12 @@ class ProgressPage(BasePage):
         self._elapsed_time_label = Status(self, self._app.i18n.t("progress_time_format", mins=0, secs=0), muted=True)
         self._elapsed_time_label.pack(pady=(5, 10))
 
+        self._tag_cards = {}
+        for tag, (key, tint) in TAG_CARDS.items():
+            self._tag_cards[tag] = Card(self, tint=tint)
+            self._tag_cards[tag].add_text(self._app.i18n.t(key))
+        self._show_tag_cards([])
+
         self._patching_thread = None
         self._events: SimpleQueue = SimpleQueue()
         self._patching_complete = False
@@ -49,6 +60,7 @@ class ProgressPage(BasePage):
         self._progress_bar.set(0)
         self._step_progress_bar.set(0)
         self._status_label.configure(text=self._app.i18n.t("progress_preparing"))
+        self._show_tag_cards([])
 
         self._total_steps = 0
         self._current_step = 0
@@ -122,13 +134,21 @@ class ProgressPage(BasePage):
             self._progress_bar.set(self._current_step / self._total_steps)
         self._current_step += 1
 
-    def _on_step_start_threadsafe(self, current: int, total: int):
-        self._post(self._on_step_start, current, total)
+    def _on_step_start_threadsafe(self, current: int, total: int, tags: list[str]):
+        self._post(self._on_step_start, current, total, tags)
 
-    def _on_step_start(self, current: int, total: int):
+    def _on_step_start(self, current: int, total: int, tags: list[str]):
         self._step_label.configure(text=self._app.i18n.t("progress_step_format", current=current, total=total))
         if total > 0:
             self._step_progress_bar.set(current / total)
+        self._show_tag_cards(tags)
+
+    def _show_tag_cards(self, tags: list[str]):
+        for card in self._tag_cards.values():
+            card.pack_forget()
+        for tag, card in self._tag_cards.items():
+            if tag in tags:
+                card.pack(fill="x", padx=20, pady=5)
 
     def _on_patching_complete_threadsafe(self):
         self._post(self._on_patching_complete)
@@ -140,6 +160,7 @@ class ProgressPage(BasePage):
         self._step_progress_bar.set(1.0)
         self._status_label.configure(text=self._app.i18n.t("progress_complete"))
         self._step_label.configure(text=self._app.i18n.t("progress_done"))
+        self._show_tag_cards([])
         self._app.router.show_page(PageRoute.SUCCESS)
 
     def _on_collecting_logs(self):

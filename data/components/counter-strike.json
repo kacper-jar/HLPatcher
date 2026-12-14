@@ -63,7 +63,10 @@
     {
       "type": "cmake-builder",
       "patch_dir_name": "cs16-client",
-      "build_args": []
+      "build_args": [],
+      "tags": [
+        "heavy"
+      ]
     },
     {
       "type": "generic-installer",

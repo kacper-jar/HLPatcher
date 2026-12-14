@@ -6,6 +6,7 @@ import pytest
 
 from patcher.core import GameDetector
 from patcher.core.config_loader import load_components_config
+from patcher.ui.pages.progress_page import TAG_CARDS
 
 COMPONENT_FIELDS = {"name", "subfolder", "steps", "depends_on", "auto_select", "downgrade_group", "downgrade_requires",
                     "estimated_time", "estimated_space"}
@@ -143,6 +144,11 @@ def test_every_git_fetch_pins_a_full_stable_commit(steps):
     assert [(comp_id, step.get("stable_commit")) for comp_id, step in steps
             if step["type"] == "git-fetcher"
             and not re.fullmatch(r"[0-9a-f]{40}", step.get("stable_commit", ""))] == []
+
+
+def test_steps_use_only_tags_the_patching_page_shows(steps, english):
+    assert [(comp_id, tag) for comp_id, step in steps for tag in step.get("tags", []) if tag not in TAG_CARDS] == []
+    assert sorted({key for key, _ in TAG_CARDS.values()} - english.keys()) == []
 
 
 def test_downloads_use_https(steps):

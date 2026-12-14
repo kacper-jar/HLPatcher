@@ -32,6 +32,7 @@ class PatchStatus(Enum):
 @dataclass
 class StepConfig:
     type: str
+    tags: list[str] = field(default_factory=list)
 
 
 @dataclass

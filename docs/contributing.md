@@ -148,6 +148,10 @@ Every step has a `type`, one of the steps below, which decides the other fields 
 one build can serve several components. A component must fetch a folder before its other steps use it. An unknown
 `type`, or a field the step doesn't take, stops the scan of the games folder with an error.
 
+A step can also have `tags`. While the step runs, the patching page shows a card for each one: `long` warns that the
+step may take a while, and `heavy` that the Mac may slow down. Every build step in `components/` has `heavy`, and the
+Source engine builds also have `long`.
+
 ###### git-fetcher
 
 Clones a repository into `/tmp/HLPatcher/<patch_dir_name>`. In Stable mode, or with `force_stable`, it fetches only
