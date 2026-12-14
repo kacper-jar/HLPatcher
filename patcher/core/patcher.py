@@ -16,7 +16,7 @@ logger = logging.getLogger(__name__)
 class Patcher:
     def __init__(self, context: PatchContext, config: AppConfig,
                  component_callback: Callable[[str], None] | None = None,
-                 step_callback: Callable[[int, int], None] | None = None,
+                 step_callback: Callable[[int, int, list[str]], None] | None = None,
                  stage_callback: Callable[[str], None] | None = None):
         self._context = context
         self._config = config
@@ -36,9 +36,9 @@ class Patcher:
         if self._component_callback:
             self._component_callback(name)
 
-    def _notify_step(self, current: int, total: int):
+    def _notify_step(self, current: int, total: int, tags: list[str]):
         if self._step_callback:
-            self._step_callback(current, total)
+            self._step_callback(current, total, tags)
 
     def _notify_stage(self, stage: str):
         if self._stage_callback:
@@ -71,7 +71,7 @@ class Patcher:
 
                 for i, step_config in enumerate(comp.steps):
                     self.executor.raise_if_stopped()
-                    self._notify_step(i + 1, len(comp.steps))
+                    self._notify_step(i + 1, len(comp.steps), step_config.tags)
                     step_type = step_config.type
                     step_class = STEP_REGISTRY.get(step_type)
                     if not step_class:

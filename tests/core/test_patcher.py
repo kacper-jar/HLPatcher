@@ -19,7 +19,7 @@ REAL_POPEN = subprocess.Popen
 
 
 def steps(*step_types):
-    return [StepConfig(step_type) for step_type in step_types]
+    return [StepConfig(step_type, tags=["heavy"] if step_type == "build" else []) for step_type in step_types]
 
 
 def ran(events):
@@ -55,7 +55,7 @@ def make_patcher(mock_patch_context, mock_run_command, events):
     def factory(debug=False):
         return Patcher(mock_patch_context, AppConfig(debug=debug),
                        component_callback=lambda name: events.append(("component", name)),
-                       step_callback=lambda current, total: events.append(("step", current, total)),
+                       step_callback=lambda current, total, tags: events.append(("step", current, total, *tags)),
                        stage_callback=lambda stage: events.append(("stage", stage)))
 
     return factory
@@ -85,13 +85,13 @@ def test_runs_every_step_of_the_components_that_need_patching_in_order(games, ma
         ("stage", "prepare"),
         ("component", "GoldSrc Engine"),
         ("step", 1, 3), ("run", "GoldSrc Engine", "fetch"),
-        ("step", 2, 3), ("run", "GoldSrc Engine", "build"),
+        ("step", 2, 3, "heavy"), ("run", "GoldSrc Engine", "build"),
         ("step", 3, 3), ("run", "GoldSrc Engine", "install"),
         ("component", "Opposing Force"),
         ("step", 1, 2), ("run", "Opposing Force", "fetch"),
         ("step", 2, 2), ("run", "Opposing Force", "install"),
         ("component", "Half-Life 2"),
-        ("step", 1, 2), ("run", "Half-Life 2", "build"),
+        ("step", 1, 2, "heavy"), ("run", "Half-Life 2", "build"),
         ("step", 2, 2), ("run", "Half-Life 2", "install"),
     ]
 

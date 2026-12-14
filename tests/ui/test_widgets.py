@@ -1,6 +1,10 @@
 import customtkinter as ctk
 
-from patcher.ui.widgets import ScrollArea
+from patcher.ui.widgets import ScrollArea, tinted
+
+
+def test_tinted_darkens_a_color_towards_black():
+    assert [tinted("#FF7A00", strength) for strength in (1, 0.5, 0)] == ["#FF7A00", "#803D00", "#000000"]
 
 
 def test_scroll_area_scrolls_only_a_page_taller_than_itself(tk_root):

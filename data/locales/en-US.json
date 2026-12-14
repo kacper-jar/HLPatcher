@@ -80,6 +80,8 @@
   "progress_done": "Done.",
   "progress_stopping": "Stopping, please wait...",
   "progress_collecting_logs": "Collecting logs...",
+  "progress_long_step": "This is a long step. It may take a while to finish.",
+  "progress_heavy_step": "This is a heavy step. Your Mac may slow down while it runs in the background.",
   "selection_title": "Select Games to Patch",
   "selection_hint": "Check the games you want to patch. Already patched games are shown but grayed out.",
   "selection_time_est": "Estimated patching time: ~{mins} minutes",

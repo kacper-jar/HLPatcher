@@ -38,6 +38,9 @@
         "-8",
         "--enable-bundled-deps",
         "--sdl2={working_dir}/xash3d-fwgs/3rdparty/SDL2.framework"
+      ],
+      "tags": [
+        "heavy"
       ]
     },
     {

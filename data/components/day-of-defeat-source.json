@@ -35,7 +35,11 @@
         "--prefix=",
         "--build-games=dod"
       ],
-      "waf_game": "dod"
+      "waf_game": "dod",
+      "tags": [
+        "long",
+        "heavy"
+      ]
     },
     {
       "type": "source-installer",
