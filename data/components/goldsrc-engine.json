@@ -1,6 +1,11 @@
 {
   "name": "GoldSrc Engine",
   "subfolder": "",
+  "patched_files": [
+    "libxash.dylib",
+    "libmenu.dylib",
+    "SDL2.framework"
+  ],
   "auto_select": true,
   "estimated_time": 1,
   "estimated_space": 350,

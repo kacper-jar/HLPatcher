@@ -9,6 +9,10 @@ from patcher.core.pipeline import parse_step_config
 
 PATCHED = PatchStatus.ALREADY_PATCHED
 UNPATCHED = PatchStatus.NEEDS_PATCH
+PATCHED_ENGINE = ["libxash.dylib", "libmenu.dylib", "SDL2.framework/SDL2"]
+LAUNCHERS = {"Half-Life": "hl.sh", "Half-Life 2": "hl2.sh"}
+VALVES_SCRIPT = b"#!/bin/bash\n"
+STEAM_LAUNCHER = b"\xcf\xfa\xed\xfe"
 
 DEFINITION_FIELDS = {
     "name": "name",
@@ -116,12 +120,14 @@ def test_finds_half_life_2_complete_only_with_valves_files(mock_steam_library, f
 
 
 @pytest.mark.parametrize(("folder", "comp_id", "files", "status"), [
-    ("Half-Life", "goldsrc-engine", ["libxash.dylib", "libmenu.dylib", "SDL2.framework/SDL2"], PATCHED),
+    ("Half-Life", "goldsrc-engine", PATCHED_ENGINE, PATCHED),
     ("Half-Life", "goldsrc-engine", ["libxash.dylib", "SDL2.framework/SDL2"], UNPATCHED),
     ("Half-Life", "goldsrc-engine", ["libxash.dylib", "libmenu.dylib"], UNPATCHED),
-    ("Half-Life", "half-life", ["valve/dlls/hl_arm64.dylib"], PATCHED),
-    ("Half-Life", "half-life", ["valve/cl_dlls/client_arm64.dylib"], PATCHED),
-    ("Half-Life", "half-life", ["valve/dlls/hl.dylib"], UNPATCHED),
+    ("Half-Life", "half-life", [*PATCHED_ENGINE, "valve/dlls/hl_arm64.dylib", "valve/cl_dlls/client_arm64.dylib"],
+     PATCHED),
+    ("Half-Life", "half-life", [*PATCHED_ENGINE, "valve/dlls/hl_arm64.dylib"], UNPATCHED),
+    ("Half-Life", "half-life", [*PATCHED_ENGINE, "valve/dlls/hl.dylib", "valve/cl_dlls/client.dylib"], UNPATCHED),
+    ("Half-Life", "half-life", ["valve/dlls/hl_arm64.dylib", "valve/cl_dlls/client_arm64.dylib"], UNPATCHED),
     ("Half-Life 2", "half-life-2", ["hl2/bin/libclient.dylib", "hl2/bin/libserver.dylib"], PATCHED),
     ("Half-Life 2", "half-life-2", ["hl2/bin/libclient.dylib"], UNPATCHED),
     ("Half-Life 2", "half-life-2", ["hl2/bin/client.dylib", "hl2/bin/server.dylib"], UNPATCHED),
@@ -129,15 +135,37 @@ def test_finds_half_life_2_complete_only_with_valves_files(mock_steam_library, f
                                              "hl2_complete/bin/libserver.dylib"], PATCHED),
     ("Half-Life 2", "half-life-2-complete", ["hl2_complete/gameinfo.txt", "hl2_complete/bin/client.dylib",
                                              "hl2_complete/bin/server.dylib"], UNPATCHED),
-], ids=["engine", "engine-without-menu", "engine-without-sdl2", "mod-server", "mod-client", "mod-original",
+], ids=["engine", "engine-without-menu", "engine-without-sdl2", "mod", "mod-without-client", "mod-original",
+        "mod-without-engine",
         "source", "source-without-server", "source-original", "complete", "complete-original"])
 def test_detects_whether_a_component_is_already_patched(mock_steam_library, folder, comp_id, files, status):
     for file in files:
         touch(mock_steam_library / folder / file)
+    (mock_steam_library / folder / LAUNCHERS[folder]).write_bytes(STEAM_LAUNCHER)
 
     components = components_by_id(GameDetector(mock_steam_library).scan())
 
     assert components[comp_id].status == status
+
+
+@pytest.mark.parametrize(("launcher", "status"), [
+    (STEAM_LAUNCHER, PATCHED),
+    (VALVES_SCRIPT, UNPATCHED),
+    (None, UNPATCHED),
+], ids=["steam-launcher", "valves-script", "missing"])
+def test_a_game_needs_patching_again_when_steam_replaces_the_launcher(mock_steam_library, launcher, status):
+    for file in [*PATCHED_ENGINE, "valve/dlls/hl_arm64.dylib", "valve/cl_dlls/client_arm64.dylib"]:
+        touch(mock_steam_library / "Half-Life" / file)
+    for file in ["hl2/bin/libclient.dylib", "hl2/bin/libserver.dylib"]:
+        touch(mock_steam_library / "Half-Life 2" / file)
+    if launcher:
+        for folder, name in LAUNCHERS.items():
+            (mock_steam_library / folder / name).write_bytes(launcher)
+
+    components = components_by_id(GameDetector(mock_steam_library).scan())
+
+    assert {comp_id: components[comp_id].status for comp_id in ["goldsrc-engine", "half-life", "half-life-2"]} == {
+        "goldsrc-engine": status, "half-life": status, "half-life-2": status}
 
 
 @pytest.mark.parametrize(("folder", "file", "found"), [

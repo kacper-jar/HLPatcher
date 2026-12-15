@@ -77,6 +77,7 @@ listed, so a game must come after every game its components depend on.
 | `id`              | Yes      | Unique name of the game install.                                                                                                                   |
 | `folder`          | Yes      | Folder name inside the games folder, for example `Half-Life 2`.                                                                                    |
 | `install_marker`  | Yes      | File in that folder that shows the game is installed, for example `hl2_osx`.                                                                       |
+| `launcher`        | Yes      | File in that folder that Steam runs to start the game, for example `hl2.sh`. HLPatcher replaces it with its own launcher.                          |
 | `engine_type`     | Yes      | `GoldSrc` or `Source`.                                                                                                                             |
 | `components`      | Yes      | The game's component `id`s, in the order HLPatcher lists and patches them. Each needs a `components/<id>.json` file and can't be listed twice.     |
 | `fallback_marker` | No       | If `install_marker` is missing, the game still counts as installed when one of its component subfolders has this file, for example `gameinfo.txt`. |
@@ -91,6 +92,7 @@ A key HLPatcher doesn't know stops the scan of the games folder with an error.
     "id": "half-life-2",
     "folder": "Half-Life 2",
     "install_marker": "hl2_osx",
+    "launcher": "hl2.sh",
     "engine_type": "Source",
     "components": [
       "half-life-2",
@@ -103,6 +105,7 @@ A key HLPatcher doesn't know stops the scan of the games folder with an error.
     "id": "counter-strike-source",
     "folder": "Counter-Strike Source",
     "install_marker": "hl2_osx",
+    "launcher": "hl2.sh",
     "engine_type": "Source",
     "components": [
       "counter-strike-source"
@@ -118,11 +121,11 @@ A key HLPatcher doesn't know stops the scan of the games folder with an error.
 
 Each file holds one component: a part of a game HLPatcher can patch, such as a mod folder or the engine. The file is
 named after the component's `id`, for example `half-life-2-lost-coast.json`, and its game is the one that lists it in
-`games.json`. HLPatcher shows a component as already patched when it finds the files it installs:
+`games.json`.
 
-- GoldSrc engine: `libxash.dylib`, `libmenu.dylib` and `SDL2.framework` in the game folder.
-- GoldSrc mod: a `*_arm64.dylib` in the mod's `dlls` or `cl_dlls` folder.
-- Source game: `bin/libclient.dylib` and `bin/libserver.dylib` in the component's subfolder.
+HLPatcher shows a component as already patched when all its `patched_files` exist and the game still has HLPatcher's
+`launcher`. If Steam puts Valve's launcher back, every component of that game can be patched again. So can a component
+whose `auto_select` dependency needs patching.
 
 #### Fields
 
@@ -130,6 +133,7 @@ named after the component's `id`, for example `half-life-2-lost-coast.json`, and
 |:---------------------|:---------|:-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
 | `name`               | Yes      | Name shown in HLPatcher.                                                                                                                                                                                                                 |
 | `subfolder`          | Yes      | Folder inside the game folder, for example `hl2`. The component is only offered when this folder exists. Empty for the GoldSrc engine, which lives in the game folder itself.                                                            |
+| `patched_files`      | Yes      | Files and folders `subfolder` contains once the component is patched. All of them must be there. Patterns like `dlls/*_arm64.dylib` work too.                                                                                            |
 | `steps`              | Yes      | Steps that fetch, patch, build and install the component, run in order. See [Step Types](#step-types). A step can also name a macro instead, as described in [macros/*.json](#macrosjson).                                               |
 | `depends_on`         | No       | `id`s of components that must be patched too. One with `auto_select` is added automatically; any other one has to be selected or already patched.                                                                                        |
 | `auto_select`        | No       | Patch this component whenever one that depends on it is selected. It gets no checkbox of its own. Used for the GoldSrc engine.                                                                                                           |
@@ -277,6 +281,10 @@ Copies files out of a game's VPK archive into the component's subfolder.
 {
   "name": "Half-Life 2: Lost Coast",
   "subfolder": "lostcoast",
+  "patched_files": [
+    "bin/libclient.dylib",
+    "bin/libserver.dylib"
+  ],
   "downgrade_group": "hl2",
   "estimated_time": 3,
   "estimated_space": 25,

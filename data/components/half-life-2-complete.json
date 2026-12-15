@@ -1,6 +1,10 @@
 {
   "name": "Half-Life 2: Complete",
   "subfolder": "hl2_complete",
+  "patched_files": [
+    "bin/libclient.dylib",
+    "bin/libserver.dylib"
+  ],
   "estimated_time": 22,
   "estimated_space": 950,
   "steps": [

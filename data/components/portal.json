@@ -1,6 +1,10 @@
 {
   "name": "Portal",
   "subfolder": "portal",
+  "patched_files": [
+    "bin/libclient.dylib",
+    "bin/libserver.dylib"
+  ],
   "estimated_time": 3,
   "estimated_space": 25,
   "downgrade_requires": {

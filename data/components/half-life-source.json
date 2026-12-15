@@ -1,6 +1,10 @@
 {
   "name": "Half-Life: Source",
   "subfolder": "hl1",
+  "patched_files": [
+    "bin/libclient.dylib",
+    "bin/libserver.dylib"
+  ],
   "estimated_time": 3,
   "estimated_space": 25,
   "steps": [

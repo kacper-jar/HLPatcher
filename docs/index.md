@@ -98,7 +98,7 @@ Free, open-source patcher that lets you play Half-Life, Half-Life 2, Portal, Cou
 
 -   **Does a Steam update undo the patch?**
 
-    It can, if the update replaces the game's binaries. If a patched game stops launching, reinstall it through Steam and run HLPatcher again.
+    It can, if the update replaces the game's binaries. If your game won't launch after one, patch it again with HLPatcher.
 
 -   **How do I undo the patch?**
 

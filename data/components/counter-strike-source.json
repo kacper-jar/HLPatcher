@@ -1,6 +1,10 @@
 {
   "name": "Counter-Strike: Source",
   "subfolder": "cstrike",
+  "patched_files": [
+    "bin/libclient.dylib",
+    "bin/libserver.dylib"
+  ],
   "depends_on": [
     "half-life-2"
   ],
