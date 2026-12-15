@@ -14,14 +14,16 @@ RELEASE_URL = "https://github.com/kacper-jar/HLPatcher/releases/tag/3.3.0"
 HASH = "5f70bf18a086007016e948b04aed3b82103a36bea41755b6cddfaf10ace3c6ef"
 
 HALF_LIFE = ["Half-Life/hl_osx", "Half-Life/valve/liblist.gam"]
-PATCHED_HALF_LIFE = HALF_LIFE + ["Half-Life/libxash.dylib", "Half-Life/libmenu.dylib",
-                                 "Half-Life/SDL2.framework/SDL2", "Half-Life/valve/dlls/hl_arm64.dylib"]
+PATCHED_HALF_LIFE = HALF_LIFE + ["Half-Life/hl.sh", "Half-Life/libxash.dylib", "Half-Life/libmenu.dylib",
+                                 "Half-Life/SDL2.framework/SDL2", "Half-Life/valve/dlls/hl_arm64.dylib",
+                                 "Half-Life/valve/cl_dlls/client_arm64.dylib"]
 HALF_LIFE_2 = ["Half-Life 2/hl2_osx", "Half-Life 2/hl2/gameinfo.txt"]
-PATCHED_HALF_LIFE_2 = HALF_LIFE_2 + ["Half-Life 2/hl2/bin/libclient.dylib", "Half-Life 2/hl2/bin/libserver.dylib"]
+PATCHED_HALF_LIFE_2 = HALF_LIFE_2 + ["Half-Life 2/hl2.sh", "Half-Life 2/hl2/bin/libclient.dylib",
+                                     "Half-Life 2/hl2/bin/libserver.dylib"]
 HL2DM = ["Half-Life 2 Deathmatch/hl2mp/gameinfo.txt"]
 HALF_LIFE_SOURCE = ["Half-Life 2/hl1/gameinfo.txt"]
 HL2_COMPLETE = ["Half-Life 2/hl2_complete/gameinfo.txt"]
-PATCHED_HL2_COMPLETE = HL2_COMPLETE + ["Half-Life 2/hl2_complete/bin/libclient.dylib",
+PATCHED_HL2_COMPLETE = HL2_COMPLETE + ["Half-Life 2/hl2.sh", "Half-Life 2/hl2_complete/bin/libclient.dylib",
                                        "Half-Life 2/hl2_complete/bin/libserver.dylib"]
 
 

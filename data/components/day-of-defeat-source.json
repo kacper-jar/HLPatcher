@@ -1,6 +1,10 @@
 {
   "name": "Day of Defeat: Source",
   "subfolder": "dod",
+  "patched_files": [
+    "bin/libclient.dylib",
+    "bin/libserver.dylib"
+  ],
   "depends_on": [
     "half-life-2"
   ],

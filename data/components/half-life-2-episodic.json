@@ -1,6 +1,10 @@
 {
   "name": "Half-Life 2: Episodic (Episodes 1 & 2)",
   "subfolder": "episodic",
+  "patched_files": [
+    "bin/libclient.dylib",
+    "bin/libserver.dylib"
+  ],
   "downgrade_group": "hl2",
   "estimated_time": 3,
   "estimated_space": 25,

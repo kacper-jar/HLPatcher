@@ -5,8 +5,8 @@ import pytest
 from patcher.core import EngineType, GameConfig
 from patcher.core.config_loader import DATA_DIR, load_components_config, load_games_config
 
-HALF_LIFE = {"id": "half-life", "folder": "Half-Life", "install_marker": "hl_osx", "engine_type": "GoldSrc",
-             "components": ["goldsrc-engine", "half-life"]}
+HALF_LIFE = {"id": "half-life", "folder": "Half-Life", "install_marker": "hl_osx", "launcher": "hl.sh",
+             "engine_type": "GoldSrc", "components": ["goldsrc-engine", "half-life"]}
 
 
 @pytest.fixture
@@ -28,12 +28,13 @@ def test_turns_each_game_into_a_game_config(data_dir):
     write(data_dir, "games.json", [
         HALF_LIFE,
         {"id": "day-of-defeat-source", "folder": "Day of Defeat Source", "install_marker": "hl2_osx",
-         "engine_type": "Source", "components": ["day-of-defeat-source"], "fallback_marker": "gameinfo.txt"},
+         "launcher": "hl2.sh", "engine_type": "Source", "components": ["day-of-defeat-source"],
+         "fallback_marker": "gameinfo.txt"},
     ])
 
     assert load_games_config() == [
-        GameConfig("half-life", "Half-Life", "hl_osx", EngineType.GOLDSRC, ["goldsrc-engine", "half-life"]),
-        GameConfig("day-of-defeat-source", "Day of Defeat Source", "hl2_osx", EngineType.SOURCE,
+        GameConfig("half-life", "Half-Life", "hl_osx", "hl.sh", EngineType.GOLDSRC, ["goldsrc-engine", "half-life"]),
+        GameConfig("day-of-defeat-source", "Day of Defeat Source", "hl2_osx", "hl2.sh", EngineType.SOURCE,
                    ["day-of-defeat-source"], "gameinfo.txt"),
     ]
 

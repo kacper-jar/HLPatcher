@@ -8,8 +8,8 @@ from patcher.core import GameDetector
 from patcher.core.config_loader import load_components_config
 from patcher.ui.pages.progress_page import TAG_CARDS
 
-COMPONENT_FIELDS = {"name", "subfolder", "steps", "depends_on", "auto_select", "downgrade_group", "downgrade_requires",
-                    "estimated_time", "estimated_space"}
+COMPONENT_FIELDS = {"name", "subfolder", "patched_files", "steps", "depends_on", "auto_select", "downgrade_group",
+                    "downgrade_requires", "estimated_time", "estimated_space"}
 GUIDE_FIELDS = {"title", "steps"}
 GUIDE_STEP_FIELDS = {"step_title", "step_description", "step_command", "step_button_text", "step_button_url"}
 WAF_PLACEHOLDERS = {"working_dir", "waf_game"}
@@ -125,6 +125,10 @@ def test_the_detector_accepts_the_shipped_components(tmp_path):
 def test_components_use_only_fields_the_detector_reads(component_files):
     assert [(comp_id, field) for comp_id, comp in component_files.items()
             for field in sorted(comp.keys() - COMPONENT_FIELDS)] == []
+
+
+def test_every_component_lists_its_patched_files(component_files):
+    assert [comp_id for comp_id, comp in component_files.items() if not comp.get("patched_files")] == []
 
 
 def test_every_component_fetches_a_folder_before_working_on_it(components):

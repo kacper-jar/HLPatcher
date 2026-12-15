@@ -1,9 +1,8 @@
 import logging
-from collections.abc import Callable
 from pathlib import Path
 
 from patcher.core.config_loader import load_components_config, load_games_config
-from patcher.core.models import Component, EngineType, Game, PatchStatus, StepConfig
+from patcher.core.models import Component, EngineType, Game, GameConfig, PatchStatus, StepConfig
 from patcher.core.pipeline import parse_step_config
 
 logger = logging.getLogger(__name__)
@@ -33,32 +32,15 @@ class GameDetector:
             raise ValueError(f"Components depending on unknown components: {', '.join(broken)}")
 
     def scan(self) -> list[Game]:
-        games = []
-        for game_config in self._games_config:
-            engine_type = game_config.engine_type
-            game = self._scan_game(
-                game_config.id,
-                game_config.folder,
-                game_config.install_marker,
-                engine_type,
-                [self._components_config[component_id] for component_id in game_config.components],
-                self._check_goldsrc_component if engine_type == EngineType.GOLDSRC else self._check_source_component,
-                fallback_marker=game_config.fallback_marker,
-            )
-            if game:
-                games.append(game)
-        return games
+        games = [self._scan_game(game_config) for game_config in self._games_config]
+        return [game for game in games if game]
 
-    def _scan_game(
-            self,
-            game_id: str,
-            folder_name: str,
-            install_marker: str,
-            engine_type: EngineType,
-            component_defs: list[dict],
-            check_component_fn: Callable[[Path, dict], Component | None],
-            fallback_marker: str | None = None
-    ) -> Game | None:
+    def _scan_game(self, game_config: GameConfig) -> Game | None:
+        folder_name = game_config.folder
+        install_marker = game_config.install_marker
+        fallback_marker = game_config.fallback_marker
+        component_defs = [self._components_config[component_id] for component_id in game_config.components]
+
         game_path = self._steam_library_path / folder_name
         if not game_path.is_dir():
             logger.info(f"{folder_name} folder not found at {game_path}")
@@ -80,68 +62,57 @@ class GameDetector:
                 logger.info(f"{install_marker} and {fallback_marker} not found in {game_path}")
                 return None
 
+        engine_type = game_config.engine_type
         logger.info(f"Found {engine_type.value} installation at {game_path}")
-        components = []
 
+        launcher_patched = self._is_launcher_patched(game_path / game_config.launcher)
+        if not launcher_patched:
+            logger.info(f"{game_config.launcher} is missing or still Valve's")
+
+        components = []
         for comp_def in component_defs:
-            component = check_component_fn(game_path, comp_def)
-            if component:
-                components.append(component)
+            component_path = game_path / comp_def["subfolder"]
+            if component_path.is_dir():
+                patched = launcher_patched and self._has_patched_files(component_path, comp_def["patched_files"])
+                components.append(self._create_component(comp_def, engine_type, patched))
 
         if not components:
             return None
 
-        engine_name = "GoldSrc" if engine_type == EngineType.GOLDSRC else "Source"
+        self._unpatch_dependents(components)
+        for component in components:
+            logger.info(f"{component.name} - {component.status.value}")
+
         return Game(
-            name=f"{engine_name} ({folder_name})",
+            name=f"{engine_type.value} ({folder_name})",
             path=game_path,
             engine_type=engine_type,
             components=components,
-            id=game_id,
+            id=game_config.id,
         )
 
-    def _check_goldsrc_component(self, game_path: Path, comp_def: dict) -> Component | None:
-        subfolder = comp_def["subfolder"]
+    @staticmethod
+    def _is_launcher_patched(launcher: Path) -> bool:
+        return launcher.is_file() and not launcher.read_bytes().startswith(b"#!")
 
-        if subfolder == "":
-            status = self._detect_goldsrc_engine_status(game_path)
-        else:
-            component_path = game_path / subfolder
-            if not component_path.is_dir():
-                return None
-            status = self._detect_goldsrc_mod_status(component_path)
+    @staticmethod
+    def _has_patched_files(component_path: Path, patterns: list[str]) -> bool:
+        return all(any(component_path.glob(pattern)) for pattern in patterns)
 
-        logger.info(f"{comp_def['name']} - {status.value}")
+    @staticmethod
+    def _unpatch_dependents(components: list[Component]):
+        unpatched = {c.id for c in components if c.auto_select and c.needs_patch}
+        for component in components:
+            if unpatched.intersection(component.depends_on):
+                component.status = PatchStatus.NEEDS_PATCH
+
+    def _create_component(self, comp_def: dict, engine_type: EngineType, patched: bool) -> Component:
         return Component(
             id=comp_def["id"],
             name=comp_def["name"],
-            subfolder=subfolder,
-            engine_type=EngineType.GOLDSRC,
-            status=status,
-            downgrade_group=comp_def.get("downgrade_group", ""),
-            steps=list(self._steps_by_component[comp_def["id"]]),
-            downgrade_requires=comp_def.get("downgrade_requires", {}),
-            depends_on=comp_def.get("depends_on", []),
-            auto_select=comp_def.get("auto_select", False),
-            estimated_patch_time=comp_def.get("estimated_time", 0),
-            estimated_free_space_required=comp_def.get("estimated_space", 0),
-        )
-
-    def _check_source_component(self, game_path: Path, comp_def: dict) -> Component | None:
-        subfolder = comp_def["subfolder"]
-        component_path = game_path / subfolder
-
-        if not component_path.is_dir():
-            return None
-
-        status = self._detect_source_mod_status(component_path)
-        logger.info(f"{comp_def['name']} - {status.value}")
-        return Component(
-            id=comp_def["id"],
-            name=comp_def["name"],
-            subfolder=subfolder,
-            engine_type=EngineType.SOURCE,
-            status=status,
+            subfolder=comp_def["subfolder"],
+            engine_type=engine_type,
+            status=PatchStatus.ALREADY_PATCHED if patched else PatchStatus.NEEDS_PATCH,
             downgrade_group=comp_def.get("downgrade_group", ""),
             steps=list(self._steps_by_component[comp_def["id"]]),
             downgrade_requires=comp_def.get("downgrade_requires", {}),
@@ -156,33 +127,3 @@ class GameDetector:
             return [parse_step_config(step_def) for step_def in comp_def.get("steps", [])]
         except (TypeError, ValueError) as e:
             raise ValueError(f"Invalid step in {comp_def['name']}: {e}") from e
-
-    def _detect_goldsrc_engine_status(self, game_path: Path) -> PatchStatus:
-        required_files = [
-            game_path / "libxash.dylib",
-            game_path / "libmenu.dylib",
-        ]
-        required_dirs = [
-            game_path / "SDL2.framework",
-        ]
-        if all(f.is_file() for f in required_files) and all(d.is_dir() for d in required_dirs):
-            return PatchStatus.ALREADY_PATCHED
-        return PatchStatus.NEEDS_PATCH
-
-    def _detect_goldsrc_mod_status(self, component_path: Path) -> PatchStatus:
-        dlls_path = component_path / "dlls"
-        cl_dlls_path = component_path / "cl_dlls"
-
-        for search_path in [dlls_path, cl_dlls_path]:
-            if search_path.is_dir():
-                for f in search_path.iterdir():
-                    if f.name.endswith("_arm64.dylib") or f.name.endswith("_x86_64.dylib"):
-                        return PatchStatus.ALREADY_PATCHED
-
-        return PatchStatus.NEEDS_PATCH
-
-    def _detect_source_mod_status(self, component_path: Path) -> PatchStatus:
-        bin_path = component_path / "bin"
-        if (bin_path / "libclient.dylib").is_file() and (bin_path / "libserver.dylib").is_file():
-            return PatchStatus.ALREADY_PATCHED
-        return PatchStatus.NEEDS_PATCH

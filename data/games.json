@@ -3,6 +3,7 @@
     "id": "half-life",
     "folder": "Half-Life",
     "install_marker": "hl_osx",
+    "launcher": "hl.sh",
     "engine_type": "GoldSrc",
     "components": [
       "goldsrc-engine",
@@ -17,6 +18,7 @@
     "id": "half-life-2",
     "folder": "Half-Life 2",
     "install_marker": "hl2_osx",
+    "launcher": "hl2.sh",
     "engine_type": "Source",
     "components": [
       "half-life-2",
@@ -29,6 +31,7 @@
     "id": "half-life-2-complete",
     "folder": "Half-Life 2",
     "install_marker": "hl2_complete/gameinfo.txt",
+    "launcher": "hl2.sh",
     "engine_type": "Source",
     "components": [
       "half-life-2-complete"
@@ -38,6 +41,7 @@
     "id": "portal",
     "folder": "Portal",
     "install_marker": "hl2_osx",
+    "launcher": "hl2.sh",
     "engine_type": "Source",
     "components": [
       "portal"
@@ -47,6 +51,7 @@
     "id": "half-life-2-deathmatch",
     "folder": "Half-Life 2 Deathmatch",
     "install_marker": "hl2_osx",
+    "launcher": "hl2.sh",
     "engine_type": "Source",
     "fallback_marker": "gameinfo.txt",
     "components": [
@@ -57,6 +62,7 @@
     "id": "day-of-defeat-source",
     "folder": "Day of Defeat Source",
     "install_marker": "hl2_osx",
+    "launcher": "hl2.sh",
     "engine_type": "Source",
     "fallback_marker": "gameinfo.txt",
     "components": [
@@ -67,6 +73,7 @@
     "id": "counter-strike-source",
     "folder": "Counter-Strike Source",
     "install_marker": "hl2_osx",
+    "launcher": "hl2.sh",
     "engine_type": "Source",
     "fallback_marker": "gameinfo.txt",
     "components": [

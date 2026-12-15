@@ -1,6 +1,10 @@
 {
   "name": "Half-Life: Opposing Force",
   "subfolder": "gearbox",
+  "patched_files": [
+    "dlls/*_arm64.dylib",
+    "cl_dlls/*_arm64.dylib"
+  ],
   "depends_on": [
     "goldsrc-engine"
   ],
