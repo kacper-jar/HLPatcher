@@ -119,6 +119,52 @@ def test_a_failing_command_raises_with_its_exit_code_and_error_output(executor):
     assert (error.value.returncode, error.value.stderr) == (3, "waf: build failed\n")
 
 
+@pytest.mark.parametrize(("output", "cause"), [
+    ("""
+Download attempt 10/10 failed: HTTP Error 503: Service Temporarily Unavailable
+Download failed after 10 attempts: HTTP Error 503: Service Temporarily Unavailable
+Traceback (most recent call last):
+  File "build_deps.py", line 68, in run_command
+subprocess.CalledProcessError: Command '['./configure']' returned non-zero exit status 1.
+Failed to build dependencies
+(complete log in /tmp/HLPatcher/source-engine/build/config.log)
+""", "Download failed after 10 attempts: HTTP Error 503: Service Temporarily Unavailable"),
+    ("""
+FAILED: [code=1] 3rdparty/yapb/cmake_pch.hxx.pch
+inc/yapb.h:204:4: error: "The selected platform is no longer supported by libc++."
+  204 | #  warning "The selected platform is no longer supported by libc++."
+1 error generated.
+[109/514] Building C object library/ssl_msg.c.o
+ninja: build stopped: subcommand failed.
+""", 'inc/yapb.h:204:4: error: "The selected platform is no longer supported by libc++."'),
+    ("""
+ld: warning: ignoring duplicate libraries: '-lz'
+ld: library 'SDL2' not found
+clang: error: linker command failed with exit code 1 (use -v to see invocation)
+""", "ld: library 'SDL2' not found"),
+    ("""
+-> processing test results                              : 11 test failed
+Checking for SDL2 sanity                                : no
+SDL2 not available!
+The configuration failed
+(complete log in /tmp/HLPatcher/xash3d-fwgs/build/config.log)
+""", "SDL2 not available!"),
+], ids=["download", "compiler", "linker", "no-error-line"])
+@pytest.mark.parametrize("capture", [False, True], ids=["logged", "captured"])
+def test_a_failing_command_says_what_went_wrong_before_the_command_itself(executor, output, cause, capture):
+    with pytest.raises(subprocess.CalledProcessError) as error:
+        executor.run(["sh", "-c", 'printf "%s" "$0" >&2; exit 1', output], capture=capture)
+
+    assert str(error.value).startswith(f"{cause}\n\nCommand '['sh', '-c'")
+
+
+def test_a_command_that_fails_without_output_names_only_the_command(executor):
+    with pytest.raises(subprocess.CalledProcessError) as error:
+        executor.run(["false"])
+
+    assert str(error.value) == "Command '['false']' returned non-zero exit status 1."
+
+
 def test_logs_every_command(executor, caplog):
     with caplog.at_level(logging.INFO):
         executor.run(["echo", "Building hlsdk-portable"], capture=True)

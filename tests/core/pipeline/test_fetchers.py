@@ -2,7 +2,6 @@ import hashlib
 import http.server
 import threading
 import time
-import urllib.error
 
 import pytest
 
@@ -161,7 +160,7 @@ def test_url_fetcher_fails_when_every_link_fails(step_context, fetch, download_s
     missing = serve(download_server, "/missing.zip", [b"fonts"]).replace("missing", "gone")
     tampered = serve(download_server, "/tampered.zip", [b"tampered archive"])
 
-    with pytest.raises(ValueError, match="SHA-256 mismatch"):
+    with pytest.raises(RuntimeError, match="SHA-256 mismatch"):
         fetch(UrlFetcherStep, url_config(missing, hashlib.sha256(b"fonts").hexdigest(), mirrors=[tampered]))
 
     assert list((step_context.working_dir / "dejavu-fonts").iterdir()) == []
@@ -191,7 +190,7 @@ def test_url_fetcher_replaces_a_file_with_the_wrong_checksum(step_context, fetch
 def test_url_fetcher_does_not_publish_a_mismatched_archive(step_context, fetch, download_server):
     url = serve(download_server, "/tampered.zip", [b"tampered archive"])
 
-    with pytest.raises(ValueError, match="SHA-256 mismatch"):
+    with pytest.raises(RuntimeError, match="SHA-256 mismatch"):
         fetch(UrlFetcherStep, url_config(url))
 
     assert list((step_context.working_dir / "dejavu-fonts").iterdir()) == []
@@ -201,7 +200,7 @@ def test_url_fetcher_does_not_publish_a_mismatched_archive(step_context, fetch, 
 def test_url_fetcher_requires_a_valid_checksum(fetch, mocker, checksum):
     urlopen = mocker.patch("urllib.request.urlopen")
 
-    with pytest.raises(ValueError, match="64-character SHA-256 checksum"):
+    with pytest.raises(RuntimeError, match="64-character SHA-256 checksum"):
         fetch(UrlFetcherStep, url_config("https://example.com/fonts.zip", checksum))
 
     urlopen.assert_not_called()
@@ -218,17 +217,17 @@ def test_url_fetcher_stops_mid_download(step_context, fetch, download_server):
     assert time.monotonic() - started < 1.5
 
 
-def test_url_fetcher_fails_on_http_errors(fetch, download_server):
+def test_url_fetcher_names_the_file_it_could_not_download(fetch, download_server):
     url = serve(download_server, "/dejavu-fonts-ttf-2.37.zip", [b"zip"])
 
-    with pytest.raises(urllib.error.HTTPError, match="404"):
+    with pytest.raises(RuntimeError, match="^Couldn't download archive.tmp: HTTP Error 404"):
         fetch(UrlFetcherStep, url_config(url.replace("2.37", "9.99")))
 
 
 def test_url_fetcher_passes_a_timeout_for_stalled_connections(fetch, mocker):
     urlopen = mocker.patch("urllib.request.urlopen", side_effect=TimeoutError("timed out"))
 
-    with pytest.raises(TimeoutError):
+    with pytest.raises(RuntimeError, match="timed out"):
         fetch(UrlFetcherStep, url_config("https://example.com/dejavu-fonts-ttf-2.37.zip"))
 
     assert 0 < urlopen.call_args.kwargs["timeout"] <= 60
