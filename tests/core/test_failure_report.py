@@ -16,7 +16,7 @@ from patcher.core import (AppConfig, BuildStepConfig, CommandExecutor, Component
 LOGS = Path("Library/Application Support/HLPatcher/logs")
 GOLDSRC = EngineType.GOLDSRC
 SOURCE = EngineType.SOURCE
-FAILED_COMMAND = ["sh", "-c", "echo 'Checking for SDL2'; echo 'The configuration failed' >&2; exit 1"]
+FAILED_COMMAND = ["sh", "-c", "echo 'SDL2 not available!'; echo 'The configuration failed' >&2; exit 1"]
 CONFIG_LOG = "Checking for 'SDL2' : not found\n"
 LONG_LOG = "start of a long build\n" + "[ 1/9000] Compiling cl_main.c\n" * 9000 + "end of a long build\n"
 BAD_CPU_TYPE = "arch: posix_spawnp: /usr/bin/true: Bad CPU type in executable\n"
@@ -181,7 +181,7 @@ def test_never_mentions_the_home_folder(report):
 def test_shows_the_error_with_its_cause(text):
     error = section(text, "Error")
 
-    assert "subprocess.CalledProcessError: Command '['sh', '-c'" in error
+    assert "CommandError: SDL2 not available!\n\nCommand '['sh', '-c'" in error
     assert error.endswith("RuntimeError: Building xash3d-fwgs failed")
 
 
@@ -198,7 +198,7 @@ def test_shows_the_last_command_its_exit_code_and_output(text):
         "Folder: ~/work/xash3d-fwgs",
         "Exit code: 1",
         "Last lines of its output:",
-        "Checking for SDL2",
+        "SDL2 not available!",
         "The configuration failed",
     ])
 

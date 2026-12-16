@@ -51,5 +51,5 @@ class UrlFetcherStep(BaseStep):
                 return
             except (OSError, ValueError) as error:
                 if number == len(urls):
-                    raise
+                    raise RuntimeError(f"Couldn't download {destination.name}: {error}") from error
                 self.context.log(f"Download from {url} failed, trying the next link: {error}")

@@ -1,6 +1,7 @@
 import atexit
 import logging
 import os
+import re
 import signal
 import subprocess
 import sys
@@ -13,8 +14,25 @@ logger = logging.getLogger(__name__)
 OUTPUT_LOGGER = "patcher.output"
 OUTPUT_TAIL_LINES = 200
 OUTPUT_GRACE_SECONDS = 2
+ERROR_LINE = re.compile(r"error:|fatal:|failed|HTTP Error|CMake Error|^ld: (?!warning)", re.IGNORECASE)
+SUMMARY_LINE = re.compile(
+    r"^\s|^-> |^Traceback|CalledProcessError|^Waf: |^Build failed|^FAILED: |^Failed to build dependencies|"
+    r"^Command failed with|configuration failed|complete log in|subcommand failed|linker command failed|"
+    r"too many errors|^\d+ errors? generated", re.IGNORECASE)
 
 output_logger = logging.getLogger(OUTPUT_LOGGER)
+
+
+class CommandError(subprocess.CalledProcessError):
+    def __str__(self) -> str:
+        cause = self._find_cause()
+        return f"{cause}\n\n{super().__str__()}" if cause else super().__str__()
+
+    def _find_cause(self) -> str | None:
+        output = f"{self.stdout or ''}\n{self.stderr or ''}"
+        lines = [line.rstrip() for line in output.splitlines() if line.strip() and not SUMMARY_LINE.search(line)]
+        errors = [line for line in lines if ERROR_LINE.search(line)]
+        return next(reversed(errors or lines), None)
 
 
 class CommandExecutor:
@@ -89,7 +107,7 @@ class CommandExecutor:
             retcode = process.poll()
             if retcode and retcode != 0:
                 output = stdout if capture else "\n".join(self.recent_output.copy())
-                raise subprocess.CalledProcessError(retcode, cmd, output=output, stderr=stderr)
+                raise CommandError(retcode, cmd, output=output, stderr=stderr)
             return subprocess.CompletedProcess(process.args, retcode, stdout, stderr)
         finally:
             CommandExecutor._running.discard(process)
