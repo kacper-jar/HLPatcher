@@ -16,7 +16,7 @@
       "type": "git-fetcher",
       "url": "https://github.com/Velaron/cs16-client",
       "patch_dir_name": "cs16-client",
-      "stable_commit": "78601ea8d93a2a5feac06d7c39620456d212b393",
+      "stable_commit": "95d69f01dfb117605fe0d5e002f592247bf0875f",
       "force_stable": false
     },
     {
