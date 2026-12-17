@@ -1,0 +1,54 @@
+name: Check Builds
+
+on:
+  pull_request:
+    branches: [ "main" ]
+  workflow_call:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Build Games
+    runs-on: macos-latest
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+
+      - name: Find changed components, macros and fixes
+        id: changes
+        if: github.event_name == 'pull_request'
+        run: |
+          files=$(git diff --name-only HEAD^1 HEAD -- 'data/components/*.json' 'data/macros/*.json' 'data/fixes/*.patch' | tr '\n' ' ')
+          echo "files=$files" >> "$GITHUB_OUTPUT"
+
+      - name: Set up Python 3.14
+        if: github.event_name != 'pull_request' || steps.changes.outputs.files != ''
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.14"
+          cache: "pip"
+
+      - name: Install dependencies
+        if: github.event_name != 'pull_request' || steps.changes.outputs.files != ''
+        run: pip install -r requirements.txt
+
+      - name: Build the games
+        if: github.event_name != 'pull_request' || steps.changes.outputs.files != ''
+        env:
+          PYTHONPATH: ${{ github.workspace }}
+          CHANGED_FILES: ${{ steps.changes.outputs.files }}
+        run: python .github/scripts/check_builds.py $CHANGED_FILES
+
+      - name: Upload build logs
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: build-logs
+          path: /tmp/HLPatcher-builds/**/*.log
+          retention-days: 7
