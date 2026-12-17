@@ -9,8 +9,11 @@ jobs:
   test:
     uses: ./.github/workflows/tests.yml
 
+  build:
+    uses: ./.github/workflows/check_builds.yml
+
   release:
-    needs: test
+    needs: [test, build]
     name: Create Release
     runs-on: ubuntu-latest
     permissions:

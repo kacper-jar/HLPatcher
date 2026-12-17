@@ -31,7 +31,8 @@ Here is a quick overview of the project's structure to help you navigate the cod
 - `.github/`: GitHub Actions workflows and issue templates.
     - `workflows/tests.yml`: Runs the full test suite on every push and pull request to `main`.
     - `workflows/commitlint.yml`: Validates commit messages against Conventional Commits.
-    - `workflows/release.yml`: Triggered on a tag push - runs tests, creates a ZIP archive, and opens a draft GitHub Release.
+    - `workflows/release.yml`: Runs the tests and builds every game when a tag is pushed, then creates a ZIP archive and opens a draft GitHub Release.
+    - `workflows/check_builds.yml`: Checks that the games still download, patch and compile. Pull requests that change `data/components/`, `data/macros/` or the patches in `data/fixes/` build only the games they affect, while releases and manual runs build all of them.
     - `workflows/docs.yml`: Builds and deploys Zensical documentation.
     - `workflows/check_download_links.yml`: Downloads every link and mirror in `data/components/` and `data/macros/` and checks its SHA-256, every Monday and on pull requests that change those folders. Scheduled runs list the links that still fail after 3 tries in an issue, commenting on the open one if there is one.
 - `data/`: Game data, patches, guides, and localization files. Their formats are described in [Data Files](#data-files).
