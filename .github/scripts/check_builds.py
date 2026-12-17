@@ -38,10 +38,14 @@ def collect_builds(changed_files):
         if changed_files and not any(path.startswith(find_inputs(component_id)) for path in changed_files):
             continue
         steps = [parse_step_config(step) for step in config["steps"] if step["type"] not in INSTALL_STEPS]
-        component = Component(config["name"], config["subfolder"], EngineType.SOURCE, PatchStatus.NEEDS_PATCH,
-                              steps=steps, id=component_id)
         source = next(step for step in steps if step.type == "git-fetcher")
-        builds.setdefault((source.patch_dir_name, source.stable_commit), []).append(component)
+        group = builds.setdefault((source.patch_dir_name, source.stable_commit), [])
+        twin = next((other for other in group if other.steps == steps), None)
+        if twin:
+            print(f"Skipping {config['name']}: same build as {twin.name}")
+            continue
+        group.append(Component(config["name"], config["subfolder"], EngineType.SOURCE, PatchStatus.NEEDS_PATCH,
+                               steps=steps, id=component_id))
     return builds
 
 
