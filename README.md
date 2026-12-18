@@ -1,5 +1,5 @@
 # HLPatcher <img src="docs/imgs/icon.png" alt="HLPatcher Logo" width="50" align="right">
-HLPatcher makes Half-Life and other Valve games playable on modern ARM Macs that only support 64-bit applications. It lets users enjoy the game again without the hassle of manual binary update.
+Free, open-source patcher that lets you play Half-Life, Half-Life 2, Portal, Counter-Strike and other Valve games natively on Apple Silicon Macs.
 
 [Supported Games](https://hlpatcher.org/supported-games/) - [Getting Started](https://hlpatcher.org/getting-started/) - [Removing Patches](https://hlpatcher.org/removing-patches/) - [Contributing](https://hlpatcher.org/contributing/)
 
