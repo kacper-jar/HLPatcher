@@ -80,7 +80,7 @@ def test_lists_only_the_components_whose_folders_exist(mock_steam_library):
     games = GameDetector(mock_steam_library).scan()
 
     assert {game.name: [comp.id for comp in game.components] for game in games} == {
-        "GoldSrc (Half-Life)": ["goldsrc-engine", "half-life", "opposing-force", "counter-strike"],
+        "GoldSrc (Half-Life)": ["goldsrc-engine", "half-life", "half-life-opposing-force", "counter-strike"],
         "Source (Half-Life 2)": ["half-life-2", "half-life-2-episodic"],
         "Source (Half-Life 2 Deathmatch)": ["half-life-2-deathmatch"],
         "Source (Day of Defeat Source)": ["day-of-defeat-source"],
