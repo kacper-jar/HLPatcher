@@ -8,8 +8,8 @@
     "components": [
       "goldsrc-engine",
       "half-life",
-      "opposing-force",
-      "blue-shift",
+      "half-life-opposing-force",
+      "half-life-blue-shift",
       "deathmatch-classic",
       "counter-strike"
     ]
