@@ -1,0 +1,47 @@
+{
+  "name": "Half-Life: Source (Half-Life 2: Complete version)",
+  "subfolder": "hl1",
+  "patched_files": [
+    "bin/libclient.dylib",
+    "bin/libserver.dylib",
+    "bin/libgamepadui.dylib"
+  ],
+  "estimated_time": 19,
+  "estimated_space": 100,
+  "steps": [
+    {
+      "type": "git-fetcher",
+      "url": "https://github.com/Yash-Singh1/source-engine-anniversary",
+      "patch_dir_name": "source-engine-anniversary",
+      "stable_commit": "7bece7abdec7edc7a9aa0343e360315558f86276",
+      "force_stable": false
+    },
+    {
+      "macro": "source-engine-dependencies",
+      "patch_dir_name": "source-engine-anniversary"
+    },
+    {
+      "type": "patch",
+      "patch_dir_name": "source-engine-anniversary"
+    },
+    {
+      "type": "waf-builder",
+      "patch_dir_name": "source-engine-anniversary",
+      "build_args": [
+        "-T",
+        "release",
+        "--prefix=",
+        "--build-games=hl1"
+      ],
+      "waf_game": "hl1",
+      "tags": [
+        "long",
+        "heavy"
+      ]
+    },
+    {
+      "type": "source-installer",
+      "patch_dir_name": "source-engine-anniversary"
+    }
+  ]
+}

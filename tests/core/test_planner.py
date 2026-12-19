@@ -106,7 +106,7 @@ def test_estimates_minutes_and_megabytes(planner, select, selected, patched, exp
 
 @pytest.mark.parametrize(("engines", "expected"), [
     (["source-engine", "source-engine"], (3 + 3 + 9, 25 + 25 + 1500 + 150)),
-    (["source-engine", "source-engine-anniversary"], (3 + 3 + 9 + 9, 25 + 25 + 1500 + 1500 + 150)),
+    (["source-engine", "source-engine-anniversary"], (3 + 3 + 9 + 17, 25 + 25 + 1500 + 3700 + 150)),
 ], ids=["same-engine", "two-engines"])
 def test_counts_the_source_engine_build_once_per_engine(tmp_path, make_component, engines, expected):
     components = [make_component(f"Game {index}", f"game{index}", estimated_patch_time=3,

@@ -1,0 +1,11 @@
+--- a/wscript
++++ b/wscript
+@@ -747,7 +747,7 @@
+ 		elif bld.env.GL:
+ 			projects['game'] += ['togl']
+ 
+-		bld.add_subproject(projects['game'])
++		bld.add_subproject(sorted(projects['game'], key=lambda path: path.startswith('game/')))
+ 
+ 	# ivp only includes <alloca.h> for LINUX/SUN and uses BSD finite(); macOS needs both.
+ 	# Also give native macOS dylibs relocatable @rpath install names so staged

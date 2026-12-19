@@ -6,7 +6,7 @@ from patcher.ui.widgets import WARNING, Card, Hint
 
 COMPLETE = "half-life-2-complete"
 CLASSIC = "half-life-2"
-REPLACED_BY_COMPLETE = {"half-life-2", "half-life-2-lost-coast", "half-life-2-episodic"}
+REPLACED_BY_COMPLETE = {"half-life-2", "half-life-2-lost-coast", "half-life-2-episodic", "half-life-source"}
 
 
 class Hl2EditionPage(BasePage):

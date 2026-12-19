@@ -34,7 +34,8 @@
     "launcher": "hl2.sh",
     "engine_type": "Source",
     "components": [
-      "half-life-2-complete"
+      "half-life-2-complete",
+      "half-life-source-complete"
     ]
   },
   {
