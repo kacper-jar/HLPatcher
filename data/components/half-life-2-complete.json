@@ -5,8 +5,8 @@
     "bin/libclient.dylib",
     "bin/libserver.dylib"
   ],
-  "estimated_time": 22,
-  "estimated_space": 950,
+  "estimated_time": 20,
+  "estimated_space": 250,
   "steps": [
     {
       "type": "git-fetcher",

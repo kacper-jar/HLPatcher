@@ -187,8 +187,9 @@ def test_waits_for_the_update_check_when_next_is_clicked_early(make_app, update_
     (HALF_LIFE + PATCHED_HALF_LIFE_2, PageRoute.SELECTION),
     (HALF_LIFE_2 + HL2_COMPLETE, PageRoute.HL2_EDITION),
     (PATCHED_HALF_LIFE_2 + HL2_COMPLETE, PageRoute.HL2_EDITION),
+    (HALF_LIFE_2 + PATCHED_HL2_COMPLETE + HALF_LIFE_SOURCE, PageRoute.SELECTION),
 ], ids=["no-games", "all-patched", "something-to-patch", "two-half-life-2-versions",
-        "older-version-patched-before-an-update"])
+        "older-version-patched-before-an-update", "half-life-source-next-to-patched-complete"])
 def test_scans_the_chosen_library_and_shows_what_it_found(app, library, files, shown):
     install(library, *files)
 
@@ -247,9 +248,8 @@ def test_keeps_half_life_2_complete_when_it_is_already_patched(app, library):
     assert app.router.current_page_key == PageRoute.LIBRARY
 
 
-@pytest.mark.parametrize("hidden", [HL2DM, HALF_LIFE_SOURCE], ids=["deathmatch", "half-life-source"])
-def test_explains_the_games_a_patched_half_life_2_complete_hides(app, library, hidden):
-    install(library, *HALF_LIFE_2, *PATCHED_HL2_COMPLETE, *hidden)
+def test_explains_the_games_a_patched_half_life_2_complete_hides(app, library):
+    install(library, *HALF_LIFE_2, *PATCHED_HL2_COMPLETE, *HL2DM)
     open_library(app, library)
     page = app.router.get_current_page()
 

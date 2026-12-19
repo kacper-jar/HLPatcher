@@ -17,6 +17,7 @@ assignees: ''
 - [ ] Counter-Strike
 
 ### Source
+- [ ] Half-Life: Source (Half-Life 2: Complete version)
 - [ ] Half-Life: Source
 - [ ] Half-Life 2: Complete (20th Anniversary)
 - [ ] Half-Life 2
@@ -65,7 +66,7 @@ assignees: ''
 
 **Compatible with nillerusr's modified version of Source Engine?** *Yes / Partial / No / Unknown / N/A (GoldSrc game)*
 
-**Compatible with the 20th Anniversary engine (source-engine-anniversary)?** *Yes / Partial / No / Unknown / N/A (not Half-Life 2: Complete)*
+**Compatible with the 20th Anniversary engine (source-engine-anniversary)?** *Yes / Partial / No / Unknown / N/A (not Half-Life 2: Complete or Half-Life: Source)*
 
 ## Implementation Notes
 *Any technical details or considerations for integrating this?*

@@ -135,9 +135,14 @@ def test_finds_half_life_2_complete_only_with_valves_files(mock_steam_library, f
                                              "hl2_complete/bin/libserver.dylib"], PATCHED),
     ("Half-Life 2", "half-life-2-complete", ["hl2_complete/gameinfo.txt", "hl2_complete/bin/client.dylib",
                                              "hl2_complete/bin/server.dylib"], UNPATCHED),
+    ("Half-Life 2", "half-life-source-complete", ["hl2_complete/gameinfo.txt", "hl1/bin/libclient.dylib",
+                                                  "hl1/bin/libserver.dylib", "hl1/bin/libgamepadui.dylib"], PATCHED),
+    ("Half-Life 2", "half-life-source-complete", ["hl2_complete/gameinfo.txt", "hl1/bin/libclient.dylib",
+                                                  "hl1/bin/libserver.dylib"], UNPATCHED),
 ], ids=["engine", "engine-without-menu", "engine-without-sdl2", "mod", "mod-without-client", "mod-original",
         "mod-without-engine",
-        "source", "source-without-server", "source-original", "complete", "complete-original"])
+        "source", "source-without-server", "source-original", "complete", "complete-original",
+        "half-life-source", "half-life-source-left-by-the-older-build"])
 def test_detects_whether_a_component_is_already_patched(mock_steam_library, folder, comp_id, files, status):
     for file in files:
         touch(mock_steam_library / folder / file)

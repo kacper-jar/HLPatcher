@@ -4,6 +4,8 @@ from patcher.core.models import Component, EngineType, Game
 
 SOURCE_ENGINE_BUILD_MINUTES = 9
 SOURCE_ENGINE_BUILD_SPACE_MB = 1500
+ANNIVERSARY_ENGINE_BUILD_MINUTES = 17
+ANNIVERSARY_ENGINE_BUILD_SPACE_MB = 3700
 BUILD_TOOLS_SPACE_MB = 150
 
 
@@ -29,8 +31,13 @@ class Planner:
 
         engines = {next((s.patch_dir_name for s in c.steps if s.type == "git-fetcher"), "")
                    for c in planned if c.engine_type == EngineType.SOURCE}
-        minutes += SOURCE_ENGINE_BUILD_MINUTES * len(engines)
-        space_mb += SOURCE_ENGINE_BUILD_SPACE_MB * len(engines)
+        for engine in engines:
+            if engine == "source-engine-anniversary":
+                minutes += ANNIVERSARY_ENGINE_BUILD_MINUTES
+                space_mb += ANNIVERSARY_ENGINE_BUILD_SPACE_MB
+            else:
+                minutes += SOURCE_ENGINE_BUILD_MINUTES
+                space_mb += SOURCE_ENGINE_BUILD_SPACE_MB
         if planned:
             space_mb += BUILD_TOOLS_SPACE_MB
         return minutes, space_mb

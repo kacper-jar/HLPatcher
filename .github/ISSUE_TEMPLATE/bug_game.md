@@ -21,6 +21,7 @@ assignees: ''
 - [ ] Counter-Strike
 
 ### Source
+- [ ] Half-Life: Source (Half-Life 2: Complete version)
 - [ ] Half-Life: Source
 - [ ] Half-Life 2: Complete (20th Anniversary)
 - [ ] Half-Life 2
