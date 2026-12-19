@@ -1,4 +1,5 @@
 import os
+import threading
 import tkinter
 from tkinter import messagebox
 import certifi
@@ -26,6 +27,7 @@ if not instance_lock.acquire():
     raise SystemExit
 
 SessionLog.start(config.debug)
+threading.Thread(target=SessionLog.compress_old, daemon=True).start()
 
 CommandExecutor.end_running_commands_on_exit()
 

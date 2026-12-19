@@ -1,5 +1,7 @@
+import errno
 import logging
 import re
+import zipfile
 from pathlib import Path
 
 import pytest
@@ -70,13 +72,42 @@ def test_debug_mode_logs_debug_messages_too(home):
 
 def test_keeps_the_ten_newest_session_logs(home):
     (home / LOGS).mkdir(parents=True)
-    old = [home / LOGS / f"session-2026-01-{day:02d}_12-00-00.log" for day in range(1, 13)]
+    old = [home / LOGS / f"session-2026-01-{day:02d}_12-00-00.{'log' if day % 2 else 'zip'}" for day in range(1, 13)]
     for path in old:
         path.touch()
 
     path = SessionLog.start(debug=False)
 
-    assert sorted((home / LOGS).glob("session-*.log")) == old[3:] + [path]
+    assert sorted((home / LOGS).iterdir()) == old[3:] + [path]
+
+
+def test_compresses_old_session_logs_but_not_the_current_one(home):
+    (home / LOGS).mkdir(parents=True)
+    old = home / LOGS / "session-2026-01-01_12-00-00.log"
+    old.write_text("Preparing environment...\n")
+    (home / LOGS / "session-2026-01-01_12-00-00.zip.partial").write_text("cut off")
+    current = SessionLog.start(debug=False)
+
+    SessionLog.compress_old()
+
+    compressed = old.with_suffix(".zip")
+    assert sorted((home / LOGS).iterdir()) == [compressed, current]
+    with zipfile.ZipFile(compressed) as archive:
+        assert archive.namelist() == [old.name]
+        assert archive.read(old.name) == b"Preparing environment...\n"
+
+
+def test_keeps_the_plain_log_when_it_cant_be_compressed(home, mocker, caplog):
+    (home / LOGS).mkdir(parents=True)
+    old = home / LOGS / "session-2026-01-01_12-00-00.log"
+    old.write_text("Preparing environment...\n")
+    mocker.patch.object(zipfile.ZipFile, "write", side_effect=OSError(errno.ENOSPC, "No space left on device"))
+
+    SessionLog.compress_old()
+
+    assert list((home / LOGS).iterdir()) == [old]
+    assert old.read_text() == "Preparing environment...\n"
+    assert f"Couldn't compress {old}" in caplog.text
 
 
 def test_keeps_logging_to_the_terminal_when_the_log_cant_be_saved(home, capfd):

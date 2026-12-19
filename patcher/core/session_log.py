@@ -1,5 +1,6 @@
 import logging
 import sys
+import zipfile
 from datetime import datetime
 from pathlib import Path
 
@@ -50,7 +51,7 @@ class SessionLog:
         file.setFormatter(SessionLogFormatter(LOG_FORMAT, TIME_FORMAT))
         root.addHandler(file)
         cls._path = path
-        cls.prune("session-*.log")
+        cls.prune("session-*")
         logger.info(f"Saving this session's log to {path}")
         return path
 
@@ -62,3 +63,19 @@ class SessionLog:
     def prune(cls, pattern: str):
         for old in sorted(cls.folder().glob(pattern))[:-KEPT_FILES]:
             old.unlink(missing_ok=True)
+
+    @classmethod
+    def compress_old(cls):
+        for path in sorted(cls.folder().glob("session-*.log")):
+            if path == cls._path:
+                continue
+            compressed = path.with_suffix(".zip")
+            partial = compressed.with_name(f"{compressed.name}.partial")
+            try:
+                with zipfile.ZipFile(partial, "w", zipfile.ZIP_DEFLATED) as archive:
+                    archive.write(path, path.name)
+                partial.rename(compressed)
+                path.unlink()
+            except OSError as e:
+                logger.warning(f"Couldn't compress {path}: {e}")
+                partial.unlink(missing_ok=True)
