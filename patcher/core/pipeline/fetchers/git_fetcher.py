@@ -19,18 +19,22 @@ class GitFetcher(BaseStep):
             self.context.log(f"Directory {target_dir_name} already exists. Skipping fetch.")
             return
 
-        if step_config.force_stable or self.context.patch_mode == PatchMode.STABLE:
-            self._fetch_commit(step_config.url, step_config.stable_commit, target_dir)
-        else:
-            self._clone_branch(step_config.url, step_config.branch, target_dir)
+        git = ["git"]
+        for name in step_config.skip_submodules:
+            git.extend(["-c", f"submodule.{name}.update=none"])
 
-    def _clone_branch(self, url: str, branch: str, target_dir: Path):
-        cmd = ["git", "clone", "--recursive", "--shallow-submodules", "--depth", "1"]
+        if step_config.force_stable or self.context.patch_mode == PatchMode.STABLE:
+            self._fetch_commit(git, step_config.url, step_config.stable_commit, target_dir)
+        else:
+            self._clone_branch(git, step_config.url, step_config.branch, target_dir)
+
+    def _clone_branch(self, git: list[str], url: str, branch: str, target_dir: Path):
+        cmd = [*git, "clone", "--recursive", "--shallow-submodules", "--depth", "1"]
         if branch:
             cmd.extend(["-b", branch])
         self.context.executor.run([*cmd, url, str(target_dir)])
 
-    def _fetch_commit(self, url: str, commit: str, target_dir: Path):
+    def _fetch_commit(self, git: list[str], url: str, commit: str, target_dir: Path):
         if not FULL_COMMIT.fullmatch(commit):
             raise ValueError(f"Stable commit {commit!r} for {url} is not a full 40-character commit hash")
 
@@ -41,4 +45,4 @@ class GitFetcher(BaseStep):
         run(["git", "fetch", "--depth", "1", "origin", commit], cwd=target_dir)
         run(["git", "checkout", "--quiet", "FETCH_HEAD"], cwd=target_dir)
         self.context.log("Updating submodules...")
-        run(["git", "submodule", "update", "--init", "--recursive", "--depth", "1"], cwd=target_dir)
+        run([*git, "submodule", "update", "--init", "--recursive", "--depth", "1"], cwd=target_dir)

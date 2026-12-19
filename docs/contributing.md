@@ -163,13 +163,14 @@ Clones a repository into `/tmp/HLPatcher/<patch_dir_name>`. In Stable mode, or w
 `stable_commit`. Otherwise it clones the latest commit of `branch`. When the folder already exists the step does
 nothing, so components sharing `patch_dir_name` clone once.
 
-| Field            | Required | Description                                                                                                                                   |
-|:-----------------|:---------|:----------------------------------------------------------------------------------------------------------------------------------------------|
-| `url`            | Yes      | Repository to clone. Must start with `https://`.                                                                                              |
-| `patch_dir_name` | Yes      | Folder in `/tmp/HLPatcher` to clone into, for example `source-engine`.                                                                        |
-| `stable_commit`  | Yes      | Full 40-character commit hash used in Stable mode. The Update Stable Commits workflow moves it to the latest commit and opens a pull request. |
-| `branch`         | No       | Branch to clone in Latest mode. Defaults to the repository's default branch.                                                                  |
-| `force_stable`   | No       | `true` to use `stable_commit` in Latest mode too. Defaults to `false`.                                                                        |
+| Field             | Required | Description                                                                                                                                   |
+|:------------------|:---------|:----------------------------------------------------------------------------------------------------------------------------------------------|
+| `url`             | Yes      | Repository to clone. Must start with `https://`.                                                                                              |
+| `patch_dir_name`  | Yes      | Folder in `/tmp/HLPatcher` to clone into, for example `source-engine`.                                                                        |
+| `stable_commit`   | Yes      | Full 40-character commit hash used in Stable mode. The Update Stable Commits workflow moves it to the latest commit and opens a pull request. |
+| `branch`          | No       | Branch to clone in Latest mode. Defaults to the repository's default branch.                                                                  |
+| `force_stable`    | No       | `true` to use `stable_commit` in Latest mode too. Defaults to `false`.                                                                        |
+| `skip_submodules` | No       | Names of Git submodules to leave out. Defaults to none.                                                                                       |
 
 ###### url-fetcher
 

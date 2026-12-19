@@ -65,6 +65,19 @@ def test_git_fetcher_fetches_only_the_stable_commit_in_stable_mode(step_context,
     ]
 
 
+@pytest.mark.parametrize("mode", PatchMode)
+def test_git_fetcher_leaves_out_skipped_submodules(step_context, fetch, mock_run_command, mode):
+    step_context.patch_mode = mode
+
+    fetch(GitFetcher, hlsdk_config(skip_submodules=["thirdparty-fex", "lib"]))
+
+    with_submodules = [cmd for cmd, _ in mock_run_command.commands if "--recursive" in cmd]
+    assert [cmd[:6] for cmd in with_submodules] == [
+        ["git", "-c", "submodule.thirdparty-fex.update=none", "-c", "submodule.lib.update=none",
+         "clone" if mode == PatchMode.LATEST else "submodule"],
+    ]
+
+
 def test_git_fetcher_uses_the_stable_commit_when_forced(fetch, hlsdk_dir, mock_run_command):
     fetch(GitFetcher, hlsdk_config(force_stable=True))
 
