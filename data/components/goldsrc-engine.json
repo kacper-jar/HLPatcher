@@ -15,7 +15,7 @@
       "type": "git-fetcher",
       "url": "https://github.com/FWGS/xash3d-fwgs",
       "patch_dir_name": "xash3d-fwgs",
-      "stable_commit": "3b2c686c2b434a54b44a46108dc47ea29606cc7b",
+      "stable_commit": "8bf7e770d8ca5d78392c5f7543dfbbd4a390ad3c",
       "force_stable": false
     },
     {
