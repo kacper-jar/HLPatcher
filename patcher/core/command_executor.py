@@ -38,8 +38,9 @@ class CommandError(subprocess.CalledProcessError):
 class CommandExecutor:
     _running: set[subprocess.Popen] = set()
 
-    def __init__(self, working_dir: Path):
+    def __init__(self, working_dir: Path, suppress_warnings: bool = True):
         self.working_dir = working_dir
+        self.suppress_warnings = suppress_warnings
         self.interruptible = True
         self.last_command: list[str] = []
         self.last_cwd: Path | None = None
@@ -80,6 +81,8 @@ class CommandExecutor:
             venv_bin = str(self.working_dir / "buildvenv" / "bin")
             env["PATH"] = f"{venv_bin}:{env.get('PATH', '')}"
             env["GIT_TERMINAL_PROMPT"] = "0"
+            if self.suppress_warnings:
+                env["CCC_OVERRIDE_OPTIONS"] = "# +-w"
 
             self.last_command = cmd
             self.last_cwd = cwd

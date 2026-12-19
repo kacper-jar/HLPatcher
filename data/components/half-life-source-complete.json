@@ -6,7 +6,7 @@
     "bin/libserver.dylib",
     "bin/libgamepadui.dylib"
   ],
-  "estimated_time": 19,
+  "estimated_time": 3,
   "estimated_space": 100,
   "steps": [
     {

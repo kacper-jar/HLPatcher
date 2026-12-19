@@ -155,6 +155,7 @@ class PatchContext:
     patch_mode: PatchMode = PatchMode.LATEST
     create_backup: bool = False
     compress_backup: bool = False
+    suppress_warnings: bool = True
     detected_games: list[Game] = field(default_factory=list)
     games: list[Game] = field(default_factory=list)
     selected_components: list[Component] = field(default_factory=list)

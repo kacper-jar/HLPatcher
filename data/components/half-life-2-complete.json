@@ -5,7 +5,7 @@
     "bin/libclient.dylib",
     "bin/libserver.dylib"
   ],
-  "estimated_time": 20,
+  "estimated_time": 3,
   "estimated_space": 250,
   "steps": [
     {
