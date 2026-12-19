@@ -118,6 +118,7 @@ class GameDetector:
             downgrade_requires=comp_def.get("downgrade_requires", {}),
             depends_on=comp_def.get("depends_on", []),
             auto_select=comp_def.get("auto_select", False),
+            steam_app_id=comp_def.get("steam_app_id", 0),
             estimated_patch_time=comp_def.get("estimated_time", 0),
             estimated_free_space_required=comp_def.get("estimated_space", 0),
         )

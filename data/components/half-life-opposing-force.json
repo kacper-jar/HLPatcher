@@ -1,5 +1,6 @@
 {
   "name": "Half-Life: Opposing Force",
+  "steam_app_id": 50,
   "subfolder": "gearbox",
   "patched_files": [
     "dlls/*_arm64.dylib",

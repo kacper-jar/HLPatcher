@@ -54,7 +54,7 @@ def fake_steps(mocker, events, actions):
 def make_patcher(mock_patch_context, mock_run_command, events):
     def factory():
         return Patcher(mock_patch_context, AppConfig(),
-                       component_callback=lambda name: events.append(("component", name)),
+                       component_callback=lambda comp: events.append(("component", comp.name)),
                        step_callback=lambda current, total, tags: events.append(("step", current, total, *tags)),
                        stage_callback=lambda stage: events.append(("stage", stage)))
 
@@ -96,10 +96,10 @@ def test_runs_every_step_of_the_components_that_need_patching_in_order(games, ma
     ]
 
 
-def test_total_steps_matches_the_components_announced_during_the_run(games, make_patcher, events):
+def test_counts_the_components_announced_during_the_run(games, make_patcher, events):
     patcher = make_patcher()
 
-    total = patcher.get_total_steps(games)
+    total = patcher.count_components(games)
     patcher.run(games)
 
     assert total == [event[0] for event in events].count("component") == 3

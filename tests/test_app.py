@@ -36,7 +36,7 @@ class FakePatcher:
         self.stopped = threading.Event()
         self.working_dir_when_stopped = None
 
-    def get_total_steps(self, games):
+    def count_components(self, games):
         return 0
 
     def run(self, games):

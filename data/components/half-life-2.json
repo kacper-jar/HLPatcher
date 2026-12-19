@@ -1,5 +1,6 @@
 {
   "name": "Half-Life 2",
+  "steam_app_id": 220,
   "subfolder": "hl2",
   "patched_files": [
     "bin/libclient.dylib",

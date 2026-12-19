@@ -1,5 +1,6 @@
 {
   "name": "Half-Life 2: Deathmatch",
+  "steam_app_id": 320,
   "subfolder": "hl2mp",
   "patched_files": [
     "bin/libclient.dylib",

@@ -1,5 +1,6 @@
 {
   "name": "Counter-Strike: Source",
+  "steam_app_id": 240,
   "subfolder": "cstrike",
   "patched_files": [
     "bin/libclient.dylib",

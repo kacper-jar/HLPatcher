@@ -1,5 +1,6 @@
 {
   "name": "Half-Life: Blue Shift",
+  "steam_app_id": 130,
   "subfolder": "bshift",
   "patched_files": [
     "dlls/*_arm64.dylib",

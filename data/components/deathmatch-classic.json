@@ -1,5 +1,6 @@
 {
   "name": "Deathmatch Classic",
+  "steam_app_id": 40,
   "subfolder": "dmc",
   "patched_files": [
     "dlls/*_arm64.dylib",

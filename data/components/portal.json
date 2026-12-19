@@ -1,5 +1,6 @@
 {
   "name": "Portal",
+  "steam_app_id": 400,
   "subfolder": "portal",
   "patched_files": [
     "bin/libclient.dylib",

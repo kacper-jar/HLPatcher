@@ -1,5 +1,6 @@
 {
   "name": "Half-Life 2: Episodic (Episodes 1 & 2)",
+  "steam_app_id": 380,
   "subfolder": "episodic",
   "patched_files": [
     "bin/libclient.dylib",

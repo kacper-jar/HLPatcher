@@ -1,5 +1,6 @@
 {
   "name": "Half-Life 2: Lost Coast",
+  "steam_app_id": 340,
   "subfolder": "lostcoast",
   "patched_files": [
     "bin/libclient.dylib",

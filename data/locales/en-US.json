@@ -80,7 +80,7 @@
   "progress_preparing": "Preparing to patch...",
   "progress_step_format": "Step {current} out of {total}",
   "progress_time_format": "Elapsed time: {mins:02d}:{secs:02d}",
-  "progress_patching_comp": "Patching: {component}",
+  "progress_patching_count": "Patching {current} out of {total}...",
   "progress_complete": "Patching complete!",
   "progress_done": "Done.",
   "progress_stopping": "Stopping, please wait...",
