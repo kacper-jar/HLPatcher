@@ -149,8 +149,8 @@ class Patcher:
         self.executor.run([venv_pip, "install", "-r", str(requirements)])
 
     def _cleanup(self):
-        if self._config.debug:
-            self.log("Debug mode: skipping cleanup")
+        if self._context.keep_working_dir:
+            self.log("Keeping the working folder")
             return
         self.log("Cleaning up...")
         working_dir = self._context.working_dir

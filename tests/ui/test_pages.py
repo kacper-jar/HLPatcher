@@ -373,6 +373,24 @@ def test_options_save_the_patch_mode_and_backup_choice(make_page, app, choose, e
     assert find(page, ctk.CTkCheckBox, "options_backup_compress").cget("state") == compress_state
 
 
+def test_debug_options_only_show_in_debug_mode(make_page):
+    assert "options_debug_title" not in texts(make_page(OptionsPage))
+
+
+def test_debug_options_start_checked_and_are_saved(make_page, app):
+    app.config.debug = True
+    app.context.keep_working_dir = True
+    page = make_page(OptionsPage)
+    page.on_leave()
+    assert (app.context.keep_working_dir, app.context.suppress_warnings) == (True, True)
+
+    find(page, ctk.CTkCheckBox, "options_debug_keep_folder").toggle()
+    find(page, ctk.CTkCheckBox, "options_debug_suppress_warnings").toggle()
+    page.on_leave()
+
+    assert (app.context.keep_working_dir, app.context.suppress_warnings) == (False, False)
+
+
 @pytest.mark.parametrize(("requires", "next_text"), [
     ({"hl2mp/bin/client.dylib": sha256(b"client")}, "btn_next"),
     ({}, "btn_patch"),

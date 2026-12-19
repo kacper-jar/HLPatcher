@@ -42,6 +42,7 @@ class App(ctk.CTk):
 
         self.context = PatchContext(
             script_dir=Path(__file__).resolve().parent.parent,
+            keep_working_dir=config.debug,
         )
         self.update_info: UpdateInfo | None = None
         self._update_check_job: str | None = None
@@ -155,7 +156,7 @@ class App(ctk.CTk):
     def _cleanup_and_destroy(self):
         if self._update_check_job is not None:
             self.after_cancel(self._update_check_job)
-        if not self.config.debug and self.context.working_dir.exists():
+        if not self.context.keep_working_dir and self.context.working_dir.exists():
             shutil.rmtree(self.context.working_dir, ignore_errors=True)
         self.destroy()
 
