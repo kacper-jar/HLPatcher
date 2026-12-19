@@ -42,6 +42,7 @@ class GitFetchStepConfig(StepConfig):
     branch: str = ""
     stable_commit: str = ""
     force_stable: bool = False
+    skip_submodules: list[str] = field(default_factory=list)
 
 
 @dataclass
