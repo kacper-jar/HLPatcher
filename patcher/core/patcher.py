@@ -23,7 +23,7 @@ class Patcher:
         self._component_callback = component_callback
         self._step_callback = step_callback
         self._stage_callback = stage_callback
-        self.executor = CommandExecutor(self._context.working_dir)
+        self.executor = CommandExecutor(self._context.working_dir, self._context.suppress_warnings)
         self.timeline: list[StepRecord] = []
 
     def stop(self):

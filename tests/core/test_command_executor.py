@@ -284,3 +284,13 @@ def test_commands_never_wait_for_the_terminal(executor, terminal_input):
     result = executor.run(["sh", "-c", "[ /dev/stdin -ef /dev/null ] && echo \"$GIT_TERMINAL_PROMPT\""], capture=True)
 
     assert result.stdout == "0\n"
+
+
+@pytest.mark.parametrize(("suppress", "warnings"), [(True, 0), (False, 1)], ids=["suppressed", "shown"])
+def test_compiler_warnings_can_be_suppressed(tmp_path, suppress, warnings):
+    (tmp_path / "unused.c").write_text("int main(void) { int unused; return 0; }\n")
+
+    result = CommandExecutor(tmp_path, suppress).run(
+        ["clang", "-Wall", "-fsyntax-only", "unused.c"], cwd=tmp_path, capture=True)
+
+    assert result.stderr.count("warning:") == warnings
