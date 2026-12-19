@@ -52,8 +52,8 @@ def fake_steps(mocker, events, actions):
 
 @pytest.fixture
 def make_patcher(mock_patch_context, mock_run_command, events):
-    def factory(debug=False):
-        return Patcher(mock_patch_context, AppConfig(debug=debug),
+    def factory():
+        return Patcher(mock_patch_context, AppConfig(),
                        component_callback=lambda name: events.append(("component", name)),
                        step_callback=lambda current, total, tags: events.append(("step", current, total, *tags)),
                        stage_callback=lambda stage: events.append(("stage", stage)))
@@ -136,8 +136,9 @@ def test_starts_from_an_empty_working_dir_with_a_venv_for_the_build_tools(mock_p
                                                                           mock_run_command):
     working_dir = mock_patch_context.working_dir
     (working_dir / "hlsdk-portable-hlfixed").mkdir()
+    mock_patch_context.keep_working_dir = True
 
-    make_patcher(debug=True).run([])
+    make_patcher().run([])
 
     assert list(working_dir.iterdir()) == []
     assert mock_run_command.commands == [
@@ -158,11 +159,13 @@ def test_venv_is_created_from_the_standalone_python_when_provided(mock_patch_con
     )
 
 
-@pytest.mark.parametrize("debug", [False, True], ids=["normal", "debug"])
-def test_removes_the_working_dir_afterwards_unless_debugging(mock_patch_context, games, make_patcher, debug):
-    make_patcher(debug=debug).run(games)
+@pytest.mark.parametrize("keep", [False, True], ids=["remove", "keep"])
+def test_removes_the_working_dir_afterwards_unless_told_to_keep_it(mock_patch_context, games, make_patcher, keep):
+    mock_patch_context.keep_working_dir = keep
 
-    assert mock_patch_context.working_dir.exists() is debug
+    make_patcher().run(games)
+
+    assert mock_patch_context.working_dir.exists() is keep
 
 
 def test_a_failing_step_ends_the_run(games, make_patcher, actions, events):

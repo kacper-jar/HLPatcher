@@ -156,6 +156,7 @@ class PatchContext:
     create_backup: bool = False
     compress_backup: bool = False
     suppress_warnings: bool = True
+    keep_working_dir: bool = False
     detected_games: list[Game] = field(default_factory=list)
     games: list[Game] = field(default_factory=list)
     selected_components: list[Component] = field(default_factory=list)

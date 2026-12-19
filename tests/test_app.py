@@ -337,6 +337,17 @@ def test_quitting_in_debug_mode_keeps_the_working_dir(make_app):
     assert app.context.working_dir.is_dir()
 
 
+def test_quitting_in_debug_mode_removes_the_working_dir_when_the_option_is_off(make_app):
+    app = make_app(debug=True)
+    (app.context.working_dir / "buildvenv").mkdir(parents=True)
+    app.context.keep_working_dir = False
+
+    app.tk.call("::tk::mac::Quit")
+
+    assert run_until(app, lambda: closed(app))
+    assert not app.context.working_dir.exists()
+
+
 def test_quitting_while_patching_waits_for_the_patcher_to_stop(app, mocker):
     mocker.patch.object(FakePatcher, "hold", True)
     (app.context.working_dir / "buildvenv").mkdir(parents=True)

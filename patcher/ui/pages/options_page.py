@@ -32,10 +32,22 @@ class OptionsPage(BasePage):
         self._backup_var.trace_add(
             "write", lambda *_: compress.configure(state="normal" if self._backup_var.get() else "disabled"))
 
+        self._keep_working_dir_var = ctk.BooleanVar(value=self._app.context.keep_working_dir)
+        self._suppress_warnings_var = ctk.BooleanVar(value=self._app.context.suppress_warnings)
+        if self._app.config.debug:
+            debug = Card(self)
+            debug.add_title(t("options_debug_title"))
+            debug.add_checkbox(t("options_debug_keep_folder"), self._keep_working_dir_var)
+            debug.add_note(t("options_debug_keep_folder_desc"))
+            debug.add_checkbox(t("options_debug_suppress_warnings"), self._suppress_warnings_var)
+            debug.add_note(t("options_debug_suppress_warnings_desc"))
+
     def on_leave(self):
         self._app.context.patch_mode = PatchMode(self._mode_var.get())
         self._app.context.create_backup = self._backup_var.get()
         self._app.context.compress_backup = self._backup_var.get() and self._compress_var.get()
+        self._app.context.keep_working_dir = self._keep_working_dir_var.get()
+        self._app.context.suppress_warnings = self._suppress_warnings_var.get()
 
     def get_title(self) -> str:
         return self._app.i18n.t("options_title")
