@@ -1,5 +1,6 @@
 {
   "name": "Counter-Strike",
+  "steam_app_id": 10,
   "subfolder": "cstrike",
   "patched_files": [
     "dlls/*_arm64.dylib",

@@ -7,7 +7,7 @@ from datetime import datetime
 from pathlib import Path
 
 from patcher.core.command_executor import CommandExecutor
-from patcher.core.models import AppConfig, Game, PatchContext, StepContext, StepRecord
+from patcher.core.models import AppConfig, Component, Game, PatchContext, StepContext, StepRecord
 from patcher.core.pipeline import STEP_REGISTRY
 
 logger = logging.getLogger(__name__)
@@ -15,7 +15,7 @@ logger = logging.getLogger(__name__)
 
 class Patcher:
     def __init__(self, context: PatchContext, config: AppConfig,
-                 component_callback: Callable[[str], None] | None = None,
+                 component_callback: Callable[[Component], None] | None = None,
                  step_callback: Callable[[int, int, list[str]], None] | None = None,
                  stage_callback: Callable[[str], None] | None = None):
         self._context = context
@@ -32,9 +32,9 @@ class Patcher:
     def log(self, message: str):
         logger.info(message)
 
-    def _notify_component(self, name: str):
+    def _notify_component(self, component: Component):
         if self._component_callback:
-            self._component_callback(name)
+            self._component_callback(component)
 
     def _notify_step(self, current: int, total: int, tags: list[str]):
         if self._step_callback:
@@ -44,7 +44,7 @@ class Patcher:
         if self._stage_callback:
             self._stage_callback(stage)
 
-    def get_total_steps(self, selected_games: list[Game]) -> int:
+    def count_components(self, selected_games: list[Game]) -> int:
         return sum(1 for g in selected_games for c in g.components if c.needs_patch)
 
     def create_step_context(self) -> StepContext:
@@ -67,7 +67,7 @@ class Patcher:
                 if not comp.needs_patch:
                     continue
 
-                self._notify_component(comp.name)
+                self._notify_component(comp)
 
                 for i, step_config in enumerate(comp.steps):
                     self.executor.raise_if_stopped()

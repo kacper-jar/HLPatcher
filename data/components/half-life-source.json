@@ -1,5 +1,6 @@
 {
   "name": "Half-Life: Source",
+  "steam_app_id": 280,
   "subfolder": "hl1",
   "patched_files": [
     "bin/libclient.dylib",

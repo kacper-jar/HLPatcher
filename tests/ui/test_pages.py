@@ -1,6 +1,7 @@
 import hashlib
 import threading
 import time
+import tkinter
 from pathlib import Path
 from types import SimpleNamespace
 
@@ -10,7 +11,7 @@ import pytest
 from patcher.core import (AppConfig, EngineType, Game, GuideConfig, GuideStepConfig, PatchContext, PatchMode,
                           PatchStatus, Planner, UpdateInfo)
 from patcher.ui import BaseGuideWindow, PageRoute
-from patcher.ui.base_page import BasePage
+from patcher.ui.base_page import LOGO_PATH, BasePage
 from patcher.ui.pages import (AllPatchedPage, DowngradePage, FailurePage, Hl2EditionPage, Hl2RequiredPage, LibraryPage,
                               LimitationsPage, NoGamesPage, OptionsPage, ProgressPage, SelectionPage, SuccessPage,
                               UpdateAvailablePage, WelcomePage)
@@ -56,13 +57,13 @@ class ScriptedPatcher:
         self.timeline = ["Half-Life 2, step 1 of 2"]
         self.executor = object()
 
-    def get_total_steps(self, games):
+    def count_components(self, games):
         return sum(comp.needs_patch for game in games for comp in game.components)
 
     def run(self, games):
         self.games = games
         for comp in [comp for game in games for comp in game.components if comp.needs_patch]:
-            self.component_callback(comp.name)
+            self.component_callback(comp)
             self.step_callback(1, 2, ["long", "heavy"])
         self.release.wait(5)
         if self.stopped:
@@ -594,8 +595,8 @@ def progress_page(make_page, app, make_component, mocker, tmp_path, failure_repo
 
 
 def test_progress_shows_the_component_and_step_being_patched(progress_page, tk_root, app):
-    lost_coast = "progress_patching_comp component=Half-Life 2: Lost Coast"
-    assert run_until(tk_root, lambda: lost_coast in texts(progress_page))
+    assert run_until(tk_root, lambda: "progress_patching_count current=2 total=2" in texts(progress_page))
+    assert "Half-Life 2: Lost Coast" in texts(progress_page)
     overall, step = widgets(progress_page, ctk.CTkProgressBar)
 
     assert [comp.id for comp in progress_page.patcher.games[0].components] == ["half-life-2", "half-life-2-lost-coast"]
@@ -627,11 +628,31 @@ def test_progress_shows_a_card_for_each_tag_of_the_current_step(progress_page, t
     ("prepare", "progress_preparing"),
 ], ids=["backup", "prepare"])
 def test_progress_shows_which_stage_comes_before_patching(progress_page, tk_root, stage, shown):
-    assert run_until(tk_root, lambda: any(text.startswith("progress_patching_comp") for text in texts(progress_page)))
+    name = find(progress_page, ctk.CTkLabel, "")
+    assert run_until(tk_root, lambda: name.master.winfo_manager() == "pack")
 
     progress_page.patcher.stage_callback(stage)
 
     assert run_until(tk_root, lambda: shown in texts(progress_page))
+    assert name.master.winfo_manager() == ""
+
+
+@pytest.mark.parametrize(("content", "shown"),
+                         [(LOGO_PATH.read_bytes(), True), (b"not an image", False), (None, False)],
+                         ids=["icon", "broken-icon", "no-icon"])
+def test_progress_shows_the_steam_icon_when_there_is_one(progress_page, tk_root, make_component, mocker, tmp_path,
+                                                         content, shown):
+    icon = tmp_path / "icon.jpg"
+    if content:
+        icon.write_bytes(content)
+    mocker.patch("patcher.ui.pages.progress_page.SteamIcons.find", return_value=icon if content else None)
+
+    progress_page.patcher.component_callback(make_component("Half-Life: Opposing Force", steam_app_id=50))
+
+    assert run_until(tk_root, lambda: "Half-Life: Opposing Force" in texts(progress_page))
+    name = find(progress_page, ctk.CTkLabel, "Half-Life: Opposing Force")
+    icon_label = next(child for child in name.master.winfo_children() if type(child) is tkinter.Label)
+    assert (icon_label.winfo_manager() == "pack") is shown
 
 
 def test_progress_reports_a_failure_with_a_saved_log_file(progress_page, tk_root, app, failure_report, tmp_path):

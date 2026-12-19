@@ -114,6 +114,7 @@ class Component:
     id: str = ""
     depends_on: list[str] = field(default_factory=list)
     auto_select: bool = False
+    steam_app_id: int = 0
 
     @property
     def needs_patch(self) -> bool:

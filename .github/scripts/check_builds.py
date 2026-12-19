@@ -55,7 +55,7 @@ def build(components, commit):
         context = PatchContext(working_dir=BUILDS_DIR / components[0].id, script_dir=DATA_DIR.parent,
                                patch_mode=PatchMode.STABLE)
         patcher = Patcher(context, AppConfig(python_bin=Path(sys.executable)),
-                          component_callback=lambda name: print(f"\n=> Building {name} at {commit}", flush=True))
+                          component_callback=lambda comp: print(f"\n=> Building {comp.name} at {commit}", flush=True))
         try:
             patcher.run([Game("build check", context.working_dir / "game", EngineType.SOURCE, components)])
             break

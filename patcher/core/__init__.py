@@ -38,6 +38,7 @@ from .game_detector import GameDetector
 from .guide_registry import GuideRegistry
 from .patcher import Patcher
 from .session_log import SessionLog
+from .steam_icons import SteamIcons
 from .failure_report import FailureReport
 from .planner import Planner
 from .i18n import I18n
@@ -58,6 +59,7 @@ __all__ = [
     "GuideRegistry",
     "Patcher",
     "SessionLog",
+    "SteamIcons",
     "FailureReport",
     "UpdateInfo",
     "VpkEntry",

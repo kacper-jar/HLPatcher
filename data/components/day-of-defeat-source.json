@@ -1,5 +1,6 @@
 {
   "name": "Day of Defeat: Source",
+  "steam_app_id": 300,
   "subfolder": "dod",
   "patched_files": [
     "bin/libclient.dylib",

@@ -1,5 +1,6 @@
 {
   "name": "Half-Life 2: Complete",
+  "steam_app_id": 220,
   "subfolder": "hl2_complete",
   "patched_files": [
     "bin/libclient.dylib",

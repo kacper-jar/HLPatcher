@@ -142,6 +142,7 @@ whose `auto_select` dependency needs patching.
 | `downgrade_requires` | No       | Files the game must contain before patching: paths relative to the game folder, each mapped to its lowercase SHA-256, or to `""` when the file only has to exist. Until every file matches, HLPatcher shows the Downgrade Required page. |
 | `estimated_time`     | No       | Minutes the component takes to patch. Source components share one engine build, which HLPatcher counts separately.                                                                                                                       |
 | `estimated_space`    | No       | Free space the component needs, in MB.                                                                                                                                                                                                   |
+| `steam_app_id`       | No       | Steam app ID. Used to show the game's icon on the patching page.                                                                                                                                                                         |
 
 The scan of the games folder stops with an error when a game lists a component that has no file, when a component is
 listed more than once, or when `depends_on` names a component that doesn't exist.
@@ -282,6 +283,7 @@ Copies files out of a game's VPK archive into the component's subfolder.
 ```json
 {
   "name": "Half-Life 2: Lost Coast",
+  "steam_app_id": 340,
   "subfolder": "lostcoast",
   "patched_files": [
     "bin/libclient.dylib",

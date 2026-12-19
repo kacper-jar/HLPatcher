@@ -2,15 +2,17 @@ import customtkinter as ctk
 import logging
 import time
 import threading
+import tkinter
 from pathlib import Path
 from queue import Empty, SimpleQueue
 from patcher.ui.base_page import BasePage
 from patcher.ui.page_route import PageRoute
-from patcher.ui.widgets import INFO, TEXT_WIDTH, WARNING, Card, Status
-from patcher.core import FailureReport, Patcher, Planner
+from patcher.ui.widgets import BG, INFO, TEXT_WIDTH, WARNING, Card, Status
+from patcher.core import Component, FailureReport, Patcher, Planner, SteamIcons
 
 logger = logging.getLogger(__name__)
 
+ICON_SIZE = 24
 TAG_CARDS = {
     "long": ("progress_long_step", INFO),
     "heavy": ("progress_heavy_step", WARNING)
@@ -24,7 +26,14 @@ class ProgressPage(BasePage):
         super().__init__(parent, app, **kwargs)
 
         self._status_label = Status(self, self._app.i18n.t("progress_preparing"))
-        self._status_label.pack(pady=(20, 10))
+        self._status_label.pack(pady=(20, 5))
+
+        self._game_row = ctk.CTkFrame(self, fg_color="transparent")
+        self._icon: tkinter.Image | None = None
+        self._icon_label = tkinter.Label(self._game_row, bg=BG, borderwidth=0, highlightthickness=0)
+        self._name_label = ctk.CTkLabel(self._game_row, text="", font=ctk.CTkFont(size=16, weight="bold"),
+                                        wraplength=TEXT_WIDTH - 2 * ICON_SIZE)
+        self._name_label.pack(side="right")
 
         self._progress_bar = ctk.CTkProgressBar(self, width=TEXT_WIDTH)
         self._progress_bar.pack(pady=10, padx=20)
@@ -59,11 +68,11 @@ class ProgressPage(BasePage):
         self._stop_requested = False
         self._progress_bar.set(0)
         self._step_progress_bar.set(0)
-        self._status_label.configure(text=self._app.i18n.t("progress_preparing"))
+        self._show_status(self._app.i18n.t("progress_preparing"))
         self._show_tag_cards([])
 
-        self._total_steps = 0
-        self._current_step = 0
+        self._total_components = 0
+        self._current_component = 0
         self._start_time = time.time()
         self._update_timer()
 
@@ -103,7 +112,7 @@ class ProgressPage(BasePage):
         try:
             context = self._app.context
             selected_games = Planner(context.games).plan(context.selected_components)
-            self._total_steps = self.patcher.get_total_steps(selected_games)
+            self._total_components = self.patcher.count_components(selected_games)
             self.patcher.run(selected_games)
             self._patching_complete = True
             self._on_patching_complete_threadsafe()
@@ -123,16 +132,42 @@ class ProgressPage(BasePage):
 
     def _on_stage(self, stage: str):
         key = "progress_backing_up" if stage == "backup" else "progress_preparing"
-        self._status_label.configure(text=self._app.i18n.t(key))
+        self._show_status(self._app.i18n.t(key))
 
-    def _on_component_start_threadsafe(self, component_name: str):
-        self._post(self._on_component_start, component_name)
+    def _show_status(self, text: str):
+        self._game_row.pack_forget()
+        self._status_label.configure(text=text)
 
-    def _on_component_start(self, component_name: str):
-        self._status_label.configure(text=self._app.i18n.t("progress_patching_comp", component=component_name))
-        if self._total_steps > 0:
-            self._progress_bar.set(self._current_step / self._total_steps)
-        self._current_step += 1
+    def _show_game(self, component: Component):
+        self._icon = self._load_icon(component.steam_app_id)
+        self._icon_label.configure(image=self._icon or "")
+        if self._icon:
+            self._icon_label.pack(side="left", padx=(0, 12))
+        else:
+            self._icon_label.pack_forget()
+        self._name_label.configure(text=component.name)
+        self._game_row.pack(after=self._status_label, pady=(0, 5))
+
+    def _load_icon(self, app_id: int) -> tkinter.Image | None:
+        try:
+            path = SteamIcons.find(app_id)
+            if path:
+                return tkinter.Image("nsimage", master=self, cnf={"source": str(path), "as": "file",
+                                                                  "width": ICON_SIZE, "height": ICON_SIZE})
+        except (OSError, tkinter.TclError) as e:
+            logger.warning(f"Couldn't load the Steam icon for app {app_id}: {e}")
+        return None
+
+    def _on_component_start_threadsafe(self, component: Component):
+        self._post(self._on_component_start, component)
+
+    def _on_component_start(self, component: Component):
+        if self._total_components > 0:
+            self._progress_bar.set(self._current_component / self._total_components)
+        self._current_component += 1
+        self._show_status(self._app.i18n.t("progress_patching_count", current=self._current_component,
+                                           total=self._total_components))
+        self._show_game(component)
 
     def _on_step_start_threadsafe(self, current: int, total: int, tags: list[str]):
         self._post(self._on_step_start, current, total, tags)
@@ -158,13 +193,13 @@ class ProgressPage(BasePage):
             return
         self._progress_bar.set(1.0)
         self._step_progress_bar.set(1.0)
-        self._status_label.configure(text=self._app.i18n.t("progress_complete"))
+        self._show_status(self._app.i18n.t("progress_complete"))
         self._step_label.configure(text=self._app.i18n.t("progress_done"))
         self._show_tag_cards([])
         self._app.router.show_page(PageRoute.SUCCESS)
 
     def _on_collecting_logs(self):
-        self._status_label.configure(text=self._app.i18n.t("progress_collecting_logs"))
+        self._show_status(self._app.i18n.t("progress_collecting_logs"))
 
     def _on_patching_error_threadsafe(self, error: str, report: Path | None):
         self._post(self._on_patching_error_sync, error, report)
@@ -176,7 +211,7 @@ class ProgressPage(BasePage):
 
     def stop_patching(self):
         self._stop_requested = True
-        self._status_label.configure(text=self._app.i18n.t("progress_stopping"))
+        self._show_status(self._app.i18n.t("progress_stopping"))
         if self.patcher:
             self.patcher.stop()
 
