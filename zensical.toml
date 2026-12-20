@@ -14,7 +14,7 @@ nav = [
   { "Contributing" = "contributing.md" },
 ]
 extra_css = ["stylesheets/extra.css"]
-extra_javascript = ["javascripts/download-count.js"]
+extra_javascript = ["javascripts/download-count.js", "javascripts/download-button.js"]
 
 [project.plugins.search]
 enabled = false

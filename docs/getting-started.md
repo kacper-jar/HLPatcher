@@ -6,7 +6,9 @@ This page walks you through getting HLPatcher downloaded and running on your Mac
 
 ## Step 1: Download HLPatcher
 
-Go to the [GitHub Releases](https://github.com/kacper-jar/HLPatcher/releases) page and download the latest release archive.
+[:octicons-download-24: Download HLPatcher](https://github.com/kacper-jar/HLPatcher/releases/latest){ .md-button .md-button--primary .download-button }
+
+<small>Older versions and release notes are on [GitHub Releases](https://github.com/kacper-jar/HLPatcher/releases).</small>
 
 Once downloaded, **unzip** the archive to a location of your choice (e.g. your Desktop or Downloads folder).
 
