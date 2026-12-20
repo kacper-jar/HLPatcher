@@ -37,7 +37,7 @@ def test_waf_builder_fills_in_the_working_dir(step_context, build, mock_run_comm
 
 
 def test_waf_builder_passes_source_engine_arguments_through(step_context, build, mock_run_command):
-    build(WafBuilder, BuildStepConfig("waf-builder", patch_dir_name="source-engine", waf_game="dod",
+    build(WafBuilder, BuildStepConfig("waf-builder", patch_dir_name="source-engine",
                                       build_args=["-T", "release", "--prefix=", "--build-games=dod"]))
 
     cmd, cwd = mock_run_command.commands[0]

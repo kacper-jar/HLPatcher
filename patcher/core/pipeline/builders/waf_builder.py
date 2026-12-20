@@ -13,10 +13,7 @@ class WafBuilder(BaseStep):
 
         args = []
         for arg in step_config.build_args:
-            args.append(arg.format(
-                working_dir=str(self.context.working_dir),
-                waf_game=step_config.waf_game
-            ))
+            args.append(arg.format(working_dir=str(self.context.working_dir)))
 
         cmd = ["./waf", "configure"] + args + ["build", "install", f"--destdir={output_dir}"]
         self.context.executor.run(cmd, cwd=mod_dir)

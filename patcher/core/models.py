@@ -64,7 +64,6 @@ class PatchStepConfig(StepConfig):
 class BuildStepConfig(StepConfig):
     patch_dir_name: str = ""
     build_args: list[str] = field(default_factory=list)
-    waf_game: str = ""
 
 
 @dataclass

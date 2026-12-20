@@ -214,11 +214,10 @@ step runs once per folder in a patching run.
 
 Runs `./waf configure` with `build_args`, then builds and installs into `<patch_dir_name>/output`.
 
-| Field            | Required | Description                                                                                                                                                                 |
-|:-----------------|:---------|:----------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| `patch_dir_name` | Yes      | Folder in `/tmp/HLPatcher` to build.                                                                                                                                        |
-| `build_args`     | No       | Arguments for `./waf configure`, for example `["-T", "release", "--build-games=hl2"]`. `{working_dir}` becomes the working folder and `{waf_game}` the value of `waf_game`. |
-| `waf_game`       | No       | Value of the `{waf_game}` placeholder in `build_args`.                                                                                                                      |
+| Field            | Required | Description                                                                                                                        |
+|:-----------------|:---------|:-----------------------------------------------------------------------------------------------------------------------------------|
+| `patch_dir_name` | Yes      | Folder in `/tmp/HLPatcher` to build.                                                                                               |
+| `build_args`     | No       | Arguments for `./waf configure`, for example `["-T", "release", "--build-games=hl2"]`. `{working_dir}` becomes the working folder. |
 
 ###### cmake-builder
 
@@ -315,8 +314,7 @@ Copies files out of a game's VPK archive into the component's subfolder.
     {
       "type": "waf-builder",
       "patch_dir_name": "source-engine",
-      "build_args": ["-T", "release", "--prefix=", "--build-games=hl2"],
-      "waf_game": "hl2"
+      "build_args": ["-T", "release", "--prefix=", "--build-games=hl2"]
     },
     {
       "type": "source-installer",
