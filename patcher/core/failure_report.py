@@ -146,6 +146,8 @@ class FailureReport:
             f"Patch mode: {context.patch_mode.value}",
             f"Back up games: {context.create_backup}",
             f"Compress backups: {context.compress_backup}",
+            f"Preserve working folder: {context.keep_working_dir}",
+            f"Suppress warnings: {context.suppress_warnings}",
             f"Working folder: {context.working_dir}",
             "Selected components: " + (", ".join(f"{c.name} ({c.id})" for c in context.selected_components) or "none"),
             "Detected games:" if context.games else "Detected games: none",
