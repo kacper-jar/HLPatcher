@@ -34,7 +34,7 @@ class OptionsPage(BasePage):
 
         self._keep_working_dir_var = ctk.BooleanVar(value=self._app.context.keep_working_dir)
         self._suppress_warnings_var = ctk.BooleanVar(value=self._app.context.suppress_warnings)
-        if self._app.config.debug:
+        if self._app.app_config.debug:
             debug = Card(self)
             debug.add_title(t("options_debug_title"))
             debug.add_checkbox(t("options_debug_keep_folder"), self._keep_working_dir_var)
