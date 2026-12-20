@@ -40,7 +40,6 @@
         "--prefix=",
         "--build-games=hl2mp"
       ],
-      "waf_game": "hl2mp",
       "tags": [
         "long",
         "heavy"

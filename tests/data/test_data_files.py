@@ -12,7 +12,7 @@ COMPONENT_FIELDS = {"name", "subfolder", "patched_files", "steps", "depends_on",
                     "downgrade_requires", "estimated_time", "estimated_space", "steam_app_id"}
 GUIDE_FIELDS = {"title", "steps"}
 GUIDE_STEP_FIELDS = {"step_title", "step_description", "step_command", "step_button_text", "step_button_url"}
-WAF_PLACEHOLDERS = {"working_dir", "waf_game"}
+WAF_PLACEHOLDERS = {"working_dir"}
 
 
 def read(path):

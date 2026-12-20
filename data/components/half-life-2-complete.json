@@ -36,7 +36,6 @@
         "--prefix=",
         "--build-games=hl2_complete"
       ],
-      "waf_game": "hl2_complete",
       "tags": [
         "long",
         "heavy"

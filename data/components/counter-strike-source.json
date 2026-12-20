@@ -40,7 +40,6 @@
         "--prefix=",
         "--build-games=cstrike"
       ],
-      "waf_game": "cstrike",
       "tags": [
         "long",
         "heavy"
