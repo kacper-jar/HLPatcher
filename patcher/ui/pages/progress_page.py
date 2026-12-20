@@ -78,7 +78,7 @@ class ProgressPage(BasePage):
 
         self.patcher = Patcher(
             self._app.context,
-            self._app.config,
+            self._app.app_config,
             component_callback=self._on_component_start_threadsafe,
             step_callback=self._on_step_start_threadsafe,
             stage_callback=self._on_stage_threadsafe,
@@ -123,7 +123,7 @@ class ProgressPage(BasePage):
             else:
                 logger.exception("Patching failed")
                 self._post(self._on_collecting_logs)
-                report = FailureReport(self._app.context, self._app.config, self.patcher.timeline,
+                report = FailureReport(self._app.context, self._app.app_config, self.patcher.timeline,
                                        self.patcher.executor).write(e)
                 self._on_patching_error_threadsafe(self._patching_error, report)
 

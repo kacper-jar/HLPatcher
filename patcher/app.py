@@ -25,7 +25,7 @@ class App(ctk.CTk):
     def __init__(self, config: AppConfig):
         apply_theme()
         super().__init__()
-        self.config = config
+        self.app_config = config
         self._quitting = False
 
         self.title("HLPatcher")

@@ -126,7 +126,7 @@ def guides():
 
 @pytest.fixture
 def app(tmp_path, guides):
-    return SimpleNamespace(i18n=SimpleNamespace(t=translate), config=AppConfig(),
+    return SimpleNamespace(i18n=SimpleNamespace(t=translate), app_config=AppConfig(),
                            context=PatchContext(working_dir=tmp_path / "work"), update_info=None,
                            footer=FakeFooter(), router=FakeRouter(),
                            guide_registry=SimpleNamespace(get_guide=guides.get))
@@ -379,7 +379,7 @@ def test_debug_options_only_show_in_debug_mode(make_page):
 
 
 def test_debug_options_start_checked_and_are_saved(make_page, app):
-    app.config.debug = True
+    app.app_config.debug = True
     app.context.keep_working_dir = True
     page = make_page(OptionsPage)
     page.on_leave()
@@ -663,7 +663,7 @@ def test_progress_reports_a_failure_with_a_saved_log_file(progress_page, tk_root
 
     assert run_until(tk_root, lambda: app.router.shown == [PageRoute.FAILURE])
     patcher = progress_page.patcher
-    failure_report.assert_called_once_with(app.context, app.config, patcher.timeline, patcher.executor)
+    failure_report.assert_called_once_with(app.context, app.app_config, patcher.timeline, patcher.executor)
     failure_report.return_value.write.assert_called_once_with(error)
     assert app.context.patching_error == "git clone failed"
     assert app.context.failure_report == tmp_path / "HLPatcher-failure-2026-10-06_14-03-11.zip"
