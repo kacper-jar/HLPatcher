@@ -11,10 +11,11 @@ import pytest
 from patcher.core import (AppConfig, EngineType, Game, GuideConfig, GuideStepConfig, PatchContext, PatchMode,
                           PatchStatus, Planner, UpdateInfo)
 from patcher.ui import BaseGuideWindow, PageRoute
-from patcher.ui.base_page import LOGO_PATH, BasePage
+from patcher.ui.base_page import BasePage
 from patcher.ui.pages import (AllPatchedPage, DowngradePage, FailurePage, Hl2EditionPage, Hl2RequiredPage, LibraryPage,
                               LimitationsPage, NoGamesPage, OptionsPage, ProgressPage, SelectionPage, SuccessPage,
                               UpdateAvailablePage, WelcomePage)
+from patcher.ui.widgets import LOGO_PATH, CommandBox
 
 RELEASE_URL = "https://github.com/kacper-jar/HLPatcher/releases/tag/3.3.0"
 PATCHED = PatchStatus.ALREADY_PATCHED
@@ -531,8 +532,8 @@ def test_downgrade_guide_button_opens_the_guide_of_its_group(open_downgrade_page
         "guide_hl2_step1_title", "guide_hl2_step1_desc", step_command="download_depot 220 221 5555555555555555555",
         step_button_text="guide_open_console", step_button_url="steam://open/console",
     )])
-    copied = mocker.patch.object(BaseGuideWindow, "clipboard_append")
-    mocker.patch.object(BaseGuideWindow, "clipboard_clear")
+    copied = mocker.patch.object(CommandBox, "clipboard_append")
+    mocker.patch.object(CommandBox, "clipboard_clear")
     opened = mocker.patch("webbrowser.open")
     page, _ = open_downgrade_page()
     hl2_button, deathmatch_button = widgets(page, ctk.CTkButton)

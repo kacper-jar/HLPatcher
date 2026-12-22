@@ -1,5 +1,5 @@
 from .page_route import PageRoute
-from .base_page import BasePage, NavigationFooter, PageHeader
+from .base_page import BasePage
 from .guide_window import BaseGuideWindow
 from .pages import (
     AllPatchedPage,
@@ -18,7 +18,7 @@ from .pages import (
     UpdateAvailablePage,
 )
 from .router import Router
-from .widgets import ScrollArea, apply_theme
+from .widgets import NavigationFooter, PageHeader, ScrollArea, apply_theme
 
 __all__ = [
     "PageRoute",
