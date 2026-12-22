@@ -54,14 +54,13 @@ def mock_patch_context(mock_steam_library, tmp_path):
 
 
 @pytest.fixture
-def step_context(mock_patch_context, mocker):
+def step_context(mock_patch_context):
     return StepContext(
         working_dir=mock_patch_context.working_dir,
         script_dir=mock_patch_context.script_dir,
         steam_library_path=mock_patch_context.steam_library_path,
         patch_mode=mock_patch_context.patch_mode,
         executor=CommandExecutor(mock_patch_context.working_dir),
-        log=mocker.Mock(),
     )
 
 

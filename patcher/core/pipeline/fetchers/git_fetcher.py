@@ -1,9 +1,12 @@
+import logging
 import re
 from pathlib import Path
 
 from patcher.core.models import Component, GitFetchStepConfig, Game, PatchMode
 from patcher.core.pipeline.base import BaseStep
 from patcher.core.pipeline.registry import step
+
+logger = logging.getLogger(__name__)
 
 FULL_COMMIT = re.compile(r"[0-9a-f]{40}")
 
@@ -12,11 +15,11 @@ FULL_COMMIT = re.compile(r"[0-9a-f]{40}")
 class GitFetcher(BaseStep):
     def execute(self, game: Game, comp: Component, step_config: GitFetchStepConfig):
         target_dir_name = step_config.patch_dir_name
-        self.context.log(f"Preparing {target_dir_name}...")
+        logger.info(f"Preparing {target_dir_name}...")
         target_dir = self.context.working_dir / target_dir_name
 
         if target_dir.exists():
-            self.context.log(f"Directory {target_dir_name} already exists. Skipping fetch.")
+            logger.info(f"Directory {target_dir_name} already exists. Skipping fetch.")
             return
 
         git = ["git"]
@@ -38,11 +41,11 @@ class GitFetcher(BaseStep):
         if not FULL_COMMIT.fullmatch(commit):
             raise ValueError(f"Stable commit {commit!r} for {url} is not a full 40-character commit hash")
 
-        self.context.log(f"Fetching commit {commit}...")
+        logger.info(f"Fetching commit {commit}...")
         run = self.context.executor.run
         run(["git", "init", "--quiet", str(target_dir)])
         run(["git", "remote", "add", "origin", url], cwd=target_dir)
         run(["git", "fetch", "--depth", "1", "origin", commit], cwd=target_dir)
         run(["git", "checkout", "--quiet", "FETCH_HEAD"], cwd=target_dir)
-        self.context.log("Updating submodules...")
+        logger.info("Updating submodules...")
         run([*git, "submodule", "update", "--init", "--recursive", "--depth", "1"], cwd=target_dir)

@@ -165,14 +165,13 @@ def test_extracts_files_stored_only_as_preload(dir_vpk, extract):
     assert (output / "shaders/fxc/bloom_ps20.vcs").read_bytes() == b"tiny"
 
 
-def test_skips_files_missing_from_the_vpk(dir_vpk, extract, step_context):
+def test_skips_files_missing_from_the_vpk(dir_vpk, extract):
     write_vpk(dir_vpk, {"shaders/fxc/bloom_ps20.vcs": (b"bloom shader", 0, DIR_ARCHIVE)})
 
     output = extract(["shaders/fxc/bloom_ps20.vcs", "shaders/fxc/missing_ps20.vcs"])
 
     assert (output / "shaders/fxc/bloom_ps20.vcs").exists()
     assert not (output / "shaders/fxc/missing_ps20.vcs").exists()
-    step_context.log.assert_any_call("Warning: shaders/fxc/missing_ps20.vcs not found in VPK.")
 
 
 def test_missing_vpk_raises(extract):

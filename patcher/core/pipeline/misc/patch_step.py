@@ -1,9 +1,12 @@
+import logging
 import subprocess
 from pathlib import Path
 
 from patcher.core.models import Component, Game, PatchStepConfig
 from patcher.core.pipeline.base import BaseStep
 from patcher.core.pipeline.registry import step
+
+logger = logging.getLogger(__name__)
 
 
 @step("patch", config=PatchStepConfig)
@@ -16,27 +19,27 @@ class PatchStep(BaseStep):
         if applied_key in self.context.applied_patch_containers:
             return
 
-        self.context.log(f"Patching {target_dir_name} (container: {patch_container})...")
+        logger.info(f"Patching {target_dir_name} (container: {patch_container})...")
         patch_dir = self.context.script_dir / "data" / "fixes" / "src" / patch_container
         target_dir = self.context.working_dir / target_dir_name
 
         if not patch_dir.is_dir():
-            self.context.log(f"No patch directory found for container {patch_container}")
+            logger.info(f"No patch directory found for container {patch_container}")
             self.context.applied_patch_containers.add(applied_key)
             return
 
         patch_files = sorted(patch_dir.glob("*.patch"))
         if not patch_files:
-            self.context.log(f"No patches found in {patch_dir}")
+            logger.info(f"No patches found in {patch_dir}")
             self.context.applied_patch_containers.add(applied_key)
             return
 
         for patch_file in patch_files:
             if self._is_already_applied(patch_file, target_dir):
-                self.context.log(f"Patch {patch_file.name} is already applied, skipping")
+                logger.info(f"Patch {patch_file.name} is already applied, skipping")
                 continue
 
-            self.context.log(f"Applying patch: {patch_file.name}")
+            logger.info(f"Applying patch: {patch_file.name}")
             try:
                 self.context.executor.run(["patch", "-p1", "--forward", "--batch", "-i", str(patch_file)],
                                           cwd=target_dir)

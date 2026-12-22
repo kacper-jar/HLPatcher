@@ -1,3 +1,4 @@
+import logging
 import tarfile
 import zipfile
 from collections.abc import Iterator
@@ -7,13 +8,15 @@ from patcher.core.models import ArchiveInstallStepConfig, Component, Game
 from patcher.core.pipeline.base import BaseStep
 from patcher.core.pipeline.registry import step
 
+logger = logging.getLogger(__name__)
+
 
 @step("archive-installer", config=ArchiveInstallStepConfig)
 class ArchiveInstallerStep(BaseStep):
     interruptible = False
 
     def execute(self, game: Game, comp: Component, step_config: ArchiveInstallStepConfig):
-        self.context.log(f"Extracting archive from {step_config.patch_dir_name}")
+        logger.info(f"Extracting archive from {step_config.patch_dir_name}")
 
         archive_path = self.context.working_dir / step_config.patch_dir_name / "archive.tmp"
         if not archive_path.exists():
@@ -31,7 +34,7 @@ class ArchiveInstallerStep(BaseStep):
         output_base = game.path / step_config.output_dir
         output_base.mkdir(parents=True, exist_ok=True)
         for name, data in files.items():
-            self.context.log(f"Copying {name} to {output_base}")
+            logger.info(f"Copying {name} to {output_base}")
             (output_base / name).write_bytes(data)
 
     def _matching_files(self, archive_path: Path, pattern: str) -> Iterator[tuple[str, bytes]]:

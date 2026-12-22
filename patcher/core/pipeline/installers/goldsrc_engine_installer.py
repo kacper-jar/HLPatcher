@@ -1,8 +1,11 @@
+import logging
 import shutil
 
 from patcher.core.models import Component, Game, InstallStepConfig
 from patcher.core.pipeline.installers.generic_installer import GenericInstaller
 from patcher.core.pipeline.registry import step
+
+logger = logging.getLogger(__name__)
 
 
 @step("goldsrc-engine-installer", config=InstallStepConfig)
@@ -18,7 +21,7 @@ class GoldSrcEngineInstaller(GenericInstaller):
 
         super().execute(game, comp, step_config)
 
-        self.context.log("Installing GoldSrc Engine...")
+        logger.info("Installing GoldSrc Engine...")
 
         sdl_src = xash_dir / "3rdparty" / "SDL2.framework"
         sdl_dest = game.path / "SDL2.framework"
@@ -28,8 +31,8 @@ class GoldSrcEngineInstaller(GenericInstaller):
 
         valve_script = game.path / "hl.sh"
         if valve_script.is_file() and valve_script.read_bytes().startswith(b"#!"):
-            self.context.log("Keeping Valve's hl.sh as hl_launcher.sh...")
+            logger.info("Keeping Valve's hl.sh as hl_launcher.sh...")
             valve_script.replace(game.path / "hl_launcher.sh")
-        self.context.log("Installing Steam launcher as hl.sh...")
+        logger.info("Installing Steam launcher as hl.sh...")
         (game.path / "steam_launcher").replace(valve_script)
         valve_script.chmod(0o755)
