@@ -348,14 +348,49 @@ def test_quitting_in_debug_mode_removes_the_working_dir_when_the_option_is_off(m
     assert not app.context.working_dir.exists()
 
 
-def test_quitting_while_patching_waits_for_the_patcher_to_stop(app, mocker):
+@pytest.fixture
+def patching_page(app, mocker):
     mocker.patch.object(FakePatcher, "hold", True)
     (app.context.working_dir / "buildvenv").mkdir(parents=True)
     app.router.show_page(PageRoute.PROGRESS)
     page = app.router.get_current_page()
     assert eventually(page.patcher.started.is_set)
+    return page
+
+
+def press(app, key):
+    def buttons(widget):
+        for child in widget.winfo_children():
+            if isinstance(child, ctk.CTkButton):
+                yield child
+            yield from buttons(child)
+
+    next(button for button in buttons(app._quit_dialog) if button.cget("text") == app.i18n.t(key)).invoke()
+
+
+def test_quitting_while_patching_asks_first_and_can_be_called_off(app, patching_page):
+    app.tk.call("::tk::mac::Quit")
+    dialog = app._quit_dialog
+    app.tk.call("::tk::mac::Quit")
+    assert app._quit_dialog is dialog
+    assert not patching_page.patcher.stopped.is_set()
+
+    press(app, "quit_confirm_keep")
+
+    assert not dialog.winfo_exists()
+    assert patching_page.is_patching()
+    assert not patching_page.patcher.stopped.is_set()
 
     app.tk.call("::tk::mac::Quit")
+    assert app._quit_dialog.winfo_exists()
+    patching_page.stop_patching()
+
+
+def test_quitting_while_patching_waits_for_the_patcher_to_stop(app, patching_page):
+    page = patching_page
+    app.tk.call("::tk::mac::Quit")
+
+    press(app, "btn_quit")
 
     assert run_until(app, lambda: closed(app))
     assert page.patcher.stopped.is_set()

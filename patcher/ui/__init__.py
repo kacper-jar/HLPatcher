@@ -18,12 +18,13 @@ from .pages import (
     UpdateAvailablePage,
 )
 from .router import Router
-from .widgets import NavigationFooter, PageHeader, ScrollArea, apply_theme
+from .widgets import ConfirmDialog, NavigationFooter, PageHeader, ScrollArea, apply_theme
 
 __all__ = [
     "PageRoute",
     "Router",
     "BasePage",
+    "ConfirmDialog",
     "NavigationFooter",
     "PageHeader",
     "BaseGuideWindow",

@@ -16,7 +16,16 @@ from patcher.core import (
     UpdateInfo,
     Updater,
 )
-from patcher.ui import Hl2EditionPage, NavigationFooter, PageHeader, PageRoute, Router, ScrollArea, apply_theme
+from patcher.ui import (
+    ConfirmDialog,
+    Hl2EditionPage,
+    NavigationFooter,
+    PageHeader,
+    PageRoute,
+    Router,
+    ScrollArea,
+    apply_theme,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -27,6 +36,7 @@ class App(ctk.CTk):
         super().__init__()
         self.app_config = config
         self._quitting = False
+        self._quit_dialog: ConfirmDialog | None = None
 
         self.title("HLPatcher")
         self.geometry("720x560")
@@ -137,6 +147,21 @@ class App(ctk.CTk):
     def _on_quit(self):
         if self._quitting:
             return
+        if self.router.current_page_key == PageRoute.PROGRESS:
+            self._confirm_quit()
+        else:
+            self._quit()
+
+    def _confirm_quit(self):
+        self.deiconify()
+        if self._quit_dialog and self._quit_dialog.winfo_exists():
+            self._quit_dialog.lift()
+            return
+        t = self.i18n.t
+        self._quit_dialog = ConfirmDialog(self, t("quit_confirm_title"), t("quit_confirm_desc"),
+                                          confirm=t("btn_quit"), cancel=t("quit_confirm_keep"), on_confirm=self._quit)
+
+    def _quit(self):
         self._quitting = True
 
         if self.router.current_page_key == PageRoute.PROGRESS:
