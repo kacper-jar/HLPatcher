@@ -132,15 +132,13 @@ class Patcher:
     def _prepare_environment(self):
         self._notify_stage("prepare")
         logger.info("Preparing environment...")
-        working_dir = self._context.working_dir
-        if working_dir.exists():
-            shutil.rmtree(working_dir)
-        working_dir.mkdir(parents=True)
+        self._remove_working_dir()
+        self._context.working_dir.mkdir(parents=True)
 
         python_bin = str(self._config.python_bin) if self._config.python_bin else "python3"
         logger.info("Setting up Python venv for build tools...")
-        self.executor.run([python_bin, "-m", "venv", str(working_dir / "buildvenv")])
-        venv_pip = str(working_dir / "buildvenv" / "bin" / "pip")
+        self.executor.run([python_bin, "-m", "venv", str(self.executor.venv_dir)])
+        venv_pip = str(self.executor.venv_dir / "bin" / "pip")
         requirements = self._context.script_dir / "requirements-buildvenv.txt"
         self.executor.run([venv_pip, "install", "-r", str(requirements)])
 
@@ -149,6 +147,8 @@ class Patcher:
             logger.info("Keeping the working folder")
             return
         logger.info("Cleaning up...")
-        working_dir = self._context.working_dir
-        if working_dir.exists():
-            shutil.rmtree(working_dir)
+        self._remove_working_dir()
+
+    def _remove_working_dir(self):
+        if self._context.working_dir.exists():
+            shutil.rmtree(self._context.working_dir)

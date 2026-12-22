@@ -242,7 +242,7 @@ class FailureReport:
             "On PATH:",
         ]
         lines += [f"  {tool}: {self._tool(shutil.which(tool))}" for tool in TOOLS]
-        venv_bin = self._context.working_dir / "buildvenv" / "bin"
+        venv_bin = self._executor.venv_dir / "bin"
         lines.append(f"In the build venv ({venv_bin}):")
         lines += [f"  {tool}: {self._tool(venv_bin / tool if (venv_bin / tool).exists() else None)}"
                   for tool in VENV_TOOLS]
@@ -260,7 +260,7 @@ class FailureReport:
         return "\n".join(f"{name}={os.environ.get(name, '(not set)')}" for name in names)
 
     def _python(self) -> str:
-        venv = self._context.working_dir / "buildvenv"
+        venv = self._executor.venv_dir
         venv_python = venv / "bin" / "python3"
         venv_config = venv / "pyvenv.cfg"
         lines = [
