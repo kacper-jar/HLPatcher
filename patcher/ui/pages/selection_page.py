@@ -30,8 +30,10 @@ class SelectionPage(BasePage):
         self._space_label = estimates.add_text()
 
         self._choices: list[tuple[Component, ctk.BooleanVar]] = []
+        self._last_checked: dict[str, bool] = {}
 
     def on_enter(self):
+        self._last_checked.update((component.id, checked.get()) for component, checked in self._choices)
         for widget in self._list.winfo_children():
             widget.destroy()
         self._choices.clear()
@@ -48,7 +50,9 @@ class SelectionPage(BasePage):
         for component in game.components:
             if not component.auto_select:
                 status = "" if component.needs_patch else self._app.i18n.t("selection_already_patched")
-                self._choices.append((component, group.add(f"{component.name}{status}", component.needs_patch)))
+                checked = self._last_checked.get(component.id, component.needs_patch)
+                choice = group.add(f"{component.name}{status}", component.needs_patch, checked)
+                self._choices.append((component, choice))
 
     def _update_estimations(self):
         total_mins, total_mb = self._planner.estimate(self._selected_components())

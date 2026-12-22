@@ -356,14 +356,14 @@ class CheckGroup(ctk.CTkFrame):
                                         font=ctk.CTkFont(size=TEXT_SIZE, weight="bold"), state="disabled")
         self._all_box.pack(fill="x", padx=10, pady=8)
 
-    def add(self, text: str, enabled: bool) -> ctk.BooleanVar:
-        variable = ctk.BooleanVar(value=enabled)
+    def add(self, text: str, enabled: bool, checked: bool) -> ctk.BooleanVar:
+        variable = ctk.BooleanVar(value=checked)
         box = ctk.CTkCheckBox(self, text=f"  {text}", variable=variable, command=self._follow_choices,
                               font=ctk.CTkFont(size=SMALL_SIZE), state="normal" if enabled else "disabled")
         box.pack(fill="x", padx=(28, 8), pady=3)
         if enabled:
             self._choices.append(variable)
-            self._all_var.set(True)
+            self._all_var.set(all(choice.get() for choice in self._choices))
             self._all_box.configure(state="normal")
         return variable
 

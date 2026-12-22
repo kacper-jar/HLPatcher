@@ -339,6 +339,32 @@ def test_selection_game_checkbox_follows_its_components(selection_page):
     assert (game.get(), half_life.get(), opposing_force.get()) == (1, 1, 0)
 
 
+def test_selection_keeps_its_choices_when_shown_again(selection_page, app, library_games):
+    checkbox(selection_page, "  Half-Life 2").toggle()
+
+    selection_page.on_enter()
+
+    assert checkbox(selection_page, "  Half-Life").get() == 1
+    assert checkbox(selection_page, "  Half-Life 2").get() == 0
+    assert checkbox(selection_page, "Source (Half-Life 2)").get() == 0
+    assert texts(selection_page) == estimate_texts(app, library_games["half-life"])
+
+
+def test_selection_keeps_its_choices_when_the_listed_games_change(selection_page, app, make_component, tmp_path):
+    games = app.context.games
+    complete = Game("Source (Half-Life 2: Complete)", tmp_path / "Half-Life 2", SOURCE,
+                    [make_component("Half-Life 2: Complete")])
+    checkbox(selection_page, "  Half-Life 2").toggle()
+
+    app.context.games = [complete]
+    selection_page.on_enter()
+    assert checkbox(selection_page, "  Half-Life 2: Complete").get() == 1
+
+    app.context.games = games
+    selection_page.on_enter()
+    assert checkbox(selection_page, "  Half-Life 2").get() == 0
+
+
 def test_selection_saves_the_checked_components_and_needs_at_least_one(selection_page, app, library_games):
     checkbox(selection_page, "Source (Half-Life 2)").toggle()
     selection_page.on_leave()
