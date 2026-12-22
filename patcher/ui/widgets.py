@@ -38,6 +38,7 @@ TEXT_WIDTH = 540
 ROW_TEXT_WIDTH = 320
 ROW_BUTTON_WIDTH = 260
 SIDE_CARD_WIDTH = 232
+DIALOG_TEXT_WIDTH = 380
 CONTROL_HEIGHT = 34
 ICON_SIZE = 24
 
@@ -416,6 +417,38 @@ class Footer(ctk.CTkFrame):
         super().__init__(parent, height=64, corner_radius=0, fg_color=BG)
         self.grid_propagate(False)
         self.rowconfigure(0, weight=1)
+
+
+class ConfirmDialog(ctk.CTkToplevel):
+    def __init__(self, parent, title: str, text: str, confirm: str, cancel: str, on_confirm):
+        super().__init__(parent)
+        self._on_confirm = on_confirm
+
+        self.title("HLPatcher")
+        self.resizable(False, False)
+        self.transient(parent)
+        for key in ("<Return>", "<Escape>"):
+            self.bind(key, lambda event: self.destroy())
+
+        style = {"anchor": "w", "justify": "left", "wraplength": DIALOG_TEXT_WIDTH}
+        ctk.CTkLabel(self, text=title, font=ctk.CTkFont(weight="bold"), **style).pack(fill="x", padx=20, pady=(16, 5))
+        ctk.CTkLabel(self, text=text, **style).pack(fill="x", padx=20)
+
+        footer = Footer(self)
+        footer.pack(fill="x")
+        footer.columnconfigure(0, weight=1)
+        SecondaryButton(footer, confirm, self._confirm).grid(row=0, column=0, sticky="e")
+        PrimaryButton(footer, cancel, self.destroy).grid(row=0, column=1, padx=(8, 20))
+
+        self.update_idletasks()
+        x = parent.winfo_rootx() + (parent.winfo_width() - self.winfo_reqwidth()) // 2
+        y = parent.winfo_rooty() + (parent.winfo_height() - self.winfo_reqheight()) // 2
+        self.geometry(f"+{x}+{y}")
+        self.focus_force()
+
+    def _confirm(self):
+        self.destroy()
+        self._on_confirm()
 
 
 class NavigationFooter(Footer):
