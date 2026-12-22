@@ -3,7 +3,7 @@ from pathlib import Path
 from tkinter import filedialog
 from patcher.ui.base_page import BasePage
 from patcher.ui.page_route import PageRoute
-from patcher.ui.widgets import ERROR, SECONDARY_BUTTON, Card, Hint
+from patcher.ui.widgets import ERROR, Card, Hint, SecondaryButton, TextField
 
 DEFAULT_STEAM_PATH = Path.home() / "Library" / "Application Support" / "Steam" / "steamapps" / "common"
 
@@ -20,24 +20,8 @@ class LibraryPage(BasePage):
         path_row = path_card.add(ctk.CTkFrame(path_card.body, fg_color="transparent"))
 
         self._path_var = ctk.StringVar()
-
-        self._path_entry = ctk.CTkEntry(
-            path_row,
-            textvariable=self._path_var,
-            width=300,
-            height=34,
-        )
-        self._path_entry.pack(side="left", fill="x", expand=True, padx=(0, 5))
-
-        browse_button = ctk.CTkButton(
-            path_row,
-            text="...",
-            width=80,
-            height=34,
-            command=self._browse,
-            **SECONDARY_BUTTON,
-        )
-        browse_button.pack(side="right", padx=(5, 0))
+        TextField(path_row, self._path_var).pack(side="left", fill="x", expand=True, padx=(0, 5))
+        SecondaryButton(path_row, "...", self._browse).pack(side="right", padx=(5, 0))
 
         self._error_label = Hint(self, "", text_color=ERROR)
         self._error_label.pack(pady=(10, 0))

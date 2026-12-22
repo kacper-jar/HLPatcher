@@ -4,7 +4,7 @@ import patcher
 from patcher.core import DONATE_URL, THANKS_URL, TRANSLATE_URL
 from patcher.ui.base_page import BasePage
 from patcher.ui.page_route import PageRoute
-from patcher.ui.widgets import MUTED, ROW_TEXT_WIDTH, SPONSOR_BUTTON, Card
+from patcher.ui.widgets import MUTED, ROW_TEXT_WIDTH, SPONSOR_BUTTON, Card, Dropdown
 
 
 class WelcomePage(BasePage):
@@ -47,14 +47,7 @@ class WelcomePage(BasePage):
         lang_names = [self._app.i18n.get_language_name(code) for code in self._app.i18n.available_langs]
         current_name = self._app.i18n.get_language_name(self._app.i18n.current_lang)
 
-        dropdown = ctk.CTkOptionMenu(
-            frame,
-            values=lang_names,
-            width=120,
-            command=self._on_lang_selected
-        )
-        dropdown.set(current_name)
-        dropdown.pack(expand=True)
+        Dropdown(frame, lang_names, current_name, self._on_lang_selected).pack(expand=True)
         return frame
 
     def _on_lang_selected(self, selected_name: str):

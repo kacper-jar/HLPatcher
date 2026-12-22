@@ -1,4 +1,3 @@
-import customtkinter as ctk
 import logging
 import time
 import threading
@@ -7,12 +6,11 @@ from pathlib import Path
 from queue import Empty, SimpleQueue
 from patcher.ui.base_page import BasePage
 from patcher.ui.page_route import PageRoute
-from patcher.ui.widgets import BG, INFO, TEXT_WIDTH, WARNING, Card, Status
+from patcher.ui.widgets import ICON_SIZE, INFO, WARNING, Card, GameName, ProgressBar, Status
 from patcher.core import Component, FailureReport, Patcher, Planner, SteamIcons
 
 logger = logging.getLogger(__name__)
 
-ICON_SIZE = 24
 TAG_CARDS = {
     "long": ("progress_long_step", INFO),
     "heavy": ("progress_heavy_step", WARNING)
@@ -28,20 +26,13 @@ class ProgressPage(BasePage):
         self._status_label = Status(self, self._app.i18n.t("progress_preparing"))
         self._status_label.pack(pady=(20, 5))
 
-        self._game_row = ctk.CTkFrame(self, fg_color="transparent")
-        self._icon: tkinter.Image | None = None
-        self._icon_label = tkinter.Label(self._game_row, bg=BG, borderwidth=0, highlightthickness=0)
-        self._name_label = ctk.CTkLabel(self._game_row, text="", font=ctk.CTkFont(size=16, weight="bold"),
-                                        wraplength=TEXT_WIDTH - 2 * ICON_SIZE)
-        self._name_label.pack(side="right")
+        self._game_name = GameName(self)
 
-        self._progress_bar = ctk.CTkProgressBar(self, width=TEXT_WIDTH)
+        self._progress_bar = ProgressBar(self)
         self._progress_bar.pack(pady=10, padx=20)
-        self._progress_bar.set(0)
 
-        self._step_progress_bar = ctk.CTkProgressBar(self, width=TEXT_WIDTH)
-        self._step_progress_bar.pack(pady=(10, 10), padx=20)
-        self._step_progress_bar.set(0)
+        self._step_progress_bar = ProgressBar(self)
+        self._step_progress_bar.pack(pady=10, padx=20)
 
         self._step_label = Status(self, self._app.i18n.t("progress_step_format", current=0, total=0))
         self._step_label.pack(pady=(0, 10))
@@ -135,18 +126,12 @@ class ProgressPage(BasePage):
         self._show_status(self._app.i18n.t(key))
 
     def _show_status(self, text: str):
-        self._game_row.pack_forget()
+        self._game_name.pack_forget()
         self._status_label.configure(text=text)
 
     def _show_game(self, component: Component):
-        self._icon = self._load_icon(component.steam_app_id)
-        self._icon_label.configure(image=self._icon or "")
-        if self._icon:
-            self._icon_label.pack(side="left", padx=(0, 12))
-        else:
-            self._icon_label.pack_forget()
-        self._name_label.configure(text=component.name)
-        self._game_row.pack(after=self._status_label, pady=(0, 5))
+        self._game_name.show(component.name, self._load_icon(component.steam_app_id))
+        self._game_name.pack(after=self._status_label, pady=(0, 5))
 
     def _load_icon(self, app_id: int) -> tkinter.Image | None:
         try:

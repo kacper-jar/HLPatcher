@@ -1,9 +1,8 @@
 import webbrowser
-import customtkinter as ctk
 from patcher.core import RELEASES_URL
 from patcher.ui.base_page import BasePage
 from patcher.ui.page_route import PageRoute
-from patcher.ui.widgets import Message, Note, Status
+from patcher.ui.widgets import Message, Note, PrimaryButton, Status
 
 
 class UpdateAvailablePage(BasePage):
@@ -16,12 +15,7 @@ class UpdateAvailablePage(BasePage):
             version_text = self._app.i18n.t("update_latest_version", version=self._app.update_info.latest_version)
             Status(self, version_text).pack(pady=(0, 20))
 
-        self.github_button = ctk.CTkButton(
-            self,
-            text=self._app.i18n.t("update_btn"),
-            command=self._open_github,
-        )
-        self.github_button.pack(pady=20)
+        PrimaryButton(self, self._app.i18n.t("update_btn"), self._open_github).pack(pady=20)
 
         Note(self, self._app.i18n.t("update_skip")).pack(side="bottom", pady=20)
 
