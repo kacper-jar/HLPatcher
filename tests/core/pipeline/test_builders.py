@@ -23,7 +23,6 @@ def test_waf_builder_configures_builds_and_installs_in_one_command(step_context,
         (["./waf", "configure", "-T", "release", "-8", "build", "install", f"--destdir={mod_dir / 'output'}"],
          str(mod_dir)),
     ]
-    step_context.log.assert_any_call("Building hlsdk-portable-hlfixed...")
 
 
 def test_waf_builder_fills_in_the_working_dir(step_context, build, mock_run_command):

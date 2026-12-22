@@ -123,15 +123,6 @@ def test_all_steps_of_a_run_share_one_context(mock_patch_context, games, actions
     )
 
 
-def test_step_messages_reach_the_log(games, make_patcher, actions, caplog):
-    actions["fetch"] = lambda context, game, comp: context.log(f"Cloning {comp.name}...")
-
-    with caplog.at_level(logging.INFO):
-        make_patcher().run(games)
-
-    assert "Cloning Opposing Force..." in caplog.messages
-
-
 def test_starts_from_an_empty_working_dir_with_a_venv_for_the_build_tools(mock_patch_context, make_patcher,
                                                                           mock_run_command):
     working_dir = mock_patch_context.working_dir

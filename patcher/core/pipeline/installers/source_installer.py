@@ -1,9 +1,12 @@
+import logging
 import shutil
 from pathlib import Path
 
 from patcher.core.models import Component, Game, SourceInstallStepConfig
 from patcher.core.pipeline.base import BaseStep
 from patcher.core.pipeline.registry import step
+
+logger = logging.getLogger(__name__)
 
 LINK_COMMANDS = {"LC_LOAD_DYLIB", "LC_LOAD_WEAK_DYLIB", "LC_REEXPORT_DYLIB"}
 
@@ -14,7 +17,7 @@ class SourceInstaller(BaseStep):
 
     def execute(self, game: Game, comp: Component, step_config: SourceInstallStepConfig):
         subfolder = comp.subfolder
-        self.context.log(f"Installing to {game.name}...")
+        logger.info(f"Installing to {game.name}...")
 
         source_dir = self.context.working_dir / step_config.patch_dir_name
         output_dir = source_dir / "output"
@@ -41,7 +44,7 @@ class SourceInstaller(BaseStep):
 
         valve_script = game.path / "hl2.sh"
         if valve_script.is_file() and valve_script.read_bytes().startswith(b"#!"):
-            self.context.log("Keeping Valve's hl2.sh as hl2_launcher.sh...")
+            logger.info("Keeping Valve's hl2.sh as hl2_launcher.sh...")
             shutil.copy2(valve_script, game.path / "hl2_launcher.sh")
         self._install_steam_launcher(steam_launcher, game.path / "hl2.sh")
         if step_config.steam_executable:
@@ -50,7 +53,7 @@ class SourceInstaller(BaseStep):
         self._fix_links(game.path, output_dir, folders, thirdparty_libs)
 
     def _install_steam_launcher(self, steam_launcher: Path, destination: Path):
-        self.context.log(f"Installing Steam launcher as {destination.name}...")
+        logger.info(f"Installing Steam launcher as {destination.name}...")
         self._swap_in_copy(steam_launcher, destination)
 
     @staticmethod
@@ -65,7 +68,7 @@ class SourceInstaller(BaseStep):
         staged.replace(destination)
 
     def _fix_links(self, game_path: Path, output_dir: Path, folders: list[tuple[str, str]], thirdparty_libs: Path):
-        self.context.log("Fixing Source Engine links...")
+        logger.info("Fixing Source Engine links...")
         bin_dir = game_path / "bin"
         libraries = [bin_dir / dylib.name for dylib in sorted(thirdparty_libs.glob("*.dylib"))]
         for source, destination in folders:

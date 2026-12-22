@@ -1,4 +1,5 @@
 import hashlib
+import logging
 import re
 import tempfile
 import urllib.request
@@ -7,6 +8,8 @@ from pathlib import Path
 from patcher.core.models import Component, UrlFetchStepConfig, Game
 from patcher.core.pipeline.base import BaseStep
 from patcher.core.pipeline.registry import step
+
+logger = logging.getLogger(__name__)
 
 
 def download_verified(url: str, destination: Path, sha256: str, raise_if_stopped):
@@ -40,16 +43,16 @@ class UrlFetcherStep(BaseStep):
         if destination.is_file():
             with destination.open("rb") as file:
                 if hashlib.file_digest(file, "sha256").hexdigest() == step_config.sha256.lower():
-                    self.context.log(f"{destination.name} is already downloaded")
+                    logger.info(f"{destination.name} is already downloaded")
                     return
 
         urls = [step_config.url, *step_config.mirrors]
         for number, url in enumerate(urls, start=1):
-            self.context.log(f"Downloading from {url}")
+            logger.info(f"Downloading from {url}")
             try:
                 download_verified(url, destination, step_config.sha256, self.context.executor.raise_if_stopped)
                 return
             except (OSError, ValueError) as error:
                 if number == len(urls):
                     raise RuntimeError(f"Couldn't download {destination.name}: {error}") from error
-                self.context.log(f"Download from {url} failed, trying the next link: {error}")
+                logger.warning(f"Download from {url} failed, trying the next link: {error}")

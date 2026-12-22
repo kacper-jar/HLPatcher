@@ -1,3 +1,4 @@
+import logging
 import shutil
 import tempfile
 from pathlib import Path
@@ -5,6 +6,8 @@ from pathlib import Path
 from patcher.core.models import Component, DmgExtractStepConfig, Game
 from patcher.core.pipeline.base import BaseStep
 from patcher.core.pipeline.registry import step
+
+logger = logging.getLogger(__name__)
 
 
 @step("dmg-extractor", config=DmgExtractStepConfig)
@@ -16,7 +19,7 @@ class DmgExtractorStep(BaseStep):
         executor = self.context.executor
 
         if destination.is_dir():
-            self.context.log(f"{destination.name} already exists in {step_config.patch_dir_name}. Skipping.")
+            logger.info(f"{destination.name} already exists in {step_config.patch_dir_name}. Skipping.")
             return
         if not image.is_file():
             raise FileNotFoundError(f"Disk image not found: {image}")
@@ -24,7 +27,7 @@ class DmgExtractorStep(BaseStep):
         with tempfile.TemporaryDirectory(dir=patch_dir) as temp_dir:
             staged = Path(temp_dir) / destination.name
             with tempfile.TemporaryDirectory(prefix="HLPatcher-", ignore_cleanup_errors=True) as mount_point:
-                self.context.log(f"Copying {step_config.folder} out of {image.name}")
+                logger.info(f"Copying {step_config.folder} out of {image.name}")
                 executor.run(["hdiutil", "attach", str(image), "-nobrowse", "-readonly", "-mountpoint", mount_point])
                 try:
                     shutil.copytree(Path(mount_point) / step_config.folder, staged)

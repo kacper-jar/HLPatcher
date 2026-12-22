@@ -1,3 +1,4 @@
+import logging
 import struct
 import zlib
 from pathlib import Path
@@ -6,6 +7,8 @@ from typing import BinaryIO
 from patcher.core.models import Component, Game, VpkEntry, VpkExtractStepConfig
 from patcher.core.pipeline.base import BaseStep
 from patcher.core.pipeline.registry import step
+
+logger = logging.getLogger(__name__)
 
 VPK_SIGNATURE = 0x55AA1234
 ENTRY_TERMINATOR = 0xFFFF
@@ -85,7 +88,7 @@ class VpkExtractorStep(BaseStep):
     interruptible = False
 
     def execute(self, game: Game, comp: Component, step_config: VpkExtractStepConfig):
-        self.context.log(f"Extracting VPK files for {game.name}...")
+        logger.info(f"Extracting VPK files for {game.name}...")
 
         vpk_path = self.context.steam_library_path / step_config.vpk_path
         if not vpk_path.exists():
@@ -96,7 +99,7 @@ class VpkExtractorStep(BaseStep):
 
         for file_path in step_config.files:
             if file_path not in archive:
-                self.context.log(f"Warning: {file_path} not found in VPK.")
+                logger.warning(f"{file_path} not found in VPK")
                 continue
 
             out_file = output_base / file_path

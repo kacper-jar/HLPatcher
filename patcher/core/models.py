@@ -1,4 +1,3 @@
-from collections.abc import Callable
 from dataclasses import dataclass, field
 from datetime import datetime
 from enum import Enum
@@ -172,7 +171,6 @@ class StepContext:
     steam_library_path: Path
     patch_mode: PatchMode
     executor: CommandExecutor
-    log: Callable[[str], None]
     applied_patch_containers: set[tuple[str, str]] = field(default_factory=set)
 
 

@@ -100,7 +100,6 @@ def test_git_fetcher_skips_an_existing_checkout(step_context, fetch, mock_run_co
     fetch(GitFetcher, hlsdk_config())
 
     assert mock_run_command.commands == []
-    step_context.log.assert_any_call("Directory hlsdk-portable-hlfixed already exists. Skipping fetch.")
 
 
 class DownloadHandler(http.server.BaseHTTPRequestHandler):

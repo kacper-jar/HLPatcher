@@ -29,9 +29,6 @@ class Patcher:
     def stop(self):
         self.executor.stop()
 
-    def log(self, message: str):
-        logger.info(message)
-
     def _notify_component(self, component: Component):
         if self._component_callback:
             self._component_callback(component)
@@ -54,7 +51,6 @@ class Patcher:
             steam_library_path=self._context.steam_library_path,
             patch_mode=self._context.patch_mode,
             executor=self.executor,
-            log=self.log,
         )
 
     def run(self, selected_games: list[Game]):
@@ -88,7 +84,7 @@ class Patcher:
 
     def _create_backup(self, selected_games: list[Game]):
         if not self._context.create_backup:
-            self.log("Skipping backups")
+            logger.info("Skipping backups")
             return
 
         games_to_backup = [g for g in selected_games if g.needs_patch]
@@ -96,7 +92,7 @@ class Patcher:
             return
 
         self._notify_stage("backup")
-        self.log("Creating backups...")
+        logger.info("Creating backups...")
         date_str = datetime.now().strftime("%Y-%m-%d")
         for game in games_to_backup:
             self.executor.raise_if_stopped()
@@ -104,7 +100,7 @@ class Patcher:
             archive = folder.with_name(f"{folder.name}.zip")
             existing = next((path for path in (folder, archive) if path.exists()), None)
             if existing:
-                self.log(f"Keeping the existing backup at {existing}")
+                logger.info(f"Keeping the existing backup at {existing}")
                 continue
 
             backup_dest = archive if self._context.compress_backup else folder
@@ -124,25 +120,25 @@ class Patcher:
                     f"({required:,} bytes required, {free:,} bytes available)",
                     str(backup_dest),
                 )
-            self.log(f"Backing up {game.path} to {backup_dest}")
+            logger.info(f"Backing up {game.path} to {backup_dest}")
             if self._context.compress_backup:
                 self.executor.run(["ditto", "-c", "-k", "--sequesterRsrc", "--keepParent", str(game.path),
                                    str(incomplete_dest)])
             else:
                 shutil.copytree(game.path, incomplete_dest)
             incomplete_dest.rename(backup_dest)
-        self.log("Backups complete")
+        logger.info("Backups complete")
 
     def _prepare_environment(self):
         self._notify_stage("prepare")
-        self.log("Preparing environment...")
+        logger.info("Preparing environment...")
         working_dir = self._context.working_dir
         if working_dir.exists():
             shutil.rmtree(working_dir)
         working_dir.mkdir(parents=True)
 
         python_bin = str(self._config.python_bin) if self._config.python_bin else "python3"
-        self.log("Setting up Python venv for build tools...")
+        logger.info("Setting up Python venv for build tools...")
         self.executor.run([python_bin, "-m", "venv", str(working_dir / "buildvenv")])
         venv_pip = str(working_dir / "buildvenv" / "bin" / "pip")
         requirements = self._context.script_dir / "requirements-buildvenv.txt"
@@ -150,9 +146,9 @@ class Patcher:
 
     def _cleanup(self):
         if self._context.keep_working_dir:
-            self.log("Keeping the working folder")
+            logger.info("Keeping the working folder")
             return
-        self.log("Cleaning up...")
+        logger.info("Cleaning up...")
         working_dir = self._context.working_dir
         if working_dir.exists():
             shutil.rmtree(working_dir)

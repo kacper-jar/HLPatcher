@@ -50,13 +50,12 @@ def test_applies_patches_in_file_name_order(project, patches, run_patch_step):
     assert (project / "a.txt").read_text() == AFTER_SECOND
 
 
-def test_skips_a_patch_that_is_already_applied(project, patches, run_patch_step, step_context):
+def test_skips_a_patch_that_is_already_applied(project, patches, run_patch_step):
     (project / "a.txt").write_text(AFTER_FIRST)
 
     run_patch_step()
 
     assert (project / "a.txt").read_text() == AFTER_SECOND
-    step_context.log.assert_any_call("Patch 01_first.patch is already applied, skipping")
 
 
 def test_conflicting_patch_stops_the_build(project, patches, run_patch_step):
@@ -80,21 +79,19 @@ def test_missing_patch_folder_is_skipped(project, run_patch_step, step_context):
     run_patch_step()
 
     assert (project / "a.txt").read_text() == ORIGINAL
-    step_context.log.assert_any_call("No patch directory found for container proj-base")
     assert ("proj", "proj-base") in step_context.applied_patch_containers
 
 
-def test_empty_patch_folder_is_skipped(project, container, run_patch_step, step_context):
+def test_empty_patch_folder_is_skipped(project, container, run_patch_step):
     run_patch_step()
 
     assert (project / "a.txt").read_text() == ORIGINAL
-    step_context.log.assert_any_call(f"No patches found in {container}")
 
 
-def test_patch_folder_is_applied_once_per_run(project, patches, run_patch_step, step_context):
+def test_patch_folder_is_applied_once_per_run(project, patches, run_patch_step):
     run_patch_step()
+    (project / "a.txt").write_text(ORIGINAL)
+
     run_patch_step()
 
-    assert (project / "a.txt").read_text() == AFTER_SECOND
-    patching_messages = [c for c in step_context.log.call_args_list if c.args[0].startswith("Patching proj")]
-    assert len(patching_messages) == 1
+    assert (project / "a.txt").read_text() == ORIGINAL

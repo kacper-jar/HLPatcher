@@ -1,13 +1,17 @@
+import logging
+
 from patcher.core.models import BuildStepConfig, Component, Game
 from patcher.core.pipeline.base import BaseStep
 from patcher.core.pipeline.registry import step
+
+logger = logging.getLogger(__name__)
 
 
 @step("waf-builder", config=BuildStepConfig)
 class WafBuilder(BaseStep):
     def execute(self, game: Game, comp: Component, step_config: BuildStepConfig):
         target_dir_name = step_config.patch_dir_name
-        self.context.log(f"Building {target_dir_name}...")
+        logger.info(f"Building {target_dir_name}...")
         mod_dir = self.context.working_dir / target_dir_name
         output_dir = mod_dir / "output"
 
