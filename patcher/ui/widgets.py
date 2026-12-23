@@ -159,18 +159,14 @@ def tinted(color: str, strength: float) -> str:
     return "#" + "".join(f"{round(int(color[i:i + 2], 16) * strength):02X}" for i in (1, 3, 5))
 
 
-class ScrollArea(ctk.CTkScrollableFrame):
-    def __init__(self, parent):
-        super().__init__(parent, fg_color="transparent", corner_radius=0)
+class AutoScrollbarFrame(ctk.CTkScrollableFrame):
+    def __init__(self, parent, **style):
+        super().__init__(parent, **style)
         self._scrollbar.grid_remove()
-        self._floor = ctk.CTkFrame(self, width=0, height=0, fg_color="transparent")
-        self._floor.pack(side="left", fill="y")
-        self._shown = []
         self.bind("<Configure>", self._fit, add=True)
 
     def _fit_frame_dimensions_to_canvas(self, event):
         super()._fit_frame_dimensions_to_canvas(event)
-        self._floor.configure(height=event.height)
         self._fit()
 
     def _fit(self, event=None):
@@ -178,6 +174,21 @@ class ScrollArea(ctk.CTkScrollableFrame):
             self._scrollbar.grid()
         else:
             self._scrollbar.grid_remove()
+
+
+class ScrollArea(AutoScrollbarFrame):
+    def __init__(self, parent):
+        super().__init__(parent, fg_color="transparent", corner_radius=0)
+        self._floor = ctk.CTkFrame(self, width=0, height=0, fg_color="transparent")
+        self._floor.pack(side="left", fill="y")
+        self._shown = []
+
+    def _fit_frame_dimensions_to_canvas(self, event):
+        self._floor.configure(height=event.height)
+        super()._fit_frame_dimensions_to_canvas(event)
+
+    def _fit(self, event=None):
+        super()._fit(event)
         if self.pack_slaves() != self._shown:
             self._shown = self.pack_slaves()
             self._parent_canvas.yview_moveto(0)
@@ -338,9 +349,10 @@ class SideCard(ctk.CTkFrame):
         return label
 
 
-class CheckList(ctk.CTkScrollableFrame):
+class CheckList(AutoScrollbarFrame):
     def __init__(self, parent):
         super().__init__(parent, **CARD_STYLE)
+        self._parent_frame.grid_columnconfigure(1, minsize=CARD_STYLE["corner_radius"] + CARD_STYLE["border_width"])
 
 
 class CheckGroup(ctk.CTkFrame):
