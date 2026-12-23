@@ -1,6 +1,6 @@
 import customtkinter as ctk
 
-from patcher.ui.widgets import ScrollArea, tinted
+from patcher.ui.widgets import CheckList, ScrollArea, tinted
 
 
 def test_tinted_darkens_a_color_towards_black():
@@ -34,3 +34,22 @@ def test_scroll_area_scrolls_only_a_page_taller_than_itself(tk_root):
     tall = (area._scrollbar.winfo_manager(), area._parent_canvas.yview()[1])
 
     assert (short, tall) == (("", True), ("grid", 1.0))
+
+
+def test_check_list_shows_its_scrollbar_only_when_needed_and_keeps_its_right_margin(tk_root):
+    tk_root.geometry("300x200")
+    tk_root.deiconify()
+    check_list = CheckList(tk_root)
+    check_list.pack(fill="both", expand=True)
+    canvas = check_list._parent_canvas
+
+    ctk.CTkFrame(check_list, height=50).pack()
+    tk_root.update()
+    right_margin = check_list._parent_frame.winfo_width() - canvas.winfo_x() - canvas.winfo_width()
+    short = (check_list._scrollbar.winfo_manager(), right_margin == canvas.winfo_x() > 0)
+
+    ctk.CTkFrame(check_list, height=600).pack()
+    tk_root.update()
+    tall = check_list._scrollbar.winfo_manager()
+
+    assert (short, tall) == (("", True), "grid")
