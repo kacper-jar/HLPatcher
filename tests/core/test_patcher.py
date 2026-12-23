@@ -1,8 +1,10 @@
 import errno
 import logging
+import os
 import shutil
 import subprocess
 import zipfile
+from contextlib import nullcontext
 from dataclasses import replace
 from datetime import datetime, timezone
 from pathlib import Path
@@ -132,7 +134,7 @@ def test_starts_from_an_empty_working_dir_with_a_venv_for_the_build_tools(mock_p
     make_patcher().run([])
 
     assert list(working_dir.iterdir()) == []
-    assert mock_run_command.commands == [
+    assert mock_run_command.commands[1:] == [
         (["python3", "-m", "venv", str(working_dir / "buildvenv")], None),
         ([str(working_dir / "buildvenv" / "bin" / "pip"), "install", "-r",
           str(mock_patch_context.script_dir / "requirements-buildvenv.txt")], None),
@@ -145,7 +147,7 @@ def test_venv_is_created_from_the_standalone_python_when_provided(mock_patch_con
 
     patcher.run([])
 
-    assert mock_run_command.commands[0] == (
+    assert mock_run_command.commands[1] == (
         [str(standalone_python), "-m", "venv", str(mock_patch_context.working_dir / "buildvenv")], None
     )
 
@@ -157,6 +159,34 @@ def test_removes_the_working_dir_afterwards_unless_told_to_keep_it(mock_patch_co
     make_patcher().run(games)
 
     assert mock_patch_context.working_dir.exists() is keep
+
+
+@pytest.mark.parametrize("error", [None, RuntimeError("Build failed")], ids=["finished", "failed"])
+def test_keeps_the_mac_awake_only_while_patching(games, make_patcher, actions, mocker, mock_run_command, error):
+    processes = []
+    awake = []
+
+    def popen(cmd, *args, **kwargs):
+        if cmd[0] != "caffeinate":
+            return mock_run_command(cmd, *args, **kwargs)
+        processes.append(REAL_POPEN(cmd, *args, **kwargs))
+        return processes[-1]
+
+    def build(context, game, comp):
+        awake.append(processes[0].poll() is None)
+        if error:
+            raise error
+
+    mocker.patch("subprocess.Popen", side_effect=popen)
+    actions["build"] = build
+
+    with pytest.raises(RuntimeError, match="Build failed") if error else nullcontext():
+        make_patcher().run(games)
+
+    [process] = processes
+    assert process.args == ["caffeinate", "-i", "-w", str(os.getpid())]
+    assert set(awake) == {True}
+    assert process.returncode is not None
 
 
 def test_a_failing_step_ends_the_run(games, make_patcher, actions, events):
