@@ -2,12 +2,14 @@ import logging
 import threading
 import time
 import tkinter
+from types import SimpleNamespace
+
 import customtkinter as ctk
 
 import pytest
 
 from patcher.app import App
-from patcher.core import AppConfig, EngineType, Game, UpdateInfo
+from patcher.core import AppConfig, DiskSpace, EngineType, Game, UpdateInfo
 from patcher.ui import PageRoute
 
 RELEASE_URL = "https://github.com/kacper-jar/HLPatcher/releases/tag/3.3.0"
@@ -358,14 +360,14 @@ def patching_page(app, mocker):
     return page
 
 
-def press(app, key):
+def press(app, dialog, key):
     def buttons(widget):
         for child in widget.winfo_children():
             if isinstance(child, ctk.CTkButton):
                 yield child
             yield from buttons(child)
 
-    next(button for button in buttons(app._quit_dialog) if button.cget("text") == app.i18n.t(key)).invoke()
+    next(button for button in buttons(dialog) if button.cget("text") == app.i18n.t(key)).invoke()
 
 
 def test_quitting_while_patching_asks_first_and_can_be_called_off(app, patching_page):
@@ -375,7 +377,7 @@ def test_quitting_while_patching_asks_first_and_can_be_called_off(app, patching_
     assert app._quit_dialog is dialog
     assert not patching_page.patcher.stopped.is_set()
 
-    press(app, "quit_confirm_keep")
+    press(app, dialog, "quit_confirm_keep")
 
     assert not dialog.winfo_exists()
     assert patching_page.is_patching()
@@ -390,7 +392,7 @@ def test_quitting_while_patching_waits_for_the_patcher_to_stop(app, patching_pag
     page = patching_page
     app.tk.call("::tk::mac::Quit")
 
-    press(app, "btn_quit")
+    press(app, app._quit_dialog, "btn_quit")
 
     assert run_until(app, lambda: closed(app))
     assert page.patcher.stopped.is_set()
@@ -410,3 +412,64 @@ def test_an_error_in_the_interface_goes_to_the_log(app, caplog):
     record, = caplog.records
     assert record.getMessage() == "Unhandled error in the interface"
     assert record.exc_info[1].args == ("the page lost its game list",)
+
+
+@pytest.fixture
+def options_page(app, library, mocker, tmp_path):
+    mocker.patch("pathlib.Path.home", return_value=tmp_path)
+    mocker.patch("shutil.disk_usage", return_value=SimpleNamespace(free=2_000_000_000))
+    mocker.patch.object(DiskSpace, "available", 2_100_000_000)
+    install(library, *HALF_LIFE_2)
+    with open(library / "Half-Life 2" / "hl2" / "hl2_pak.vpk", "wb") as f:
+        f.truncate(1_000_000_000)
+    open_library(app, library)
+    app.router.go_next()
+    assert app.router.current_page_key == PageRoute.OPTIONS
+    return app.router.get_current_page()
+
+
+def open_dialogs(app):
+    return [widget for widget in app.winfo_children() if isinstance(widget, ctk.CTkToplevel)]
+
+
+def test_patching_is_blocked_until_it_fits_on_the_disk_with_the_backup(app, options_page, mocker):
+    app.router.go_next()
+
+    [dialog] = open_dialogs(app)
+    assert app.i18n.t("low_space_desc", needed="2.7", free="2.1") in label_texts(dialog)
+
+    press(app, dialog, "btn_close")
+    assert open_dialogs(app) == []
+    assert app.router.current_page_key == PageRoute.OPTIONS
+
+    mocker.patch("shutil.disk_usage", return_value=SimpleNamespace(free=2_700_000_000))
+    app.router.go_next()
+    assert open_dialogs(app) == []
+    assert app.router.current_page_key == PageRoute.LIMITATIONS
+
+
+@pytest.mark.parametrize(("key", "shown"), [
+    ("btn_back", PageRoute.OPTIONS),
+    ("btn_proceed", PageRoute.LIMITATIONS),
+], ids=["back", "proceed"])
+def test_asks_whether_to_go_on_when_only_macos_could_make_enough_room(app, options_page, mocker, key, shown):
+    mocker.patch.object(DiskSpace, "available", 3_500_000_000)
+
+    app.router.go_next()
+
+    [dialog] = open_dialogs(app)
+    assert app.router.current_page_key == PageRoute.OPTIONS
+    assert app.i18n.t("tight_space_desc", needed="2.7", free="2.0", extra="1.5") in label_texts(dialog)
+
+    press(app, dialog, key)
+    assert open_dialogs(app) == []
+    assert app.router.current_page_key == shown
+
+
+def test_patching_goes_on_when_it_fits_without_the_backup(app, options_page):
+    options_page._backup_var.set(False)
+
+    app.router.go_next()
+
+    assert open_dialogs(app) == []
+    assert app.router.current_page_key == PageRoute.LIMITATIONS

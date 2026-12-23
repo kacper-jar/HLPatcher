@@ -18,6 +18,7 @@ from pathlib import Path
 
 import patcher
 from patcher.core.command_executor import CommandExecutor
+from patcher.core.constants import GIGABYTE
 from patcher.core.models import AppConfig, Game, PatchContext, StepRecord
 from patcher.core.session_log import SessionLog
 
@@ -33,7 +34,6 @@ SKIPPED_FOLDERS = {".git", "buildvenv"}
 MAX_TREE_ENTRIES = 100_000
 MAX_BINARIES = 500
 MACH_O_MAGICS = {bytes.fromhex(magic) for magic in ("feedface", "feedfacf", "cefaedfe", "cffaedfe", "cafebabe")}
-GIGABYTE = 1024 ** 3
 
 
 class FailureReport:
@@ -216,7 +216,7 @@ class FailureReport:
             f"macOS: {self._run('sw_vers', '-productVersion')} ({self._run('sw_vers', '-buildVersion')})",
             f"Model: {self._run('sysctl', '-n', 'hw.model')}",
             f"Chip: {self._run('sysctl', '-n', 'machdep.cpu.brand_string')}",
-            f"Memory: {int(memory) / GIGABYTE:.0f} GB" if memory.isdigit() else f"Memory: {memory}",
+            f"Memory: {int(memory) / 1024 ** 3:.0f} GB" if memory.isdigit() else f"Memory: {memory}",
             f"Running under Rosetta: {self._run('sysctl', '-n', 'sysctl.proc_translated') == '1'}",
             f"Rosetta installed: {self._run('arch', '-x86_64', '/usr/bin/true') == ''}",
         ]

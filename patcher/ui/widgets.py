@@ -419,10 +419,10 @@ class Footer(ctk.CTkFrame):
         self.rowconfigure(0, weight=1)
 
 
-class ConfirmDialog(ctk.CTkToplevel):
-    def __init__(self, parent, title: str, text: str, confirm: str, cancel: str, on_confirm):
+class WarningDialog(ctk.CTkToplevel):
+    def __init__(self, parent, title: str, text: str, close: str):
         super().__init__(parent)
-        self._on_confirm = on_confirm
+        self._parent = parent
 
         self.title("HLPatcher")
         self.resizable(False, False)
@@ -434,17 +434,27 @@ class ConfirmDialog(ctk.CTkToplevel):
         ctk.CTkLabel(self, text=title, font=ctk.CTkFont(weight="bold"), **style).pack(fill="x", padx=20, pady=(16, 5))
         ctk.CTkLabel(self, text=text, **style).pack(fill="x", padx=20)
 
-        footer = Footer(self)
-        footer.pack(fill="x")
-        footer.columnconfigure(0, weight=1)
-        SecondaryButton(footer, confirm, self._confirm).grid(row=0, column=0, sticky="e")
-        PrimaryButton(footer, cancel, self.destroy).grid(row=0, column=1, padx=(8, 20))
+        self._footer = Footer(self)
+        self._footer.pack(fill="x")
+        self._footer.columnconfigure(0, weight=1)
+        PrimaryButton(self._footer, close, self.destroy).grid(row=0, column=1, padx=(8, 20))
 
-        self.update_idletasks()
-        x = parent.winfo_rootx() + (parent.winfo_width() - self.winfo_reqwidth()) // 2
-        y = parent.winfo_rooty() + (parent.winfo_height() - self.winfo_reqheight()) // 2
-        self.geometry(f"+{x}+{y}")
+        self._center()
         self.focus_force()
+
+    def _center(self):
+        self.update_idletasks()
+        x = self._parent.winfo_rootx() + (self._parent.winfo_width() - self.winfo_reqwidth()) // 2
+        y = self._parent.winfo_rooty() + (self._parent.winfo_height() - self.winfo_reqheight()) // 2
+        self.geometry(f"+{x}+{y}")
+
+
+class ConfirmDialog(WarningDialog):
+    def __init__(self, parent, title: str, text: str, confirm: str, cancel: str, on_confirm):
+        super().__init__(parent, title, text, close=cancel)
+        self._on_confirm = on_confirm
+        SecondaryButton(self._footer, confirm, self._confirm).grid(row=0, column=0, sticky="e")
+        self._center()
 
     def _confirm(self):
         self.destroy()

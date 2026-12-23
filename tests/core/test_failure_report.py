@@ -7,6 +7,7 @@ import sys
 import zipfile
 from datetime import datetime, timedelta
 from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
 
@@ -260,16 +261,18 @@ def test_describes_the_mac_and_its_build_tools(text):
 def test_reads_the_mac_from_its_system_tools(tmp_path, mocker, rosetta):
     mocker.patch("pathlib.Path.home", return_value=tmp_path)
     mocker.patch("patcher.core.failure_report.subprocess.run", side_effect=fake_system(rosetta))
+    mocker.patch("shutil.disk_usage", return_value=SimpleNamespace(free=31_900_000_000, total=245_100_000_000))
 
     text = write_without_a_patch_run(tmp_path)["report.txt"]
 
-    assert section(text, "Machine").splitlines()[:6] == [
+    assert section(text, "Machine").splitlines()[:7] == [
         "macOS: 27.0.1 (sw_vers: unknown option <exit code 1>)",
         "Model: Mac15,12",
         "Chip: Apple M3",
         "Memory: 16 GB",
         "Running under Rosetta: False",
         f"Rosetta installed: {rosetta}",
+        "System disk: 31.9 GB free of 245.1 GB (/)",
     ]
     assert re.search(r"^  perl: \S+, This is perl 5, version 34", section(text, "Toolchain"), re.M)
 

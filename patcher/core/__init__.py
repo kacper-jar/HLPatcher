@@ -1,7 +1,9 @@
 from .constants import (
     DONATE_URL,
+    GIGABYTE,
     ISSUES_URL,
     LATEST_RELEASE_API_URL,
+    MEGABYTE,
     PATCHING_ISSUE_URL,
     RELEASES_URL,
     THANKS_URL,
@@ -33,6 +35,7 @@ from .models import (
     GuideStepConfig
 )
 from .command_executor import CommandExecutor
+from .disk_space import DiskSpace
 from .updater import Updater
 from .game_detector import GameDetector
 from .guide_registry import GuideRegistry
@@ -72,8 +75,11 @@ __all__ = [
     "THANKS_URL",
     "TRANSLATE_URL",
     "DONATE_URL",
+    "MEGABYTE",
+    "GIGABYTE",
     "Updater",
     "CommandExecutor",
+    "DiskSpace",
     "StepConfig",
     "GitFetchStepConfig",
     "UrlFetchStepConfig",
