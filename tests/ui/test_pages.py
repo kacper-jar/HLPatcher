@@ -369,11 +369,16 @@ def test_selection_saves_the_checked_components_and_needs_at_least_one(selection
     checkbox(selection_page, "Source (Half-Life 2)").toggle()
     selection_page.on_leave()
     assert app.context.selected_components == [library_games["half-life"]]
-    assert selection_page.can_go_next() is True
+    assert (selection_page.can_go_next(), app.footer.next_enabled) == (True, True)
 
     checkbox(selection_page, "GoldSrc (Half-Life)").toggle()
+    assert (selection_page.can_go_next(), app.footer.next_enabled) == (False, False)
 
-    assert selection_page.can_go_next() is False
+    selection_page.on_enter()
+    assert app.footer.next_enabled is False
+
+    checkbox(selection_page, "  Half-Life").toggle()
+    assert app.footer.next_enabled is True
 
 
 def choose_stable_without_backup(page):
