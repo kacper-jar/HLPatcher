@@ -2,6 +2,7 @@ import contextlib
 import logging
 import os
 import signal
+import socket
 import subprocess
 import sys
 import textwrap
@@ -284,6 +285,15 @@ def test_commands_never_wait_for_the_terminal(executor, terminal_input):
     result = executor.run(["sh", "-c", "[ /dev/stdin -ef /dev/null ] && echo \"$GIT_TERMINAL_PROMPT\""], capture=True)
 
     assert result.stdout == "0\n"
+
+
+def test_git_gives_up_on_a_download_that_stalls(executor, background, monkeypatch, tmp_path):
+    monkeypatch.setattr("patcher.core.command_executor.GIT_STALL_SECONDS", 1)
+    with socket.create_server(("127.0.0.1", 0)) as silent_server:
+        url = f"http://127.0.0.1:{silent_server.getsockname()[1]}/source-engine"
+        clone = background.submit(executor.run, ["git", "clone", url, str(tmp_path / "source-engine")])
+        with pytest.raises(subprocess.CalledProcessError, match="Operation too slow"):
+            clone.result(timeout=10)
 
 
 @pytest.mark.parametrize(("suppress", "warnings"), [(True, 0), (False, 1)], ids=["suppressed", "shown"])
