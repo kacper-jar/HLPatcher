@@ -97,16 +97,16 @@ def test_plans_copies_of_the_games_and_leaves_the_originals_untouched(games, pla
     ([], [], (0, 0)),
     (["half-life", "opposing-force"], [], (1 + 1 + 1, 350 + 60 + 60 + 150)),
     (["half-life"], ["goldsrc-engine"], (1, 60 + 150)),
-    (["half-life-2", "half-life-2-lost-coast"], [], (3 + 3 + 9, 25 + 25 + 1500 + 150)),
-    (["half-life", "half-life-2-deathmatch"], [], (1 + 1 + 3 + 9, 350 + 60 + 25 + 1500 + 150)),
+    (["half-life-2", "half-life-2-lost-coast"], [], (3 + 3 + 7, 25 + 25 + 1500 + 150)),
+    (["half-life", "half-life-2-deathmatch"], [], (1 + 1 + 3 + 7, 350 + 60 + 25 + 1500 + 150)),
 ], ids=["nothing", "mods-with-engine", "engine-already-patched", "source-games", "both-engines"])
 def test_estimates_minutes_and_megabytes(planner, select, selected, patched, expected):
     assert planner(patched).estimate(select(*selected)) == expected
 
 
 @pytest.mark.parametrize(("engines", "expected"), [
-    (["source-engine", "source-engine"], (3 + 3 + 9, 25 + 25 + 1500 + 150)),
-    (["source-engine", "source-engine-anniversary"], (3 + 3 + 9 + 9, 25 + 25 + 1500 + 2100 + 150)),
+    (["source-engine", "source-engine"], (3 + 3 + 7, 25 + 25 + 1500 + 150)),
+    (["source-engine", "source-engine-anniversary"], (3 + 3 + 7 + 7, 25 + 25 + 1500 + 2100 + 150)),
 ], ids=["same-engine", "two-engines"])
 def test_counts_the_source_engine_build_once_per_engine(tmp_path, make_component, engines, expected):
     components = [make_component(f"Game {index}", f"game{index}", estimated_patch_time=3,
