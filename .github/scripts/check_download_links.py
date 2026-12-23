@@ -1,3 +1,4 @@
+import http.client
 import json
 import sys
 import tempfile
@@ -28,7 +29,7 @@ def check(url, sha256, folder):
         try:
             download_verified(url, folder / "download", sha256, lambda: None)
             return None
-        except (OSError, ValueError) as error:
+        except (OSError, ValueError, http.client.HTTPException) as error:
             if attempt == ATTEMPTS:
                 return str(error)
             time.sleep(RETRY_WAIT_SECONDS)

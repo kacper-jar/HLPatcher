@@ -104,6 +104,12 @@ def test_git_fetcher_skips_an_existing_checkout(step_context, fetch, mock_run_co
 
 class DownloadHandler(http.server.BaseHTTPRequestHandler):
     def do_GET(self):
+        if self.path == "/cut-off.zip":
+            self.send_response(200)
+            self.send_header("Transfer-Encoding", "chunked")
+            self.end_headers()
+            self.wfile.write(b"400\r\nfonts")
+            return
         if self.path not in self.server.files:
             self.send_error(404)
             return
@@ -164,6 +170,15 @@ def test_url_fetcher_moves_on_to_the_next_mirror(step_context, fetch, download_s
     mirror = serve(download_server, "/mirror.zip", [b"fonts"])
 
     fetch(UrlFetcherStep, url_config(missing, hashlib.sha256(b"fonts").hexdigest(), mirrors=[tampered, mirror]))
+
+    assert (step_context.working_dir / "dejavu-fonts" / "archive.tmp").read_bytes() == b"fonts"
+
+
+def test_url_fetcher_moves_on_when_a_chunked_download_is_cut_off(step_context, fetch, download_server):
+    mirror = serve(download_server, "/mirror.zip", [b"fonts"])
+    cut_off = mirror.replace("mirror", "cut-off")
+
+    fetch(UrlFetcherStep, url_config(cut_off, hashlib.sha256(b"fonts").hexdigest(), mirrors=[mirror]))
 
     assert (step_context.working_dir / "dejavu-fonts" / "archive.tmp").read_bytes() == b"fonts"
 
