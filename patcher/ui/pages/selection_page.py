@@ -43,10 +43,10 @@ class SelectionPage(BasePage):
         for game in games:
             self._add_game(game)
 
-        self._update_estimations()
+        self._on_selection_changed()
 
     def _add_game(self, game: Game):
-        group = CheckGroup(self._list, game.name, self._update_estimations)
+        group = CheckGroup(self._list, game.name, self._on_selection_changed)
         for component in game.components:
             if not component.auto_select:
                 status = "" if component.needs_patch else self._app.i18n.t("selection_already_patched")
@@ -54,10 +54,11 @@ class SelectionPage(BasePage):
                 choice = group.add(f"{component.name}{status}", component.needs_patch, checked)
                 self._choices.append((component, choice))
 
-    def _update_estimations(self):
+    def _on_selection_changed(self):
         total_mins, total_mb = self._planner.estimate(self._selected_components())
         self._time_label.configure(text=self._estimate_text("selection_time_est", mins=total_mins))
         self._space_label.configure(text=self._estimate_text("selection_space_est", mb=total_mb))
+        self._app.footer.set_next_enabled(self.can_go_next())
 
     def _estimate_text(self, key: str, **values) -> str:
         return re.sub(r"([:：])\s*", "\\1\n", self._app.i18n.t(key, **values), count=1)
