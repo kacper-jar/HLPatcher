@@ -1,4 +1,5 @@
 import hashlib
+import http.client
 import logging
 import re
 import tempfile
@@ -52,7 +53,7 @@ class UrlFetcherStep(BaseStep):
             try:
                 download_verified(url, destination, step_config.sha256, self.context.executor.raise_if_stopped)
                 return
-            except (OSError, ValueError) as error:
+            except (OSError, ValueError, http.client.HTTPException) as error:
                 if number == len(urls):
                     raise RuntimeError(f"Couldn't download {destination.name}: {error}") from error
                 logger.warning(f"Download from {url} failed, trying the next link: {error}")
