@@ -2,6 +2,7 @@ import errno
 import logging
 import os
 import shutil
+import subprocess
 from collections.abc import Callable
 from datetime import datetime
 from pathlib import Path
@@ -54,6 +55,14 @@ class Patcher:
         )
 
     def run(self, selected_games: list[Game]):
+        caffeinate = subprocess.Popen(["caffeinate", "-i", "-w", str(os.getpid())])
+        try:
+            self._patch(selected_games)
+        finally:
+            caffeinate.terminate()
+            caffeinate.wait()
+
+    def _patch(self, selected_games: list[Game]):
         self._create_backup(selected_games)
         self._prepare_environment()
 
