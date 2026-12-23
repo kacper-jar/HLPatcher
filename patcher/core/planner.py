@@ -2,7 +2,7 @@ from dataclasses import replace
 
 from patcher.core.models import Component, EngineType, Game
 
-SOURCE_ENGINE_BUILD_MINUTES = 9
+SOURCE_ENGINE_BUILD_MINUTES = 7
 SOURCE_ENGINE_BUILD_SPACE_MB = 1500
 ANNIVERSARY_ENGINE_BUILD_SPACE_MB = 2100
 BUILD_TOOLS_SPACE_MB = 150

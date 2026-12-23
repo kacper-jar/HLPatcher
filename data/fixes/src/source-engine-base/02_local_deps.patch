@@ -1,6 +1,6 @@
 --- source-engine-working/build_deps.py	1970-01-01 01:00:00
 +++ source-engine-local-deps/build_deps.py	2025-11-30 14:45:49
-@@ -0,0 +1,315 @@
+@@ -0,0 +1,322 @@
 +import os
 +import platform
 +import shutil
@@ -13,6 +13,7 @@
 +SRC_DIR = os.path.join(THIRDPARTY_DIR, 'src')
 +INSTALL_DIR = os.path.join(THIRDPARTY_DIR, 'install')
 +PREFIX = INSTALL_DIR
++JOBS = f'-j{os.cpu_count()}'
 +
 +ARCHIVES = {
 +    'libedit': 'libedit-20251016-3.1.tar.gz',
@@ -83,6 +84,7 @@
 +    src_dir = extract('libedit')
 +    args = ['./configure'] + get_std_configure_args()
 +    run_command(args, src_dir)
++    run_command(['make', JOBS], src_dir)
 +    run_command(['make', 'install'], src_dir)
 +
 +
@@ -93,7 +95,7 @@
 +    src_dir = extract('libpng')
 +    args = ['./configure'] + get_std_configure_args()
 +    run_command(args, src_dir)
-+    run_command(['make'], src_dir)
++    run_command(['make', JOBS], src_dir)
 +    run_command(['make', 'install'], src_dir)
 +
 +
@@ -106,6 +108,7 @@
 +    if not os.path.exists(os.path.join(src_dir, 'configure')):
 +        run_command(['./autogen.sh'], src_dir)
 +    run_command(args, src_dir)
++    run_command(['make', JOBS], src_dir)
 +    run_command(['make', 'install'], src_dir)
 +
 +
@@ -127,7 +130,7 @@
 +        '--with-system-libdir=/usr/lib'
 +    ] + get_std_configure_args()
 +    run_command(args, src_dir)
-+    run_command(['make'], src_dir)
++    run_command(['make', JOBS], src_dir)
 +    run_command(['make', 'install'], src_dir)
 +    
 +    pkg_config_link = os.path.join(PREFIX, 'bin', 'pkg-config')
@@ -191,7 +194,7 @@
 +    env['PKG_CONFIG'] = os.path.join(PREFIX, 'bin', 'pkg-config')
 +    env['PKG_CONFIG_PATH'] = os.path.join(PREFIX, 'lib', 'pkgconfig')
 +    run_command(args, src_dir, env=env)
-+    run_command(['make'], src_dir, env=env)
++    run_command(['make', JOBS], src_dir, env=env)
 +    run_command(['make', 'install'], src_dir, env=env)
 +
 +
@@ -206,6 +209,7 @@
 +    
 +    cmd = ['./configure'] + args
 +    run_command(cmd, src_dir)
++    run_command(['make', JOBS], src_dir)
 +    run_command(['make', 'install'], src_dir)
 +
 +
@@ -216,6 +220,7 @@
 +    src_dir = extract('libjpeg')
 +    args = ['./configure'] + get_std_configure_args()
 +    run_command(args, src_dir)
++    run_command(['make', JOBS], src_dir)
 +    run_command(['make', 'install'], src_dir)
 +
 +
@@ -226,6 +231,7 @@
 +    src_dir = extract('zlib')
 +    args = ['./configure', f'--prefix={PREFIX}']
 +    run_command(args, src_dir)
++    run_command(['make', JOBS], src_dir)
 +    run_command(['make', 'install'], src_dir)
 +
 +
@@ -254,7 +260,7 @@
 +    ]
 +
 +    run_command(args, src_dir)
-+    run_command(['make', '-j4'], src_dir)
++    run_command(['make', JOBS], src_dir)
 +    run_command(['make', 'install_sw'], src_dir)
 +
 +
@@ -290,6 +296,7 @@
 +        ]
 +    
 +    run_command(args, src_dir)
++    run_command(['make', JOBS], src_dir)
 +    run_command(['make', 'install'], src_dir)
 +
 +
