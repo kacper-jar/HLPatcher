@@ -14,6 +14,8 @@ logger = logging.getLogger(__name__)
 OUTPUT_LOGGER = "patcher.output"
 OUTPUT_TAIL_LINES = 200
 OUTPUT_GRACE_SECONDS = 2
+GIT_MIN_BYTES_PER_SECOND = 1000
+GIT_STALL_SECONDS = 30
 ERROR_LINE = re.compile(r"error:|fatal:|failed|HTTP Error|CMake Error|^ld: (?!warning)", re.IGNORECASE)
 SUMMARY_LINE = re.compile(
     r"^\s|^-> |^Traceback|CalledProcessError|^Waf: |^Build failed|^FAILED: |^Failed to build dependencies|"
@@ -80,6 +82,8 @@ class CommandExecutor:
             env = os.environ.copy()
             env["PATH"] = f"{self.venv_dir / 'bin'}:{env.get('PATH', '')}"
             env["GIT_TERMINAL_PROMPT"] = "0"
+            env["GIT_HTTP_LOW_SPEED_LIMIT"] = str(GIT_MIN_BYTES_PER_SECOND)
+            env["GIT_HTTP_LOW_SPEED_TIME"] = str(GIT_STALL_SECONDS)
             if self.suppress_warnings:
                 env["CCC_OVERRIDE_OPTIONS"] = "# +-w"
 
