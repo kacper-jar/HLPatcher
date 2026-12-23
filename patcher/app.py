@@ -7,11 +7,15 @@ import customtkinter as ctk
 
 import patcher
 from patcher.core import (
+    GIGABYTE,
+    MEGABYTE,
     AppConfig,
+    DiskSpace,
     GameDetector,
     GuideRegistry,
     I18n,
     PatchContext,
+    Patcher,
     Planner,
     UpdateInfo,
     Updater,
@@ -24,6 +28,7 @@ from patcher.ui import (
     PageRoute,
     Router,
     ScrollArea,
+    WarningDialog,
     apply_theme,
 )
 
@@ -128,6 +133,12 @@ class App(ctk.CTk):
             if Planner(self.context.games).find_missing_dependencies(self.context.selected_components):
                 return PageRoute.HL2_REQUIRED
 
+        if current_key == PageRoute.OPTIONS:
+            needed, disk = self._needed_space(), DiskSpace(self.context.working_dir.parent)
+            if needed > disk.free:
+                self._show_low_space(needed, disk)
+                return PageRoute.HALT
+
         if current_key == PageRoute.WELCOME:
             if self._update_results is not None:
                 try:
@@ -143,6 +154,27 @@ class App(ctk.CTk):
                 return PageRoute.UPDATE_AVAILABLE
 
         return None
+
+    def _needed_space(self) -> int:
+        context = self.context
+        planner = Planner(context.games)
+        needed = planner.estimate(context.selected_components)[1] * MEGABYTE
+        if context.create_backup:
+            needed += sum(Patcher.backup_space(game) for game in planner.plan(context.selected_components))
+        return needed
+
+    def _show_low_space(self, needed: int, disk: DiskSpace):
+        t = self.i18n.t
+        gigabytes = lambda size: f"{size / GIGABYTE:.1f}"
+        if needed > disk.available:
+            desc = t("low_space_desc", needed=gigabytes(needed), free=gigabytes(disk.available))
+            dialog = WarningDialog(self, t("low_space_title"), desc, close=t("btn_close"))
+        else:
+            desc = t("tight_space_desc", needed=gigabytes(needed), free=gigabytes(disk.free),
+                     extra=gigabytes(disk.available - disk.free))
+            dialog = ConfirmDialog(self, t("tight_space_title"), desc, confirm=t("btn_proceed"), cancel=t("btn_back"),
+                                   on_confirm=lambda: self.router.show_page(PageRoute.LIMITATIONS))
+        dialog.grab_set()
 
     def _on_quit(self):
         if self._quitting:

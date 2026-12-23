@@ -1,4 +1,3 @@
-import errno
 import logging
 import os
 import shutil
@@ -44,6 +43,22 @@ class Patcher:
 
     def count_components(self, selected_games: list[Game]) -> int:
         return sum(1 for g in selected_games for c in g.components if c.needs_patch)
+
+    @staticmethod
+    def backup_folder(game: Game) -> Path:
+        return Path.home() / "Documents" / f"{game.name} backup ({datetime.now().strftime('%Y-%m-%d')})"
+
+    @classmethod
+    def find_backup(cls, game: Game) -> Path | None:
+        folder = cls.backup_folder(game)
+        return next((path for path in (folder, folder.with_name(f"{folder.name}.zip")) if path.exists()), None)
+
+    @classmethod
+    def backup_space(cls, game: Game) -> int:
+        if cls.find_backup(game):
+            return 0
+        files = (Path(root) / name for root, _, names in os.walk(game.path, followlinks=True) for name in names)
+        return sum(file.stat().st_size for file in files if file.exists())
 
     def create_step_context(self) -> StepContext:
         return StepContext(
@@ -102,33 +117,18 @@ class Patcher:
 
         self._notify_stage("backup")
         logger.info("Creating backups...")
-        date_str = datetime.now().strftime("%Y-%m-%d")
         for game in games_to_backup:
             self.executor.raise_if_stopped()
-            folder = Path.home() / "Documents" / f"{game.name} backup ({date_str})"
-            archive = folder.with_name(f"{folder.name}.zip")
-            existing = next((path for path in (folder, archive) if path.exists()), None)
+            existing = self.find_backup(game)
             if existing:
                 logger.info(f"Keeping the existing backup at {existing}")
                 continue
 
-            backup_dest = archive if self._context.compress_backup else folder
+            folder = self.backup_folder(game)
+            backup_dest = folder.with_name(f"{folder.name}.zip") if self._context.compress_backup else folder
             incomplete_dest = backup_dest.with_name(f"{folder.name} (incomplete){backup_dest.suffix}")
             shutil.rmtree(incomplete_dest, ignore_errors=True)
             backup_dest.parent.mkdir(parents=True, exist_ok=True)
-            required = sum(
-                (Path(root) / name).stat().st_size
-                for root, _, files in os.walk(game.path, followlinks=True)
-                for name in files
-            )
-            free = shutil.disk_usage(backup_dest.parent).free
-            if free < required:
-                raise OSError(
-                    errno.ENOSPC,
-                    f"Not enough disk space to back up {game.name} "
-                    f"({required:,} bytes required, {free:,} bytes available)",
-                    str(backup_dest),
-                )
             logger.info(f"Backing up {game.path} to {backup_dest}")
             if self._context.compress_backup:
                 self.executor.run(["ditto", "-c", "-k", "--sequesterRsrc", "--keepParent", str(game.path),

@@ -1,4 +1,3 @@
-import errno
 import logging
 import os
 import shutil
@@ -8,7 +7,6 @@ from contextlib import nullcontext
 from dataclasses import replace
 from datetime import datetime, timezone
 from pathlib import Path
-from types import SimpleNamespace
 from zoneinfo import ZoneInfo
 
 import pytest
@@ -380,20 +378,19 @@ def test_a_backup_from_the_same_day_is_kept_whatever_its_format(mock_patch_conte
     assert [backup.name for backup in documents.iterdir()] == first
 
 
-def test_insufficient_disk_space_stops_before_copying_or_patching(mock_patch_context, games, make_patcher, documents,
-                                                                  patched_launcher, mocker, events):
-    mock_patch_context.create_backup = True
-    required = patched_launcher.stat().st_size
-    disk_usage = mocker.patch("shutil.disk_usage", return_value=SimpleNamespace(free=required - 1))
-    copytree = mocker.patch("shutil.copytree")
+@pytest.mark.parametrize(("backup", "expected"), [
+    (None, len(b"valve launcher")),
+    ("Half-Life backup (2026-09-27)", 0),
+    ("Half-Life backup (2026-09-27).zip", 0),
+    ("Half-Life backup (2026-09-26)", len(b"valve launcher")),
+], ids=["no-backup", "folder", "zip", "older-backup"])
+def test_a_backup_needs_the_size_of_the_game_unless_there_is_one_from_today(games, documents, patched_launcher, backup,
+                                                                            expected):
+    (patched_launcher.parent / "broken_link").symlink_to("missing")
+    if backup:
+        (documents / backup).mkdir(parents=True)
 
-    with pytest.raises(OSError, match="Not enough disk space to back up Half-Life") as error:
-        make_patcher().run([games[0]])
-
-    assert error.value.errno == errno.ENOSPC
-    disk_usage.assert_called_once_with(documents)
-    copytree.assert_not_called()
-    assert events == [("stage", "backup")]
+    assert Patcher.backup_space(games[0]) == expected
 
 
 def test_a_backup_cut_short_is_made_again_on_the_next_run(mock_patch_context, games, make_patcher, documents,
