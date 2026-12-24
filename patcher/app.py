@@ -44,8 +44,11 @@ class App(ctk.CTk):
         self._quit_dialog: ConfirmDialog | None = None
 
         self.title("HLPatcher")
-        self.geometry("720x560")
-        self.minsize(720, 560)
+        width, height = 720, 560
+        x = (self.winfo_screenwidth() - width) // 2
+        y = (self.winfo_screenheight() - height) // 3
+        self.geometry(f"{width}x{height}+{x}+{y}")
+        self.minsize(width, height)
         self.resizable(False, False)
         self.protocol("WM_DELETE_WINDOW", self._on_quit)
         self.createcommand("::tk::mac::Quit", self._on_quit)

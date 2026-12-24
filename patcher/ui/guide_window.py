@@ -15,7 +15,10 @@ class BaseGuideWindow(ctk.CTkToplevel):
         self._app = app
 
         self.title(title)
-        self.geometry(f"{width}x{height}")
+        main = parent.winfo_toplevel()
+        x = main.winfo_rootx() + (main.winfo_width() - width) // 2
+        y = main.winfo_rooty() + (main.winfo_height() - height) // 2
+        self.geometry(f"{width}x{height}+{x}+{y}")
         self.minsize(width, height)
         self.resizable(False, False)
 
