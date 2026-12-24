@@ -6,10 +6,27 @@ on:
       - '*'
 
 jobs:
+  version:
+    name: Check Version
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v6
+
+      - name: Compare the tag with the version in patcher.sh
+        run: |
+          version=$(sed -n 's/^HLPATCHER_VERSION="\(.*\)"$/\1/p' patcher.sh)
+          if [ "$version" != "$GITHUB_REF_NAME" ]; then
+            echo "::error file=patcher.sh::The tag is $GITHUB_REF_NAME, but HLPATCHER_VERSION is $version"
+            exit 1
+          fi
+
   test:
+    needs: version
     uses: ./.github/workflows/tests.yml
 
   build:
+    needs: version
     uses: ./.github/workflows/check_builds.yml
 
   release:
