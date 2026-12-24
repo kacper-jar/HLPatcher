@@ -1,15 +1,37 @@
 name: Tests
 
 on:
-  push:
-    branches: [ "main" ]
   pull_request:
     branches: [ "main" ]
   workflow_call:
 
 jobs:
+  changes:
+    name: Find Changed Files
+    runs-on: ubuntu-latest
+    outputs:
+      run: ${{ steps.changes.outputs.run }}
+
+    steps:
+      - name: Checkout code
+        if: github.event_name == 'pull_request'
+        uses: actions/checkout@v6
+        with:
+          fetch-depth: 2
+
+      - name: Check whether the tests could be affected
+        id: changes
+        if: github.event_name == 'pull_request'
+        run: |
+          paths="patcher tests data pytest.ini requirements.txt requirements-dev.txt .github/workflows/tests.yml"
+          if git diff --quiet HEAD^1 HEAD -- $paths; then
+            echo "run=false" >> "$GITHUB_OUTPUT"
+          fi
+
   test:
     name: Run Pytest
+    needs: changes
+    if: ${{ !cancelled() && needs.changes.outputs.run != 'false' }}
     runs-on: macos-latest
 
     steps:
