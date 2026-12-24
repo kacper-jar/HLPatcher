@@ -29,7 +29,7 @@ cd HLPatcher
 Here is a quick overview of the project's structure to help you navigate the codebase:
 
 - `.github/`: GitHub Actions workflows and issue templates.
-    - `workflows/tests.yml`: Runs the full test suite on every push and pull request to `main`.
+    - `workflows/tests.yml`: Runs all the tests when a pull request changes something they use.
     - `workflows/commitlint.yml`: Validates commit messages against Conventional Commits.
     - `workflows/release.yml`: Runs the tests and builds every game when a tag is pushed, then creates a ZIP archive and opens a draft GitHub Release.
     - `workflows/check_builds.yml`: Checks that the games still download, patch and compile. Pull requests that change `data/components/`, `data/macros/` or the patches in `data/fixes/` build only the games they affect, while releases and manual runs build all of them.
