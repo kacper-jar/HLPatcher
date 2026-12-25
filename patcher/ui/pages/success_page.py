@@ -3,7 +3,7 @@ from patcher.ui.widgets import WARNING, Card, Message
 
 
 class SuccessPage(BasePage):
-    step = 5
+    step = 8
 
     def __init__(self, parent, app, **kwargs):
         super().__init__(parent, app, **kwargs)

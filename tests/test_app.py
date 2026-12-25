@@ -281,9 +281,9 @@ def test_asks_for_half_life_2_before_its_multiplayer_games(app, library, files, 
 
 @pytest.mark.parametrize(("requires", "shown"), [
     ({"hl2mp/bin/client.dylib": HASH}, PageRoute.DOWNGRADE),
-    ({}, PageRoute.PROGRESS),
+    ({}, PageRoute.SUMMARY),
 ], ids=["needs-downgrade", "ready-to-patch"])
-def test_checks_for_downgrades_before_patching(app, make_component, library, requires, shown):
+def test_checks_for_downgrades_before_the_summary(app, make_component, library, requires, shown):
     hl2dm = make_component("Half-Life 2: Deathmatch", "hl2mp", downgrade_requires=requires)
     app.context.games = [Game("Half-Life 2 Deathmatch", library / "Half-Life 2 Deathmatch", EngineType.SOURCE, [hl2dm])]
     app.context.selected_components = [hl2dm]
@@ -292,8 +292,6 @@ def test_checks_for_downgrades_before_patching(app, make_component, library, req
     app.router.go_next()
 
     assert app.router.current_page_key == shown
-    if shown == PageRoute.PROGRESS:
-        assert run_until(app, lambda: app.router.current_page_key == PageRoute.SUCCESS)
 
 
 def test_switching_language_retranslates_the_footer_and_rebuilds_the_page(app):
@@ -415,16 +413,17 @@ def test_an_error_in_the_interface_goes_to_the_log(app, caplog):
 
 
 @pytest.fixture
-def options_page(app, library, mocker, tmp_path):
+def summary_page(app, library, mocker, tmp_path):
     mocker.patch("pathlib.Path.home", return_value=tmp_path)
-    mocker.patch("shutil.disk_usage", return_value=SimpleNamespace(free=2_000_000_000))
-    mocker.patch.object(DiskSpace, "available", 2_100_000_000)
-    install(library, *HALF_LIFE_2)
-    with open(library / "Half-Life 2" / "hl2" / "hl2_pak.vpk", "wb") as f:
+    mocker.patch("shutil.disk_usage", return_value=SimpleNamespace(free=2_600_000_000))
+    mocker.patch.object(DiskSpace, "available", 2_700_000_000)
+    install(library, *HL2_COMPLETE)
+    with open(library / "Half-Life 2" / "hl2_complete" / "hl2_complete_pak.vpk", "wb") as f:
         f.truncate(1_000_000_000)
     open_library(app, library)
-    app.router.go_next()
-    assert app.router.current_page_key == PageRoute.OPTIONS
+    for _ in range(3):
+        app.router.go_next()
+    assert app.router.current_page_key == PageRoute.SUMMARY
     return app.router.get_current_page()
 
 
@@ -432,44 +431,50 @@ def open_dialogs(app):
     return [widget for widget in app.winfo_children() if isinstance(widget, ctk.CTkToplevel)]
 
 
-def test_patching_is_blocked_until_it_fits_on_the_disk_with_the_backup(app, options_page, mocker):
+def test_patching_is_blocked_until_it_fits_on_the_disk_with_the_backup(app, summary_page, mocker):
+    assert app.i18n.t("summary_space_est", gb="3.5") in label_texts(summary_page)
+
     app.router.go_next()
 
     [dialog] = open_dialogs(app)
-    assert app.i18n.t("low_space_desc", needed="2.7", free="2.1") in label_texts(dialog)
+    assert app.i18n.t("low_space_desc", needed="3.5", free="2.7") in label_texts(dialog)
 
     press(app, dialog, "btn_close")
     assert open_dialogs(app) == []
-    assert app.router.current_page_key == PageRoute.OPTIONS
+    assert app.router.current_page_key == PageRoute.SUMMARY
 
-    mocker.patch("shutil.disk_usage", return_value=SimpleNamespace(free=2_700_000_000))
+    mocker.patch("shutil.disk_usage", return_value=SimpleNamespace(free=3_500_000_000))
     app.router.go_next()
     assert open_dialogs(app) == []
-    assert app.router.current_page_key == PageRoute.LIMITATIONS
+    assert app.router.current_page_key == PageRoute.PROGRESS
+    assert run_until(app, lambda: app.router.current_page_key == PageRoute.SUCCESS)
 
 
 @pytest.mark.parametrize(("key", "shown"), [
-    ("btn_back", PageRoute.OPTIONS),
-    ("btn_proceed", PageRoute.LIMITATIONS),
+    ("btn_back", PageRoute.SUMMARY),
+    ("btn_proceed", PageRoute.PROGRESS),
 ], ids=["back", "proceed"])
-def test_asks_whether_to_go_on_when_only_macos_could_make_enough_room(app, options_page, mocker, key, shown):
-    mocker.patch.object(DiskSpace, "available", 3_500_000_000)
+def test_asks_whether_to_go_on_when_only_macos_could_make_enough_room(app, summary_page, mocker, key, shown):
+    mocker.patch.object(DiskSpace, "available", 4_100_000_000)
 
     app.router.go_next()
 
     [dialog] = open_dialogs(app)
-    assert app.router.current_page_key == PageRoute.OPTIONS
-    assert app.i18n.t("tight_space_desc", needed="2.7", free="2.0", extra="1.5") in label_texts(dialog)
+    assert app.router.current_page_key == PageRoute.SUMMARY
+    assert app.i18n.t("tight_space_desc", needed="3.5", free="2.6", extra="1.5") in label_texts(dialog)
 
     press(app, dialog, key)
     assert open_dialogs(app) == []
     assert app.router.current_page_key == shown
 
 
-def test_patching_goes_on_when_it_fits_without_the_backup(app, options_page):
-    options_page._backup_var.set(False)
+def test_patching_goes_on_when_it_fits_without_the_backup(app, summary_page):
+    for _ in range(2):
+        app.router.go_back()
+    app.router.get_current_page()._backup_var.set(False)
 
-    app.router.go_next()
+    for _ in range(3):
+        app.router.go_next()
 
     assert open_dialogs(app) == []
-    assert app.router.current_page_key == PageRoute.LIMITATIONS
+    assert app.router.current_page_key == PageRoute.PROGRESS

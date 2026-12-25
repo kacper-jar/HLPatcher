@@ -14,7 +14,7 @@ from patcher.ui import BaseGuideWindow, PageRoute
 from patcher.ui.base_page import BasePage
 from patcher.ui.pages import (AllPatchedPage, DowngradePage, FailurePage, Hl2EditionPage, Hl2RequiredPage, LibraryPage,
                               LimitationsPage, NoGamesPage, OptionsPage, ProgressPage, SelectionPage, SuccessPage,
-                              UpdateAvailablePage, WelcomePage)
+                              SummaryPage, UpdateAvailablePage, WelcomePage)
 from patcher.ui.widgets import LOGO_PATH, CommandBox
 
 RELEASE_URL = "https://github.com/kacper-jar/HLPatcher/releases/tag/3.3.0"
@@ -149,7 +149,8 @@ NAVIGATION = [
     (Hl2RequiredPage, True, False, None, PageRoute.SELECTION),
     (OptionsPage, True, True, PageRoute.LIMITATIONS, PageRoute.SELECTION),
     (LimitationsPage, True, True, PageRoute.CHECK_DOWNGRADE, PageRoute.OPTIONS),
-    (DowngradePage, True, True, PageRoute.PROGRESS, PageRoute.LIMITATIONS),
+    (DowngradePage, True, True, PageRoute.SUMMARY, PageRoute.LIMITATIONS),
+    (SummaryPage, True, True, PageRoute.PROGRESS, PageRoute.LIMITATIONS),
     (ProgressPage, False, False, None, None),
     (SuccessPage, False, False, None, None),
     (FailurePage, False, False, None, None),
@@ -309,7 +310,8 @@ def test_selection_offers_every_component_that_needs_patching(selection_page):
 
 def estimate_texts(app, *components):
     minutes, megabytes = Planner(app.context.games).estimate(list(components))
-    return ["selection_hint", f"selection_time_est mins={minutes}", f"selection_space_est mb={megabytes}"]
+    return ["selection_hint", "summary_time", f"summary_time_est mins={minutes}",
+            "summary_space", f"summary_space_est gb={megabytes / 1000:.1f}"]
 
 
 def test_selection_shows_the_estimate_of_the_checked_components(selection_page, app, library_games):
@@ -424,17 +426,32 @@ def test_debug_options_start_checked_and_are_saved(make_page, app):
     assert (app.context.keep_working_dir, app.context.suppress_warnings) == (False, False)
 
 
-@pytest.mark.parametrize(("requires", "next_text"), [
-    ({"hl2mp/bin/client.dylib": sha256(b"client")}, "btn_next"),
-    ({}, "btn_patch"),
-], ids=["downgrade-next", "patch-next"])
-def test_limitations_next_button_says_patch_when_no_downgrade_comes_next(make_page, app, make_component, tmp_path,
-                                                                         requires, next_text):
-    hl2dm = make_component("Half-Life 2: Deathmatch", "hl2mp", downgrade_requires=requires)
-    app.context.games = [Game("Half-Life 2 Deathmatch", tmp_path / "Half-Life 2 Deathmatch", SOURCE, [hl2dm])]
-    app.context.selected_components = [hl2dm]
+@pytest.mark.parametrize(("options", "debug", "space", "shown"), [
+    ({}, False, "2.1", ["options_mode_latest", "options_backup_title", "summary_none"]),
+    ({"create_backup": True, "compress_backup": True, "patch_mode": PatchMode.STABLE}, False, "5.1",
+     ["options_mode_stable", "options_backup_title", "options_backup_check", "options_backup_compress"]),
+    ({"create_backup": True, "keep_working_dir": True, "suppress_warnings": False}, True, "5.1",
+     ["options_mode_latest", "options_backup_title", "options_backup_check",
+      "options_debug_title", "options_debug_keep_folder"]),
+], ids=["without-backup", "compressed-backup", "debug"])
+def test_summary_shows_the_games_estimates_and_options(make_page, app, library_games, mocker, options, debug, space,
+                                                       shown):
+    mocker.patch("patcher.ui.pages.summary_page.Patcher.backup_space", return_value=1_500_000_000)
+    app.app_config.debug = debug
+    app.context.selected_components = [library_games["half-life"], library_games["half-life-2"]]
+    for name, value in options.items():
+        setattr(app.context, name, value)
+    page = make_page(SummaryPage)
 
-    assert make_page(LimitationsPage).get_next_button_text() == next_text
+    page.on_enter()
+    page.on_enter()
+
+    assert texts(page) == ["summary_games", "Half-Life", "Half-Life 2", "summary_time", "summary_time_est mins=12",
+                           "summary_space", f"summary_space_est gb={space}", "options_mode_title", *shown]
+
+
+def test_summary_goes_back_to_the_downgrade_page_when_there_was_one(make_page, downgrade_files):
+    assert make_page(SummaryPage).get_back_page_key() == PageRoute.DOWNGRADE
 
 
 @pytest.fixture
@@ -790,6 +807,15 @@ def test_downgrade_page_labels_use_wraplength(open_downgrade_page, downgrade_fil
     page, status_bar = open_downgrade_page()
     labels = [label for label in widgets(page, ctk.CTkLabel) if label.cget("text")]
     labels += widgets(status_bar, ctk.CTkLabel)
+    assert labels
+    assert all(label.cget("wraplength") > 0 for label in labels)
+
+
+def test_summary_page_labels_use_wraplength(make_page, app, library_games):
+    app.context.selected_components = [library_games["half-life"]]
+    page = make_page(SummaryPage)
+    page.on_enter()
+    labels = widgets(page, ctk.CTkLabel)
     assert labels
     assert all(label.cget("wraplength") > 0 for label in labels)
 

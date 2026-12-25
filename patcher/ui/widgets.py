@@ -4,7 +4,7 @@ from pathlib import Path
 import customtkinter as ctk
 
 LOGO_PATH = Path(__file__).resolve().parents[2] / "data" / "logo.png"
-STEPS = 5
+STEPS = 8
 
 BG = "#000000"
 SURFACE = "#0F0F0F"
@@ -37,7 +37,7 @@ SIDE_MARGIN = 40
 TEXT_WIDTH = 540
 ROW_TEXT_WIDTH = 320
 ROW_BUTTON_WIDTH = 260
-SIDE_CARD_WIDTH = 232
+SIDE_TEXT_WIDTH = 218
 DIALOG_TEXT_WIDTH = 380
 CONTROL_HEIGHT = 34
 ICON_SIZE = 24
@@ -321,6 +321,11 @@ class Card(ctk.CTkFrame):
         return self.add(Note(self.body, text, wraplength=self._text_width - 20, anchor="w", justify="left"),
                         gap=0, indent=20)
 
+    def add_section(self, title: str, lines: list[str]) -> list[ctk.CTkLabel]:
+        style = {"height": 0, "anchor": "w", "justify": "left", "wraplength": self._text_width}
+        self.add(ctk.CTkLabel(self.body, text=title, font=ctk.CTkFont(weight="bold"), **style), gap=14)
+        return [self.add(ctk.CTkLabel(self.body, text=line, **style)) for line in lines]
+
     def add_button(self, text: str, command, **style) -> ctk.CTkButton:
         return self.add(SecondaryButton(self.body, text, command, height=28, **style), gap=10)
 
@@ -336,17 +341,9 @@ class Card(ctk.CTkFrame):
         return self.add(ctk.CTkCheckBox(self.body, text=text, variable=variable), gap=8)
 
 
-class SideCard(ctk.CTkFrame):
+class SideCard(Card):
     def __init__(self, parent):
-        super().__init__(parent, **CARD_STYLE)
-        self._body = ctk.CTkFrame(self, fg_color="transparent")
-        self._body.pack(padx=16, pady=10)
-
-    def add_text(self) -> ctk.CTkLabel:
-        width = SIDE_CARD_WIDTH - 32
-        label = ctk.CTkLabel(self._body, text="", width=width, wraplength=width, anchor="w", justify="left")
-        label.pack(pady=4)
-        return label
+        super().__init__(parent, text_width=SIDE_TEXT_WIDTH)
 
 
 class CheckList(AutoScrollbarFrame):

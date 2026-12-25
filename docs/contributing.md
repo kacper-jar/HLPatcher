@@ -411,7 +411,7 @@ English message. Separate paragraphs with a blank line (`\n\n`). A single line b
 ```json
 {
   "btn_next": "Next",
-  "selection_time_est": "Estimated patching time: ~{mins} minutes",
+  "summary_time_est": "~{mins} minutes",
   "downgrade_group_others": " (and {count} others)"
 }
 ```

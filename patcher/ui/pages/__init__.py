@@ -5,6 +5,7 @@ from .selection_page import SelectionPage
 from .options_page import OptionsPage
 from .limitations_page import LimitationsPage
 from .downgrade_page import DowngradePage
+from .summary_page import SummaryPage
 from .progress_page import ProgressPage
 from .success_page import SuccessPage
 from .failure_page import FailurePage
@@ -21,6 +22,7 @@ __all__ = [
     "OptionsPage",
     "LimitationsPage",
     "DowngradePage",
+    "SummaryPage",
     "ProgressPage",
     "SuccessPage",
     "FailurePage",
