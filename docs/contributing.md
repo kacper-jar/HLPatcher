@@ -501,7 +501,7 @@ Run `./patcher.sh debug` once to install the test dependencies, then run the ful
 This will also generate a coverage report for the `patcher/` package. The configuration is defined in `pytest.ini`.
 
 !!! important
-    All tests must pass before a Pull Request can be merged. The CI pipeline runs the test suite automatically on every PR targeting `main`.
+    All tests must pass before a Pull Request can be merged. CI runs them on every PR that changes something they use.
 
 If you are adding a new feature, please add tests to cover it.
 
