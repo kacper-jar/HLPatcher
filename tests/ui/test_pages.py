@@ -133,10 +133,21 @@ def app(tmp_path, guides):
                            guide_registry=SimpleNamespace(get_guide=guides.get))
 
 
+@pytest.fixture(autouse=True)
+def disk(mocker, tmp_path):
+    disk = SimpleNamespace(free=28_100_000_000, available=31_000_000_000)
+    mocker.patch("patcher.ui.pages.selection_page.DiskSpace", {tmp_path: disk}.__getitem__)
+    mocker.patch("patcher.ui.pages.summary_page.DiskSpace", {tmp_path: disk}.__getitem__)
+    return disk
+
+
 @pytest.fixture
 def make_page(tk_root, app):
     return lambda page_class: page_class(ctk.CTkFrame(tk_root), app)
 
+
+AVAILABLE_SPACE = ["summary_available", "summary_available_est gb=28.1",
+                   "summary_clearable", "summary_available_est gb=2.9"]
 
 NAVIGATION = [
     (WelcomePage, False, True, PageRoute.LIBRARY, None),
@@ -311,7 +322,7 @@ def test_selection_offers_every_component_that_needs_patching(selection_page):
 def estimate_texts(app, *components):
     minutes, megabytes = Planner(app.context.games).estimate(list(components))
     return ["selection_hint", "summary_time", f"summary_time_est mins={minutes}",
-            "summary_space", f"summary_space_est gb={megabytes / 1000:.1f}"]
+            "summary_space", f"summary_space_est gb={megabytes / 1000:.1f}", *AVAILABLE_SPACE]
 
 
 def test_selection_shows_the_estimate_of_the_checked_components(selection_page, app, library_games):
@@ -322,6 +333,14 @@ def test_selection_shows_the_estimate_of_the_checked_components(selection_page, 
 
     assert before == estimate_texts(app, half_life, half_life_2)
     assert texts(selection_page) == estimate_texts(app, half_life)
+
+
+def test_selection_mentions_what_macos_can_clear_only_when_there_is_something(selection_page, disk):
+    disk.available = disk.free + 40_000_000
+
+    selection_page.on_enter()
+
+    assert texts(selection_page)[-2:] == ["summary_available", "summary_available_est gb=28.1"]
 
 
 def test_selection_game_checkbox_follows_its_components(selection_page):
@@ -447,7 +466,8 @@ def test_summary_shows_the_games_estimates_and_options(make_page, app, library_g
     page.on_enter()
 
     assert texts(page) == ["summary_games", "Half-Life", "Half-Life 2", "summary_time", "summary_time_est mins=12",
-                           "summary_space", f"summary_space_est gb={space}", "options_mode_title", *shown]
+                           "summary_space", f"summary_space_est gb={space}", *AVAILABLE_SPACE,
+                           "options_mode_title", *shown]
 
 
 def test_summary_goes_back_to_the_downgrade_page_when_there_was_one(make_page, downgrade_files):

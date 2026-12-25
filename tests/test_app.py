@@ -120,7 +120,8 @@ def update_check(mocker):
 
 
 @pytest.fixture
-def make_app(update_check, tmp_path):
+def make_app(update_check, mocker, tmp_path):
+    mocker.patch.object(DiskSpace, "available", 10 ** 12)
     apps = []
 
     def factory(debug=False):

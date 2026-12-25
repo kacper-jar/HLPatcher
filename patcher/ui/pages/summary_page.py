@@ -1,5 +1,5 @@
 import customtkinter as ctk
-from patcher.core import GIGABYTE, MEGABYTE, Patcher, PatchMode, Planner
+from patcher.core import GIGABYTE, MEGABYTE, DiskSpace, Patcher, PatchMode, Planner
 from patcher.ui.base_page import BasePage
 from patcher.ui.page_route import PageRoute
 from patcher.ui.widgets import ROW_TEXT_WIDTH, Card, SideCard
@@ -37,6 +37,11 @@ class SummaryPage(BasePage):
         estimates.pack(padx=(6, 20))
         estimates.add_section(t("summary_time"), [t("summary_time_est", mins=minutes)])
         estimates.add_section(t("summary_space"), [t("summary_space_est", gb=f"{self.needed_space / GIGABYTE:.1f}")])
+        disk = DiskSpace(context.working_dir.parent)
+        estimates.add_section(t("summary_available"), [t("summary_available_est", gb=f"{disk.free / GIGABYTE:.1f}")])
+        clearable = f"{(disk.available - disk.free) / GIGABYTE:.1f}"
+        if clearable != "0.0":
+            estimates.add_section(t("summary_clearable"), [t("summary_available_est", gb=clearable)])
 
         options = SideCard(details)
         options.pack(padx=(6, 20))
