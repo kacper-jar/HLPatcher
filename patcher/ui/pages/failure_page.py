@@ -6,7 +6,7 @@ from patcher.ui.widgets import ERROR, Card, Note
 
 
 class FailurePage(BasePage):
-    step = 5
+    step = 8
 
     def __init__(self, parent, app, **kwargs):
         super().__init__(parent, app, **kwargs)

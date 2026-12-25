@@ -3,7 +3,7 @@ from patcher.ui.page_route import PageRoute
 
 
 class Hl2RequiredPage(MessagePage):
-    step = 2
+    step = 3
     title_key = "hl2_required_title"
     text_key = "hl2_required_text"
 

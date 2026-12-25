@@ -9,6 +9,7 @@ class PageRoute(Enum):
     OPTIONS = "options"
     LIMITATIONS = "limitations"
     DOWNGRADE = "downgrade"
+    SUMMARY = "summary"
     PROGRESS = "progress"
     SUCCESS = "success"
     FAILURE = "failure"

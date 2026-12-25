@@ -6,7 +6,7 @@ from patcher.core import PatchMode
 
 
 class OptionsPage(BasePage):
-    step = 3
+    step = 4
 
     def __init__(self, parent, app, **kwargs):
         super().__init__(parent, app, **kwargs)

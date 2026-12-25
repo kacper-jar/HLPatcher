@@ -1,20 +1,20 @@
-import re
-
 import customtkinter as ctk
 from patcher.ui.base_page import BasePage
 from patcher.ui.page_route import PageRoute
 from patcher.ui.pages.hl2_edition_page import Hl2EditionPage
 from patcher.ui.widgets import CheckGroup, CheckList, Hint, SideCard
-from patcher.core import Component, Game, Planner
+from patcher.core import GIGABYTE, MEGABYTE, Component, Game, Planner
 
 
 class SelectionPage(BasePage):
-    step = 2
+    step = 3
 
     def __init__(self, parent, app, **kwargs):
         super().__init__(parent, app, **kwargs)
 
-        Hint(self, self._app.i18n.t("selection_hint")).pack(pady=(0, 10))
+        t = self._app.i18n.t
+
+        Hint(self, t("selection_hint")).pack(pady=(0, 10))
 
         body = ctk.CTkFrame(self, fg_color="transparent")
         body.pack(fill="both", expand=True, padx=20, pady=(0, 8))
@@ -24,10 +24,12 @@ class SelectionPage(BasePage):
         self._list = CheckList(body)
         self._list.grid(row=0, column=0, sticky="nsew", padx=(0, 12))
 
-        estimates = SideCard(body)
-        estimates.grid(row=0, column=1, sticky="new")
-        self._time_label = estimates.add_text()
-        self._space_label = estimates.add_text()
+        side = ctk.CTkFrame(body, fg_color="transparent")
+        side.grid(row=0, column=1, sticky="n")
+        estimates = SideCard(side)
+        estimates.pack(padx=0, pady=0)
+        self._time_label = estimates.add_section(t("summary_time"), [""])[0]
+        self._space_label = estimates.add_section(t("summary_space"), [""])[0]
 
         self._choices: list[tuple[Component, ctk.BooleanVar]] = []
         self._last_checked: dict[str, bool] = {}
@@ -55,13 +57,11 @@ class SelectionPage(BasePage):
                 self._choices.append((component, choice))
 
     def _on_selection_changed(self):
-        total_mins, total_mb = self._planner.estimate(self._selected_components())
-        self._time_label.configure(text=self._estimate_text("selection_time_est", mins=total_mins))
-        self._space_label.configure(text=self._estimate_text("selection_space_est", mb=total_mb))
+        t = self._app.i18n.t
+        minutes, space_mb = self._planner.estimate(self._selected_components())
+        self._time_label.configure(text=t("summary_time_est", mins=minutes))
+        self._space_label.configure(text=t("summary_space_est", gb=f"{space_mb * MEGABYTE / GIGABYTE:.1f}"))
         self._app.footer.set_next_enabled(self.can_go_next())
-
-    def _estimate_text(self, key: str, **values) -> str:
-        return re.sub(r"([:：])\s*", "\\1\n", self._app.i18n.t(key, **values), count=1)
 
     def _selected_components(self) -> list[Component]:
         return [component for component, checked in self._choices if checked.get()]

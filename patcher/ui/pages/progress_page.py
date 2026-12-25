@@ -18,7 +18,7 @@ TAG_CARDS = {
 
 
 class ProgressPage(BasePage):
-    step = 5
+    step = 8
 
     def __init__(self, parent, app, **kwargs):
         super().__init__(parent, app, **kwargs)

@@ -10,7 +10,7 @@ from patcher.ui.widgets import DONE_BUTTON, ERROR, SECONDARY_BUTTON, SUCCESS, Ca
 
 
 class DowngradePage(BasePage):
-    step = 4
+    step = 6
 
     def __init__(self, parent, app, **kwargs):
         super().__init__(parent, app, **kwargs)
@@ -132,13 +132,10 @@ class DowngradePage(BasePage):
         return self._app.i18n.t("downgrade_title")
 
     def get_next_page_key(self) -> PageRoute:
-        return PageRoute.PROGRESS
+        return PageRoute.SUMMARY
 
     def get_back_page_key(self) -> PageRoute:
         return PageRoute.LIMITATIONS
-
-    def get_next_button_text(self) -> str:
-        return self._app.i18n.t("btn_patch")
 
     def get_custom_footer_widget(self, parent: ctk.CTkFrame) -> ctk.CTkFrame | None:
         frame = ctk.CTkFrame(parent, fg_color="transparent")

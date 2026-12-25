@@ -16,6 +16,7 @@ from patcher.ui.pages import (
     ProgressPage,
     SelectionPage,
     SuccessPage,
+    SummaryPage,
     UpdateAvailablePage,
     WelcomePage,
 )
@@ -31,6 +32,7 @@ PAGES: dict[PageRoute, type[BasePage]] = {
     PageRoute.OPTIONS: OptionsPage,
     PageRoute.LIMITATIONS: LimitationsPage,
     PageRoute.DOWNGRADE: DowngradePage,
+    PageRoute.SUMMARY: SummaryPage,
     PageRoute.PROGRESS: ProgressPage,
     PageRoute.SUCCESS: SuccessPage,
     PageRoute.FAILURE: FailurePage,
