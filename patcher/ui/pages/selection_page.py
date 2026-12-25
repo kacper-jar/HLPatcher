@@ -3,7 +3,7 @@ from patcher.ui.base_page import BasePage
 from patcher.ui.page_route import PageRoute
 from patcher.ui.pages.hl2_edition_page import Hl2EditionPage
 from patcher.ui.widgets import CheckGroup, CheckList, Hint, SideCard
-from patcher.core import GIGABYTE, MEGABYTE, Component, Game, Planner
+from patcher.core import GIGABYTE, MEGABYTE, Component, DiskSpace, Game, Planner
 
 
 class SelectionPage(BasePage):
@@ -12,9 +12,7 @@ class SelectionPage(BasePage):
     def __init__(self, parent, app, **kwargs):
         super().__init__(parent, app, **kwargs)
 
-        t = self._app.i18n.t
-
-        Hint(self, t("selection_hint")).pack(pady=(0, 10))
+        Hint(self, self._app.i18n.t("selection_hint")).pack(pady=(0, 10))
 
         body = ctk.CTkFrame(self, fg_color="transparent")
         body.pack(fill="both", expand=True, padx=20, pady=(0, 8))
@@ -24,21 +22,28 @@ class SelectionPage(BasePage):
         self._list = CheckList(body)
         self._list.grid(row=0, column=0, sticky="nsew", padx=(0, 12))
 
-        side = ctk.CTkFrame(body, fg_color="transparent")
-        side.grid(row=0, column=1, sticky="n")
-        estimates = SideCard(side)
-        estimates.pack(padx=0, pady=0)
-        self._time_label = estimates.add_section(t("summary_time"), [""])[0]
-        self._space_label = estimates.add_section(t("summary_space"), [""])[0]
+        self._side = ctk.CTkFrame(body, fg_color="transparent")
+        self._side.grid(row=0, column=1, sticky="n")
 
         self._choices: list[tuple[Component, ctk.BooleanVar]] = []
         self._last_checked: dict[str, bool] = {}
 
     def on_enter(self):
         self._last_checked.update((component.id, checked.get()) for component, checked in self._choices)
-        for widget in self._list.winfo_children():
+        for widget in self._list.winfo_children() + self._side.winfo_children():
             widget.destroy()
         self._choices.clear()
+
+        t = self._app.i18n.t
+        estimates = SideCard(self._side)
+        estimates.pack(padx=0, pady=0)
+        self._time_label = estimates.add_section(t("summary_time"), [""])[0]
+        self._space_label = estimates.add_section(t("summary_space"), [""])[0]
+        disk = DiskSpace(self._app.context.working_dir.parent)
+        estimates.add_section(t("summary_available"), [t("summary_available_est", gb=f"{disk.free / GIGABYTE:.1f}")])
+        clearable = f"{(disk.available - disk.free) / GIGABYTE:.1f}"
+        if clearable != "0.0":
+            estimates.add_section(t("summary_clearable"), [t("summary_available_est", gb=clearable)])
 
         games = self._app.context.games
         self._planner = Planner(games)
