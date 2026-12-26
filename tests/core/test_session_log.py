@@ -12,6 +12,12 @@ LOGS = Path("Library/Application Support/HLPatcher/logs")
 MESSAGE = re.compile(r"\d\d:\d\d:\d\d \[INFO\] patcher\.core\.patcher: Preparing environment\.\.\.")
 
 
+def log_a_session():
+    logging.getLogger("patcher.core.patcher").info("Preparing environment...")
+    logging.getLogger("patcher.output").info("Checking for 'clang' : not found")
+    logging.getLogger("patcher.core.patcher").debug("Debug details")
+
+
 @pytest.fixture
 def home(tmp_path, mocker):
     mocker.patch("pathlib.Path.home", return_value=tmp_path / "home")
@@ -30,12 +36,6 @@ def root_logger(mocker):
             handler.close()
     root.setLevel(level)
     logging.captureWarnings(False)
-
-
-def log_a_session():
-    logging.getLogger("patcher.core.patcher").info("Preparing environment...")
-    logging.getLogger("patcher.output").info("Checking for 'clang' : not found")
-    logging.getLogger("patcher.core.patcher").debug("Debug details")
 
 
 def test_saves_the_session_log_in_application_support(home):

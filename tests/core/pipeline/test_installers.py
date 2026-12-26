@@ -38,6 +38,30 @@ def write_file(path, data=b""):
     return path
 
 
+def install_goldsrc_engine(step_context, game):
+    GoldSrcEngineInstaller(step_context).execute(
+        game, game.components[0], InstallStepConfig("goldsrc-engine-installer", patch_dir_name="xash3d-fwgs"))
+
+
+def install_source(step_context, game, **fields):
+    config = SourceInstallStepConfig("source-installer", patch_dir_name="source-engine", **fields)
+    SourceInstaller(step_context).execute(game, game.components[0], config)
+
+
+def build_library(path, install_name, *linked):
+    source = write_file(path.with_suffix(".c"), b"int marker;\n")
+    subprocess.run(["clang", "-dynamiclib", str(source), *map(str, linked), "-install_name", install_name,
+                    "-o", str(path)], check=True, capture_output=True)
+    source.unlink()
+    return path
+
+
+def links(library):
+    lines = subprocess.run(["otool", "-L", str(library)], check=True, capture_output=True, text=True).stdout
+    return [line.split(" (compatibility")[0].strip() for line in lines.splitlines()[1:]
+            if not line.strip().startswith("/usr/lib/")]
+
+
 @pytest.fixture
 def make_game(tmp_path, make_component):
     def factory(folder, subfolder, engine_type=EngineType.SOURCE):
@@ -46,6 +70,43 @@ def make_game(tmp_path, make_component):
         return Game(folder, path, engine_type, [make_component(folder, subfolder, engine_type=engine_type)])
 
     return factory
+
+
+@pytest.fixture
+def xash_dir(step_context):
+    path = step_context.working_dir / "xash3d-fwgs"
+    write_file(path / "output" / "xash3d", b"xash3d launcher")
+    write_file(path / "output" / "steam_launcher", HL_LAUNCHER)
+    write_file(path / "output" / "libxash.dylib", b"engine")
+    write_file(path / "3rdparty" / "SDL2.framework" / "Versions" / "A" / "SDL2", b"sdl")
+    return path
+
+
+@pytest.fixture
+def download_dir(step_context):
+    path = step_context.working_dir / "dejavu-fonts"
+    path.mkdir()
+    return path
+
+
+@pytest.fixture
+def install_archive(step_context, make_game):
+    game = make_game("Counter-Strike Source", "cstrike")
+
+    def run(pattern="*.ttf"):
+        config = ArchiveInstallStepConfig("archive-installer", patch_dir_name="dejavu-fonts",
+                                          output_dir="platform/resource/linux_fonts", file_pattern=pattern)
+        ArchiveInstallerStep(step_context).execute(game, game.components[0], config)
+        return game.path / "platform" / "resource" / "linux_fonts"
+
+    return run
+
+
+@pytest.fixture
+def source_dir(step_context):
+    path = step_context.working_dir / "source-engine"
+    write_file(path / "output" / "steam_launcher", LAUNCHER)
+    return path
 
 
 def test_generic_installer_merges_the_build_output_into_the_game(step_context, make_game):
@@ -61,21 +122,6 @@ def test_generic_installer_merges_the_build_output_into_the_game(step_context, m
     assert (game.path / "valve" / "dlls" / "hl_arm64.dylib").read_bytes() == b"server"
     assert (game.path / "valve" / "cl_dlls" / "client_arm64.dylib").read_bytes() == b"client"
     assert (game.path / "valve" / "liblist.gam").read_bytes() == b"game info"
-
-
-@pytest.fixture
-def xash_dir(step_context):
-    path = step_context.working_dir / "xash3d-fwgs"
-    write_file(path / "output" / "xash3d", b"xash3d launcher")
-    write_file(path / "output" / "steam_launcher", HL_LAUNCHER)
-    write_file(path / "output" / "libxash.dylib", b"engine")
-    write_file(path / "3rdparty" / "SDL2.framework" / "Versions" / "A" / "SDL2", b"sdl")
-    return path
-
-
-def install_goldsrc_engine(step_context, game):
-    GoldSrcEngineInstaller(step_context).execute(
-        game, game.components[0], InstallStepConfig("goldsrc-engine-installer", patch_dir_name="xash3d-fwgs"))
 
 
 def test_goldsrc_engine_installer_replaces_hl_osx_with_xash3d(step_context, make_game, xash_dir):
@@ -142,26 +188,6 @@ def test_goldsrc_engine_installer_leaves_the_game_untouched_without_xash3d(step_
 
     assert [p.name for p in game.path.iterdir()] == ["hl_osx"]
     assert (game.path / "hl_osx").read_bytes() == b"valve launcher"
-
-
-@pytest.fixture
-def download_dir(step_context):
-    path = step_context.working_dir / "dejavu-fonts"
-    path.mkdir()
-    return path
-
-
-@pytest.fixture
-def install_archive(step_context, make_game):
-    game = make_game("Counter-Strike Source", "cstrike")
-
-    def run(pattern="*.ttf"):
-        config = ArchiveInstallStepConfig("archive-installer", patch_dir_name="dejavu-fonts",
-                                          output_dir="platform/resource/linux_fonts", file_pattern=pattern)
-        ArchiveInstallerStep(step_context).execute(game, game.components[0], config)
-        return game.path / "platform" / "resource" / "linux_fonts"
-
-    return run
 
 
 def test_archive_installer_copies_matching_files_from_a_zip(download_dir, install_archive):
@@ -238,18 +264,6 @@ def test_archive_installer_skips_links_in_a_tarball(download_dir, install_archiv
     fonts = install_archive()
 
     assert [p.name for p in fonts.iterdir()] == ["LiberationSans-Regular.ttf"]
-
-
-@pytest.fixture
-def source_dir(step_context):
-    path = step_context.working_dir / "source-engine"
-    write_file(path / "output" / "steam_launcher", LAUNCHER)
-    return path
-
-
-def install_source(step_context, game, **fields):
-    config = SourceInstallStepConfig("source-installer", patch_dir_name="source-engine", **fields)
-    SourceInstaller(step_context).execute(game, game.components[0], config)
 
 
 def test_source_installer_copies_engine_mod_and_third_party_libraries(step_context, make_game, source_dir,
@@ -331,20 +345,6 @@ def test_source_installer_keeps_the_old_launchers_when_a_copy_fails(step_context
     assert (game.path / "hl2_osx").read_bytes() == hl2_osx
     assert (game.path / "hl2.sh").read_bytes() == VALVE_SCRIPT
     assert not list(game.path.glob("*.hlpatcher-new"))
-
-
-def build_library(path, install_name, *linked):
-    source = write_file(path.with_suffix(".c"), b"int marker;\n")
-    subprocess.run(["clang", "-dynamiclib", str(source), *map(str, linked), "-install_name", install_name,
-                    "-o", str(path)], check=True, capture_output=True)
-    source.unlink()
-    return path
-
-
-def links(library):
-    lines = subprocess.run(["otool", "-L", str(library)], check=True, capture_output=True, text=True).stdout
-    return [line.split(" (compatibility")[0].strip() for line in lines.splitlines()[1:]
-            if not line.strip().startswith("/usr/lib/")]
 
 
 def test_source_installer_points_every_built_library_at_the_copies_in_bin(step_context, make_game, tmp_path):

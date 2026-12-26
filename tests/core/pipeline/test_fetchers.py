@@ -22,6 +22,38 @@ def url_config(url, sha256="0" * 64, **fields):
     return UrlFetchStepConfig("url-fetcher", url=url, patch_dir_name="dejavu-fonts", sha256=sha256, **fields)
 
 
+class DownloadHandler(http.server.BaseHTTPRequestHandler):
+    def do_GET(self):
+        if self.path == "/cut-off.zip":
+            self.send_response(200)
+            self.send_header("Transfer-Encoding", "chunked")
+            self.end_headers()
+            self.wfile.write(b"400\r\nfonts")
+            return
+        if self.path not in self.server.files:
+            self.send_error(404)
+            return
+        chunks, delay = self.server.files[self.path]
+        self.send_response(200)
+        self.send_header("Content-Length", str(sum(map(len, chunks))))
+        self.end_headers()
+        for chunk in chunks:
+            try:
+                self.wfile.write(chunk)
+                self.wfile.flush()
+            except (BrokenPipeError, ConnectionResetError):
+                return
+            time.sleep(delay)
+
+    def log_message(self, *args):
+        pass
+
+
+def serve(server, path, chunks, delay=0.0):
+    server.files[path] = (chunks, delay)
+    return f"http://127.0.0.1:{server.server_address[1]}{path}"
+
+
 @pytest.fixture
 def fetch(step_context, make_component):
     comp = make_component("Half-Life", "valve", engine_type=EngineType.GOLDSRC)
@@ -32,6 +64,16 @@ def fetch(step_context, make_component):
 @pytest.fixture
 def hlsdk_dir(step_context):
     return str(step_context.working_dir / "hlsdk-portable-hlfixed")
+
+
+@pytest.fixture
+def download_server():
+    server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), DownloadHandler)
+    server.files = {}
+    threading.Thread(target=server.serve_forever, kwargs={"poll_interval": 0.05}, daemon=True).start()
+    yield server
+    server.shutdown()
+    server.server_close()
 
 
 def test_git_fetcher_clones_the_branch_shallowly(fetch, hlsdk_dir, mock_run_command):
@@ -100,48 +142,6 @@ def test_git_fetcher_skips_an_existing_checkout(step_context, fetch, mock_run_co
     fetch(GitFetcher, hlsdk_config())
 
     assert mock_run_command.commands == []
-
-
-class DownloadHandler(http.server.BaseHTTPRequestHandler):
-    def do_GET(self):
-        if self.path == "/cut-off.zip":
-            self.send_response(200)
-            self.send_header("Transfer-Encoding", "chunked")
-            self.end_headers()
-            self.wfile.write(b"400\r\nfonts")
-            return
-        if self.path not in self.server.files:
-            self.send_error(404)
-            return
-        chunks, delay = self.server.files[self.path]
-        self.send_response(200)
-        self.send_header("Content-Length", str(sum(map(len, chunks))))
-        self.end_headers()
-        for chunk in chunks:
-            try:
-                self.wfile.write(chunk)
-                self.wfile.flush()
-            except (BrokenPipeError, ConnectionResetError):
-                return
-            time.sleep(delay)
-
-    def log_message(self, *args):
-        pass
-
-
-@pytest.fixture
-def download_server():
-    server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), DownloadHandler)
-    server.files = {}
-    threading.Thread(target=server.serve_forever, kwargs={"poll_interval": 0.05}, daemon=True).start()
-    yield server
-    server.shutdown()
-    server.server_close()
-
-
-def serve(server, path, chunks, delay=0.0):
-    server.files[path] = (chunks, delay)
-    return f"http://127.0.0.1:{server.server_address[1]}{path}"
 
 
 def test_url_fetcher_downloads_the_archive(step_context, fetch, download_server):

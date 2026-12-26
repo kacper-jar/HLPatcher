@@ -26,6 +26,15 @@ def ran(events):
     return [event[1:] for event in events if event[0] == "run"]
 
 
+def stop_then_run(patcher, component, cmd):
+    def action(context, game, comp):
+        if comp.name == component:
+            patcher.stop()
+            context.executor.run(cmd)
+
+    return action
+
+
 @pytest.fixture
 def events():
     return []
@@ -76,6 +85,28 @@ def games(mock_steam_library, make_component):
             make_component("Half-Life 2", "hl2", EngineType.SOURCE, steps=steps("build", "install")),
         ]),
     ]
+
+
+@pytest.fixture
+def documents(mocker, tmp_path):
+    mocker.patch("pathlib.Path.home", return_value=tmp_path / "home")
+    clock = mocker.patch("patcher.core.patcher.datetime")
+    clock.now.return_value = datetime(2026, 9, 27, 18, 30, tzinfo=timezone.utc)
+    return tmp_path / "home" / "Documents"
+
+
+@pytest.fixture
+def patched_launcher(games, actions):
+    launcher = games[0].path / "hl_osx"
+    launcher.write_bytes(b"valve launcher")
+    actions["install"] = lambda context, game, comp: (game.path / "hl_osx").write_bytes(b"xash3d launcher")
+    return launcher
+
+
+@pytest.fixture
+def real_ditto(mocker, mock_run_command):
+    mocker.patch("subprocess.Popen", side_effect=lambda cmd, *args, **kwargs: (
+        REAL_POPEN(cmd, *args, **kwargs) if cmd[0] == "ditto" else mock_run_command(cmd, *args, **kwargs)))
 
 
 def test_runs_every_step_of_the_components_that_need_patching_in_order(games, make_patcher, events):
@@ -233,15 +264,6 @@ def test_rejects_a_step_type_that_is_not_registered(mock_steam_library, make_com
         make_patcher().run([game])
 
 
-def stop_then_run(patcher, component, cmd):
-    def action(context, game, comp):
-        if comp.name == component:
-            patcher.stop()
-            context.executor.run(cmd)
-
-    return action
-
-
 def test_stop_lets_a_non_interruptible_step_finish_and_starts_no_other(games, make_patcher, actions, events,
                                                                        mock_run_command):
     patcher = make_patcher()
@@ -266,22 +288,6 @@ def test_stop_cuts_off_an_interruptible_step_even_after_a_non_interruptible_one(
 
     assert clone not in [cmd for cmd, _ in mock_run_command.commands]
     assert ran(events)[-1] == ("Opposing Force", "fetch")
-
-
-@pytest.fixture
-def documents(mocker, tmp_path):
-    mocker.patch("pathlib.Path.home", return_value=tmp_path / "home")
-    clock = mocker.patch("patcher.core.patcher.datetime")
-    clock.now.return_value = datetime(2026, 9, 27, 18, 30, tzinfo=timezone.utc)
-    return tmp_path / "home" / "Documents"
-
-
-@pytest.fixture
-def patched_launcher(games, actions):
-    launcher = games[0].path / "hl_osx"
-    launcher.write_bytes(b"valve launcher")
-    actions["install"] = lambda context, game, comp: (game.path / "hl_osx").write_bytes(b"xash3d launcher")
-    return launcher
 
 
 def test_backs_up_the_games_being_patched_before_any_step_runs(mock_patch_context, games, make_patcher, documents,
@@ -343,12 +349,6 @@ def test_patching_another_component_the_same_day_keeps_the_first_backup(mock_pat
     make_patcher().run([replace(half_life, components=[blue_shift])])
 
     assert (documents / "Half-Life backup (2026-09-27)" / "hl_osx").read_bytes() == b"valve launcher"
-
-
-@pytest.fixture
-def real_ditto(mocker, mock_run_command):
-    mocker.patch("subprocess.Popen", side_effect=lambda cmd, *args, **kwargs: (
-        REAL_POPEN(cmd, *args, **kwargs) if cmd[0] == "ditto" else mock_run_command(cmd, *args, **kwargs)))
 
 
 def test_a_compressed_backup_is_one_zip_of_the_game_folder(mock_patch_context, games, make_patcher, documents,

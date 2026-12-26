@@ -7,13 +7,6 @@ from patcher.core import SteamLibraries
 STEAM = Path("Library/Application Support/Steam")
 
 
-@pytest.fixture
-def home(tmp_path, mocker):
-    mocker.patch("pathlib.Path.home", return_value=tmp_path)
-    (tmp_path / STEAM / "config").mkdir(parents=True)
-    return tmp_path
-
-
 def add_library(path):
     (path / "steamapps" / "common").mkdir(parents=True)
     return path / "steamapps" / "common"
@@ -24,6 +17,13 @@ def write_list(home, *paths):
                       f'\t\t"apps"\n\t\t{{\n\t\t\t"220"\t\t"5750339033"\n\t\t}}\n\t}}\n'
                       for number, path in enumerate(paths))
     (home / STEAM / "config" / "libraryfolders.vdf").write_text(f'"libraryfolders"\n{{\n{entries}}}\n')
+
+
+@pytest.fixture
+def home(tmp_path, mocker):
+    mocker.patch("pathlib.Path.home", return_value=tmp_path)
+    (tmp_path / STEAM / "config").mkdir(parents=True)
+    return tmp_path
 
 
 def test_finds_every_library_in_steams_list_that_is_there(home):

@@ -102,6 +102,23 @@ def failed_build(executor, folder):
         return e
 
 
+def section(text, title):
+    return re.search(rf"== {title}\n(.*?)(?=\n\n== |\n\Z)", text, re.S).group(1)
+
+
+def entries(listing):
+    return [re.fullmatch(r" *\d+  \S+ \S+  (.*)", line).group(1) for line in listing.splitlines()[1:]]
+
+
+def write_without_a_patch_run(home, timeline=(), games=()):
+    context = PatchContext(working_dir=home / "work", games=list(games),
+                           selected_components=[game.components[0] for game in games])
+    path = FailureReport(context, AppConfig(), list(timeline), CommandExecutor(context.working_dir)).write(
+        ValueError("bad config"))
+    with zipfile.ZipFile(path) as archive:
+        return {name: archive.read(name).decode() for name in archive.namelist()}
+
+
 @pytest.fixture(scope="module")
 def report(tmp_path_factory):
     home = tmp_path_factory.mktemp("home")
@@ -145,10 +162,6 @@ def report(tmp_path_factory):
 @pytest.fixture(scope="module")
 def text(report):
     return report["files"]["report.txt"]
-
-
-def section(text, title):
-    return re.search(rf"== {title}\n(.*?)(?=\n\n== |\n\Z)", text, re.S).group(1)
 
 
 def test_saves_one_zip_next_to_the_session_logs_and_keeps_the_ten_newest(report):
@@ -296,10 +309,6 @@ def test_describes_the_app_python_and_the_build_venv_with_their_packages(text):
     assert re.search(r"^Build venv packages:\n  .*No module named pip", python, re.M)
 
 
-def entries(listing):
-    return [re.fullmatch(r" *\d+  \S+ \S+  (.*)", line).group(1) for line in listing.splitlines()[1:]]
-
-
 def test_lists_the_working_folder_without_git_or_venv_internals(report):
     listing = report["files"]["working-folder.txt"]
 
@@ -383,15 +392,6 @@ def test_leaves_out_log_files_that_are_part_of_a_clone(tmp_path, mocker):
     files = write_without_a_patch_run(tmp_path)
 
     assert [name for name in files if name.startswith("build-logs/")] == ["build-logs/source-engine/build/config.log"]
-
-
-def write_without_a_patch_run(home, timeline=(), games=()):
-    context = PatchContext(working_dir=home / "work", games=list(games),
-                           selected_components=[game.components[0] for game in games])
-    path = FailureReport(context, AppConfig(), list(timeline), CommandExecutor(context.working_dir)).write(
-        ValueError("bad config"))
-    with zipfile.ZipFile(path) as archive:
-        return {name: archive.read(name).decode() for name in archive.namelist()}
 
 
 def test_a_failure_before_any_step_still_gets_a_report(tmp_path, mocker):
