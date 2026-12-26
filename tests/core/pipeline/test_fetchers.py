@@ -25,7 +25,7 @@ def url_config(url, sha256="0" * 64, **fields):
 @pytest.fixture
 def fetch(step_context, make_component):
     comp = make_component("Half-Life", "valve", engine_type=EngineType.GOLDSRC)
-    game = Game("Half-Life", step_context.steam_library_path / "Half-Life", EngineType.GOLDSRC, [comp])
+    game = Game("Half-Life", step_context.game_paths["Half-Life"], EngineType.GOLDSRC, [comp])
     return lambda step_class, config: step_class(step_context).execute(game, comp, config)
 
 

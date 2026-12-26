@@ -149,7 +149,7 @@ class Game:
 
 @dataclass
 class PatchContext:
-    steam_library_path: Path = field(default_factory=Path)
+    games_folders: list[Path] = field(default_factory=list)
     working_dir: Path = field(default_factory=lambda: Path("/tmp/HLPatcher"))
     script_dir: Path = field(default_factory=Path)
     patch_mode: PatchMode = PatchMode.LATEST
@@ -168,7 +168,7 @@ class PatchContext:
 class StepContext:
     working_dir: Path
     script_dir: Path
-    steam_library_path: Path
+    game_paths: dict[str, Path]
     patch_mode: PatchMode
     executor: CommandExecutor
     applied_patch_containers: set[tuple[str, str]] = field(default_factory=set)

@@ -107,6 +107,7 @@ def test_counts_the_components_announced_during_the_run(games, make_patcher, eve
 
 def test_all_steps_of_a_run_share_one_context(mock_patch_context, games, actions, mock_run_command):
     mock_patch_context.patch_mode = PatchMode.STABLE
+    mock_patch_context.detected_games = [replace(games[0], path=Path("/Volumes/Games/common/Half-Life 2"))]
     contexts = []
     actions["install"] = lambda context, game, comp: contexts.append(context)
     patcher = Patcher(mock_patch_context, AppConfig())
@@ -117,9 +118,9 @@ def test_all_steps_of_a_run_share_one_context(mock_patch_context, games, actions
     assert len(contexts) == 3
     assert all(other is context for other in contexts)
     assert context.executor is patcher.executor
-    assert (context.working_dir, context.script_dir, context.steam_library_path, context.patch_mode) == (
-        mock_patch_context.working_dir, mock_patch_context.script_dir, mock_patch_context.steam_library_path,
-        PatchMode.STABLE,
+    assert (context.working_dir, context.script_dir, context.game_paths, context.patch_mode) == (
+        mock_patch_context.working_dir, mock_patch_context.script_dir,
+        {"Half-Life 2": Path("/Volumes/Games/common/Half-Life 2")}, PatchMode.STABLE,
     )
 
 

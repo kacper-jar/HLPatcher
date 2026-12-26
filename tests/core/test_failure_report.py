@@ -124,7 +124,7 @@ def report(tmp_path_factory):
         game = make_game(home)
         install_game(game, home)
         engine = game.components[0]
-        context = PatchContext(steam_library_path=home / "Steam", working_dir=working_dir,
+        context = PatchContext(games_folders=[home / "Steam", home / "Games"], working_dir=working_dir,
                                script_dir=home / "HLPatcher", patch_mode=PatchMode.STABLE, create_backup=True,
                                games=[game, half_life_2(home)], selected_components=[engine])
         started = datetime.now() - timedelta(seconds=30)
@@ -175,7 +175,7 @@ def test_never_mentions_the_home_folder(report):
     home = str(report["home"])
 
     assert not [name for name, content in report["files"].items() if home in content]
-    assert "Steam library: ~/Steam" in report["files"]["report.txt"]
+    assert "Games folders: ~/Steam, ~/Games" in report["files"]["report.txt"]
     assert report["files"]["session.log"] == "14:00:01 [INFO] patcher.core.patcher: Preparing environment in ~\n"
 
 
@@ -207,7 +207,7 @@ def test_shows_the_last_command_its_exit_code_and_output(text):
 def test_describes_the_session_and_every_detected_game(text):
     session = section(text, "Session")
 
-    assert "Debug mode: True\nLaunched from: ~/HLPatcher\nSteam library: ~/Steam\n" in session
+    assert "Debug mode: True\nLaunched from: ~/HLPatcher\nGames folders: ~/Steam, ~/Games\n" in session
     assert ("Patch mode: Stable\nBack up games: True\nCompress backups: False\nPreserve working folder: False\n"
             "Suppress warnings: True\nWorking folder: ~/work\n") in session
     assert "Selected components: GoldSrc Engine (goldsrc-engine)\n" in session
@@ -250,7 +250,7 @@ def test_describes_the_mac_and_its_build_tools(text):
     assert re.search(r"^Rosetta installed: (True|False)$", machine, re.M)
     assert re.search(r"^System disk: [\d.]+ GB free of [\d.]+ GB \(/\)$", machine, re.M)
     assert re.search(r"^Working folder disk: .* \(~/work\)$", machine, re.M)
-    assert re.search(r"^Steam library disk: .* \(~/Steam\)$", machine, re.M)
+    assert re.search(r"^Games folder disk: .* \(~/Steam\)$", machine, re.M)
     assert re.search(r"^clang: .*clang version", toolchain, re.M)
     assert re.search(r"^  git: /\S+/git, git version", toolchain, re.M)
     assert "In the build venv (~/work/buildvenv/bin):\n  python3: ~/work/buildvenv/bin/python3, Python 3." in toolchain
@@ -407,7 +407,7 @@ def test_a_failure_before_any_step_still_gets_a_report(tmp_path, mocker):
     assert section(text, "Error").endswith("ValueError: bad config")
     assert section(text, "Failed step").startswith("No patch step was running")
     assert section(text, "Last command") == "No command was run."
-    assert "Steam library: not chosen\n" in section(text, "Session")
+    assert "Games folders: not chosen\n" in section(text, "Session")
     assert section(text, "Timeline") == "No patch step started."
     assert section(text, "Game folders") == "No game was being patched."
     assert section(text, "Python").endswith("Build venv (~/work/buildvenv):\n  not created")

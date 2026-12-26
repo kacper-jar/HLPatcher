@@ -9,8 +9,8 @@ logger = logging.getLogger(__name__)
 
 
 class GameDetector:
-    def __init__(self, steam_library_path: Path):
-        self._steam_library_path = steam_library_path
+    def __init__(self, games_folders: list[Path]):
+        self._games_folders = games_folders
         self._games_config = load_games_config()
         self._components_config = load_components_config()
         self._validate_config()
@@ -32,16 +32,30 @@ class GameDetector:
             raise ValueError(f"Components depending on unknown components: {', '.join(broken)}")
 
     def scan(self) -> list[Game]:
-        games = [self._scan_game(game_config) for game_config in self._games_config]
-        return [game for game in games if game]
+        found = [game for game_config in self._games_config for games_folder in self._games_folders
+                 if (game := self._scan_game(games_folder, game_config))]
 
-    def _scan_game(self, game_config: GameConfig) -> Game | None:
+        games = []
+        for game in found:
+            used = max((copy for copy in found if copy.path.name == game.path.name), key=self._is_installed_by_steam)
+            if game.path == used.path:
+                games.append(game)
+            else:
+                logger.info(f"Ignoring {game.path}, using the copy at {used.path}")
+        return games
+
+    @staticmethod
+    def _is_installed_by_steam(game: Game) -> bool:
+        steamapps = game.path.parent.parent
+        return any((steamapps / f"appmanifest_{component.steam_app_id}.acf").is_file() for component in game.components)
+
+    def _scan_game(self, games_folder: Path, game_config: GameConfig) -> Game | None:
         folder_name = game_config.folder
         install_marker = game_config.install_marker
         fallback_marker = game_config.fallback_marker
         component_defs = [self._components_config[component_id] for component_id in game_config.components]
 
-        game_path = self._steam_library_path / folder_name
+        game_path = games_folder / folder_name
         if not game_path.is_dir():
             logger.info(f"{folder_name} folder not found at {game_path}")
             return None

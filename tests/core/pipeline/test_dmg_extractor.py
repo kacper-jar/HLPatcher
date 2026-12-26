@@ -23,7 +23,7 @@ def checkout(step_context):
 @pytest.fixture
 def extract(step_context, make_component):
     comp = make_component("GoldSrc Engine", "", engine_type=EngineType.GOLDSRC)
-    game = Game("Half-Life", step_context.steam_library_path / "Half-Life", EngineType.GOLDSRC, [comp])
+    game = Game("Half-Life", step_context.game_paths["Half-Life"], EngineType.GOLDSRC, [comp])
     return lambda: DmgExtractorStep(step_context).execute(game, comp, SDL_CONFIG)
 
 

@@ -101,7 +101,10 @@ def label_texts(widget):
 
 def open_library(app, library):
     app.router.show_page(PageRoute.LIBRARY)
-    app.router.get_current_page()._path_var.set(str(library))
+    page = app.router.get_current_page()
+    for path in page._libraries():
+        page._remove(path)
+    page._path_var.set(str(library))
     app.router.go_next()
 
 
@@ -122,6 +125,7 @@ def update_check(mocker):
 @pytest.fixture
 def make_app(update_check, mocker, tmp_path):
     mocker.patch.object(DiskSpace, "available", 10 ** 12)
+    mocker.patch("patcher.ui.pages.library_page.SteamLibraries.find", return_value=[])
     apps = []
 
     def factory(debug=False):
@@ -199,7 +203,7 @@ def test_scans_the_chosen_library_and_shows_what_it_found(app, library, files, s
     open_library(app, library)
 
     assert app.router.current_page_key == shown
-    assert app.context.steam_library_path == library
+    assert app.context.games_folders == [library]
 
 
 def test_scanning_another_library_rebuilds_the_selection(app, tmp_path):
@@ -264,6 +268,21 @@ def test_explains_the_games_a_patched_half_life_2_complete_hides(app, library):
 
     assert app.router.current_page_key == PageRoute.ALL_PATCHED
     assert [game.id for game in app.context.games] == ["half-life-2-complete"]
+
+
+def test_finds_half_life_2_in_another_steam_library(app, mocker, tmp_path):
+    libraries = [tmp_path / "Internal", tmp_path / "External"]
+    install(libraries[0], *HL2DM)
+    install(libraries[1], *HALF_LIFE_2)
+    mocker.patch("patcher.ui.pages.library_page.SteamLibraries.find", return_value=libraries)
+    app.router.show_page(PageRoute.LIBRARY)
+
+    app.router.go_next()
+    app.router.go_next()
+
+    assert app.router.current_page_key == PageRoute.OPTIONS
+    assert {game.id: game.path.parent for game in app.context.games} == {
+        "half-life-2": libraries[1], "half-life-2-deathmatch": libraries[0]}
 
 
 @pytest.mark.parametrize(("files", "shown"), [

@@ -1,6 +1,6 @@
 import customtkinter as ctk
 
-from patcher.ui.widgets import CheckList, ScrollArea, tinted
+from patcher.ui.widgets import ScrollArea, ScrollList, tinted
 
 
 def test_tinted_darkens_a_color_towards_black():
@@ -36,20 +36,35 @@ def test_scroll_area_scrolls_only_a_page_taller_than_itself(tk_root):
     assert (short, tall) == (("", True), ("grid", 1.0))
 
 
-def test_check_list_shows_its_scrollbar_only_when_needed_and_keeps_its_right_margin(tk_root):
+def test_scroll_list_shows_its_scrollbar_only_when_needed_and_keeps_its_right_margin(tk_root):
     tk_root.geometry("300x200")
     tk_root.deiconify()
-    check_list = CheckList(tk_root)
-    check_list.pack(fill="both", expand=True)
-    canvas = check_list._parent_canvas
+    scroll_list = ScrollList(tk_root)
+    scroll_list.pack(fill="both", expand=True)
+    canvas = scroll_list._parent_canvas
 
-    ctk.CTkFrame(check_list, height=50).pack()
+    ctk.CTkFrame(scroll_list, height=50).pack()
     tk_root.update()
-    right_margin = check_list._parent_frame.winfo_width() - canvas.winfo_x() - canvas.winfo_width()
-    short = (check_list._scrollbar.winfo_manager(), right_margin == canvas.winfo_x() > 0)
+    right_margin = scroll_list._parent_frame.winfo_width() - canvas.winfo_x() - canvas.winfo_width()
+    short = (scroll_list._scrollbar.winfo_manager(), right_margin == canvas.winfo_x() > 0)
 
-    ctk.CTkFrame(check_list, height=600).pack()
+    ctk.CTkFrame(scroll_list, height=600).pack()
     tk_root.update()
-    tall = check_list._scrollbar.winfo_manager()
+    tall = scroll_list._scrollbar.winfo_manager()
 
     assert (short, tall) == (("", True), "grid")
+
+
+def test_scroll_list_asks_for_the_same_height_with_and_without_its_scrollbar(tk_root):
+    tk_root.geometry("300x200")
+    tk_root.deiconify()
+    scroll_list = ScrollList(tk_root, height=120)
+    scroll_list.pack(fill="both")
+    tk_root.update()
+    short = scroll_list._parent_frame.winfo_reqheight()
+
+    ctk.CTkFrame(scroll_list, height=600).pack()
+    tk_root.update()
+
+    assert scroll_list._scrollbar.winfo_manager() == "grid"
+    assert scroll_list._parent_frame.winfo_reqheight() == short
