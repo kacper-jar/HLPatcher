@@ -16,11 +16,7 @@ Retries loading a glyph without hinting and logs instead of quitting when that f
 
 Frees the HUD texture data only when its script loaded.
 
-# 05_hl1_build.patch
-
-Allows Half-Life: Source (`--build-games=hl1`) to compile.
-
-# 06_shared_engine_build.patch
+# 05_shared_engine_build.patch
 
 Fixes an issue where most of the engine was compiled again for the second game. `hl2_complete` has extra install
 targets, which shifted the target numbers waf puts in object file names. Building the `game/` folders last keeps the
