@@ -1,6 +1,8 @@
 from .constants import (
     DONATE_URL,
     GIGABYTE,
+    HL2_CLASSIC,
+    HL2_COMPLETE,
     ISSUES_URL,
     LATEST_RELEASE_API_URL,
     MEGABYTE,
@@ -79,6 +81,8 @@ __all__ = [
     "DONATE_URL",
     "MEGABYTE",
     "GIGABYTE",
+    "HL2_CLASSIC",
+    "HL2_COMPLETE",
     "Updater",
     "CommandExecutor",
     "DiskSpace",

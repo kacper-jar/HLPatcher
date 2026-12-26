@@ -1,11 +1,13 @@
 from dataclasses import replace
 
+from patcher.core.constants import HL2_CLASSIC, HL2_COMPLETE
 from patcher.core.models import Component, EngineType, Game
 
 SOURCE_ENGINE_BUILD_MINUTES = 7
 SOURCE_ENGINE_BUILD_SPACE_MB = 1500
 ANNIVERSARY_ENGINE_BUILD_SPACE_MB = 2100
 BUILD_TOOLS_SPACE_MB = 150
+REPLACED_BY_HL2_COMPLETE = {"half-life-2", "half-life-2-lost-coast", "half-life-2-episodic", "half-life-source"}
 
 
 class Planner:
@@ -55,6 +57,18 @@ class Planner:
         paths = [game.path for game in self._games]
         return [game for game in self._games if paths.count(game.path) > 1]
 
+    def must_choose_edition(self) -> bool:
+        if self.is_complete_patched() and not self._hidden_by_complete():
+            return False
+        return bool(self.find_editions())
+
+    def is_complete_patched(self) -> bool:
+        return any(not component.needs_patch for game in self._games if game.id == HL2_COMPLETE
+                   for component in game.components)
+
+    def games_for_edition(self, edition: str) -> list[Game]:
+        return self.without_game(HL2_CLASSIC if edition == HL2_COMPLETE else HL2_COMPLETE)
+
     def without_game(self, game_id: str) -> list[Game]:
         gone = {c.id for game in self._games if game.id == game_id for c in game.components}
         remaining = []
@@ -63,6 +77,10 @@ class Planner:
             if game.id != game_id and components:
                 remaining.append(replace(game, components=components))
         return remaining
+
+    def _hidden_by_complete(self) -> set[str]:
+        kept = {c.id for game in self.games_for_edition(HL2_COMPLETE) for c in game.components}
+        return self._components.keys() - kept - REPLACED_BY_HL2_COMPLETE
 
     def _planned_ids(self, selected: list[Component]) -> set[str]:
         planned_ids = {c.id for c in selected}

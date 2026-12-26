@@ -1,7 +1,6 @@
 import customtkinter as ctk
 from patcher.ui.base_page import BasePage
 from patcher.ui.page_route import PageRoute
-from patcher.ui.pages.hl2_edition_page import Hl2EditionPage
 from patcher.ui.widgets import CheckGroup, Hint, ScrollList, SideCard
 from patcher.core import GIGABYTE, MEGABYTE, Component, DiskSpace, Game, Planner
 
@@ -84,7 +83,6 @@ class SelectionPage(BasePage):
         return PageRoute.OPTIONS
 
     def get_back_page_key(self) -> PageRoute:
-        detected = self._app.context.detected_games
-        if Planner(detected).find_editions() and Hl2EditionPage.version_without_asking(detected) is None:
+        if Planner(self._app.context.detected_games).must_choose_edition():
             return PageRoute.HL2_EDITION
         return PageRoute.LIBRARY
