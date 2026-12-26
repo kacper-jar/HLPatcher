@@ -13,15 +13,7 @@ from pathlib import Path
 import pytest
 
 from patcher.core import CommandExecutor
-
-
-def eventually(condition, timeout=5.0):
-    deadline = time.monotonic() + timeout
-    while time.monotonic() < deadline:
-        if condition():
-            return True
-        time.sleep(0.01)
-    return bool(condition())
+from tests.helpers import eventually
 
 
 def running(pid):
@@ -30,6 +22,10 @@ def running(pid):
     except ProcessLookupError:
         return False
     return True
+
+
+def output_lines(caplog):
+    return [record.getMessage() for record in caplog.records if record.name == "patcher.output"]
 
 
 @pytest.fixture
@@ -45,16 +41,23 @@ def background(executor):
         executor.stop()
 
 
+@pytest.fixture
+def terminal_input():
+    read_end, write_end = os.pipe()
+    saved_stdin = os.dup(0)
+    os.dup2(read_end, 0)
+    yield
+    os.dup2(saved_stdin, 0)
+    for fd in (saved_stdin, read_end, write_end):
+        os.close(fd)
+
+
 def test_runs_a_command_and_returns_its_output(executor):
     result = executor.run(["echo", "Building hlsdk-portable"], capture=True)
 
     assert (result.args, result.returncode, result.stdout, result.stderr) == (
         ["echo", "Building hlsdk-portable"], 0, "Building hlsdk-portable\n", "",
     )
-
-
-def output_lines(caplog):
-    return [record.getMessage() for record in caplog.records if record.name == "patcher.output"]
 
 
 def test_logs_the_output_and_errors_line_by_line_unless_captured(executor, caplog):
@@ -268,17 +271,6 @@ def test_quitting_the_app_ends_running_commands_and_what_they_started(tmp_path, 
         if compiler:
             with contextlib.suppress(ProcessLookupError):
                 os.kill(compiler, signal.SIGKILL)
-
-
-@pytest.fixture
-def terminal_input():
-    read_end, write_end = os.pipe()
-    saved_stdin = os.dup(0)
-    os.dup2(read_end, 0)
-    yield
-    os.dup2(saved_stdin, 0)
-    for fd in (saved_stdin, read_end, write_end):
-        os.close(fd)
 
 
 def test_commands_never_wait_for_the_terminal(executor, terminal_input):

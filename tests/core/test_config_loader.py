@@ -9,15 +9,15 @@ HALF_LIFE = {"id": "half-life", "folder": "Half-Life", "install_marker": "hl_osx
              "engine_type": "GoldSrc", "components": ["goldsrc-engine", "half-life"]}
 
 
+def write(data_dir, file_name, data):
+    (data_dir / file_name).parent.mkdir(exist_ok=True)
+    (data_dir / file_name).write_text(json.dumps(data), encoding="utf-8")
+
+
 @pytest.fixture
 def data_dir(tmp_path, mocker):
     mocker.patch("patcher.core.config_loader.DATA_DIR", tmp_path)
     return tmp_path
-
-
-def write(data_dir, file_name, data):
-    (data_dir / file_name).parent.mkdir(exist_ok=True)
-    (data_dir / file_name).write_text(json.dumps(data), encoding="utf-8")
 
 
 def test_reads_the_data_folder_shipped_with_the_patcher(pytestconfig):

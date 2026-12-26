@@ -3,6 +3,10 @@ import pytest
 from patcher.core import EngineType, GitFetchStepConfig, Game, PatchStatus, Planner
 
 
+def summary(games):
+    return [(game.name, [comp.id for comp in game.components]) for game in games]
+
+
 @pytest.fixture
 def games(tmp_path, make_component):
     def comp(name, subfolder, engine_type, minutes, space_mb, **fields):
@@ -50,8 +54,22 @@ def planner(games, components):
     return make
 
 
-def summary(games):
-    return [(game.name, [comp.id for comp in game.components]) for game in games]
+@pytest.fixture
+def editions(tmp_path, make_component):
+    source = EngineType.SOURCE
+    return [
+        Game("Source (Half-Life 2)", tmp_path / "Half-Life 2", source, [
+            make_component("Half-Life 2", "hl2"),
+            make_component("Half-Life: Source", "hl1", id="half-life-source"),
+        ], id="half-life-2"),
+        Game("Source (Half-Life 2)", tmp_path / "Half-Life 2", source, [
+            make_component("Half-Life 2: Complete", "hl2_complete", id="half-life-2-complete"),
+        ], id="half-life-2-complete"),
+        Game("Source (Portal)", tmp_path / "Portal", source, [make_component("Portal", "portal")], id="portal"),
+        Game("Source (Half-Life 2 Deathmatch)", tmp_path / "Half-Life 2 Deathmatch", source, [
+            make_component("Half-Life 2: Deathmatch", "hl2mp", id="half-life-2-deathmatch", depends_on=["half-life-2"]),
+        ], id="half-life-2-deathmatch"),
+    ]
 
 
 def test_plans_the_selected_components_by_game_in_detection_order(planner, select):
@@ -147,24 +165,6 @@ def test_finds_the_selected_components_that_need_a_downgrade_in_detection_order(
         ("Day of Defeat Source", "day-of-defeat-source"),
     ]
     assert planner().find_components_to_downgrade(select("half-life", "opposing-force")) == []
-
-
-@pytest.fixture
-def editions(tmp_path, make_component):
-    source = EngineType.SOURCE
-    return [
-        Game("Source (Half-Life 2)", tmp_path / "Half-Life 2", source, [
-            make_component("Half-Life 2", "hl2"),
-            make_component("Half-Life: Source", "hl1", id="half-life-source"),
-        ], id="half-life-2"),
-        Game("Source (Half-Life 2)", tmp_path / "Half-Life 2", source, [
-            make_component("Half-Life 2: Complete", "hl2_complete", id="half-life-2-complete"),
-        ], id="half-life-2-complete"),
-        Game("Source (Portal)", tmp_path / "Portal", source, [make_component("Portal", "portal")], id="portal"),
-        Game("Source (Half-Life 2 Deathmatch)", tmp_path / "Half-Life 2 Deathmatch", source, [
-            make_component("Half-Life 2: Deathmatch", "hl2mp", id="half-life-2-deathmatch", depends_on=["half-life-2"]),
-        ], id="half-life-2-deathmatch"),
-    ]
 
 
 def test_finds_the_games_that_share_a_folder(editions):

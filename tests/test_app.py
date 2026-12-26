@@ -5,12 +5,12 @@ import tkinter
 from types import SimpleNamespace
 
 import customtkinter as ctk
-
 import pytest
 
 from patcher.app import App
 from patcher.core import AppConfig, DiskSpace, EngineType, Game, UpdateInfo
 from patcher.ui import PageRoute
+from tests.helpers import closed, eventually, find, run_until, texts
 
 RELEASE_URL = "https://github.com/kacper-jar/HLPatcher/releases/tag/3.3.0"
 HASH = "5f70bf18a086007016e948b04aed3b82103a36bea41755b6cddfaf10ace3c6ef"
@@ -53,50 +53,11 @@ class FakePatcher:
         self.stopped.set()
 
 
-def eventually(condition, timeout=5.0):
-    deadline = time.monotonic() + timeout
-    while time.monotonic() < deadline:
-        if condition():
-            return True
-        time.sleep(0.01)
-    return bool(condition())
-
-
-def closed(app):
-    try:
-        app.winfo_exists()
-    except tkinter.TclError:
-        return True
-    return False
-
-
-def run_until(app, condition, timeout=5.0):
-    deadline = time.monotonic() + timeout
-
-    def check():
-        if condition() or time.monotonic() > deadline:
-            app.quit()
-        else:
-            app.after(10, check)
-
-    if not closed(app):
-        app.after(10, check)
-        app.mainloop()
-    return condition()
-
-
 def install(library, *files):
     library.mkdir(parents=True, exist_ok=True)
     for file in files:
         (library / file).parent.mkdir(parents=True, exist_ok=True)
         (library / file).touch()
-
-
-def label_texts(widget):
-    for child in widget.winfo_children():
-        if isinstance(child, ctk.CTkLabel):
-            yield child.cget("text")
-        yield from label_texts(child)
 
 
 def open_library(app, library):
@@ -110,6 +71,14 @@ def open_library(app, library):
 
 def button_texts(footer):
     return [widget.cget("text") for widget in footer.winfo_children() if isinstance(widget, ctk.CTkButton)]
+
+
+def press(app, dialog, key):
+    find(dialog, ctk.CTkButton, app.i18n.t(key)).invoke()
+
+
+def open_dialogs(app):
+    return [widget for widget in app.winfo_children() if isinstance(widget, ctk.CTkToplevel)]
 
 
 @pytest.fixture(autouse=True)
@@ -151,6 +120,31 @@ def app(make_app):
 @pytest.fixture
 def library(tmp_path):
     return tmp_path / "SteamLibrary"
+
+
+@pytest.fixture
+def patching_page(app, mocker):
+    mocker.patch.object(FakePatcher, "hold", True)
+    (app.context.working_dir / "buildvenv").mkdir(parents=True)
+    app.router.show_page(PageRoute.PROGRESS)
+    page = app.router.get_current_page()
+    assert eventually(page.patcher.started.is_set)
+    return page
+
+
+@pytest.fixture
+def summary_page(app, library, mocker, tmp_path):
+    mocker.patch("pathlib.Path.home", return_value=tmp_path)
+    mocker.patch("shutil.disk_usage", return_value=SimpleNamespace(free=2_600_000_000))
+    mocker.patch.object(DiskSpace, "available", 2_700_000_000)
+    install(library, *HL2_COMPLETE)
+    with open(library / "Half-Life 2" / "hl2_complete" / "hl2_complete_pak.vpk", "wb") as f:
+        f.truncate(1_000_000_000)
+    open_library(app, library)
+    for _ in range(3):
+        app.router.go_next()
+    assert app.router.current_page_key == PageRoute.SUMMARY
+    return app.router.get_current_page()
 
 
 def test_starts_on_the_welcome_page_with_the_shipped_data(app, pytestconfig):
@@ -262,7 +256,7 @@ def test_explains_the_games_a_patched_half_life_2_complete_hides(app, library):
 
     assert app.router.current_page_key == PageRoute.HL2_EDITION
     assert page._classic_radio.cget("state") == "disabled"
-    assert app.i18n.t("hl2_edition_complete_patched") in label_texts(page)
+    assert app.i18n.t("hl2_edition_complete_patched") in texts(page)
 
     app.router.go_next()
 
@@ -368,26 +362,6 @@ def test_quitting_in_debug_mode_removes_the_working_dir_when_the_option_is_off(m
     assert not app.context.working_dir.exists()
 
 
-@pytest.fixture
-def patching_page(app, mocker):
-    mocker.patch.object(FakePatcher, "hold", True)
-    (app.context.working_dir / "buildvenv").mkdir(parents=True)
-    app.router.show_page(PageRoute.PROGRESS)
-    page = app.router.get_current_page()
-    assert eventually(page.patcher.started.is_set)
-    return page
-
-
-def press(app, dialog, key):
-    def buttons(widget):
-        for child in widget.winfo_children():
-            if isinstance(child, ctk.CTkButton):
-                yield child
-            yield from buttons(child)
-
-    next(button for button in buttons(dialog) if button.cget("text") == app.i18n.t(key)).invoke()
-
-
 def test_quitting_while_patching_asks_first_and_can_be_called_off(app, patching_page):
     app.tk.call("::tk::mac::Quit")
     dialog = app._quit_dialog
@@ -432,32 +406,13 @@ def test_an_error_in_the_interface_goes_to_the_log(app, caplog):
     assert record.exc_info[1].args == ("the page lost its game list",)
 
 
-@pytest.fixture
-def summary_page(app, library, mocker, tmp_path):
-    mocker.patch("pathlib.Path.home", return_value=tmp_path)
-    mocker.patch("shutil.disk_usage", return_value=SimpleNamespace(free=2_600_000_000))
-    mocker.patch.object(DiskSpace, "available", 2_700_000_000)
-    install(library, *HL2_COMPLETE)
-    with open(library / "Half-Life 2" / "hl2_complete" / "hl2_complete_pak.vpk", "wb") as f:
-        f.truncate(1_000_000_000)
-    open_library(app, library)
-    for _ in range(3):
-        app.router.go_next()
-    assert app.router.current_page_key == PageRoute.SUMMARY
-    return app.router.get_current_page()
-
-
-def open_dialogs(app):
-    return [widget for widget in app.winfo_children() if isinstance(widget, ctk.CTkToplevel)]
-
-
 def test_patching_is_blocked_until_it_fits_on_the_disk_with_the_backup(app, summary_page, mocker):
-    assert app.i18n.t("summary_space_est", gb="3.5") in label_texts(summary_page)
+    assert app.i18n.t("summary_space_est", gb="3.5") in texts(summary_page)
 
     app.router.go_next()
 
     [dialog] = open_dialogs(app)
-    assert app.i18n.t("low_space_desc", needed="3.5", free="2.7") in label_texts(dialog)
+    assert app.i18n.t("low_space_desc", needed="3.5", free="2.7") in texts(dialog)
 
     press(app, dialog, "btn_close")
     assert open_dialogs(app) == []
@@ -481,7 +436,7 @@ def test_asks_whether_to_go_on_when_only_macos_could_make_enough_room(app, summa
 
     [dialog] = open_dialogs(app)
     assert app.router.current_page_key == PageRoute.SUMMARY
-    assert app.i18n.t("tight_space_desc", needed="3.5", free="2.6", extra="1.5") in label_texts(dialog)
+    assert app.i18n.t("tight_space_desc", needed="3.5", free="2.6", extra="1.5") in texts(dialog)
 
     press(app, dialog, key)
     assert open_dialogs(app) == []

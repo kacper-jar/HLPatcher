@@ -23,6 +23,14 @@ class GitHubHandler(http.server.BaseHTTPRequestHandler):
         pass
 
 
+def release(tag):
+    return {"tag_name": tag, "html_url": f"{RELEASES_URL}/tag/{tag}"}
+
+
+def reply(github, data, status=200):
+    github.reply = (status, data if isinstance(data, bytes) else json.dumps(data).encode())
+
+
 @pytest.fixture
 def github():
     server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), GitHubHandler)
@@ -39,14 +47,6 @@ def updater(github):
     updater = Updater()
     updater.api_url = updater.api_url.replace("https://api.github.com", f"http://127.0.0.1:{github.server_address[1]}")
     return updater
-
-
-def release(tag):
-    return {"tag_name": tag, "html_url": f"{RELEASES_URL}/tag/{tag}"}
-
-
-def reply(github, data, status=200):
-    github.reply = (status, data if isinstance(data, bytes) else json.dumps(data).encode())
 
 
 def test_asks_github_for_the_latest_hlpatcher_release(github, updater):
