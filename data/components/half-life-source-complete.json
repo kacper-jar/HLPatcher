@@ -14,7 +14,7 @@
       "type": "git-fetcher",
       "url": "https://github.com/Yash-Singh1/source-engine-anniversary",
       "patch_dir_name": "source-engine-anniversary",
-      "stable_commit": "7bece7abdec7edc7a9aa0343e360315558f86276",
+      "stable_commit": "d128659d4b6cd0b625a2d1727f94671e2a3b54a8",
       "force_stable": false,
       "skip_submodules": [
         "thirdparty-fex"
