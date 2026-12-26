@@ -150,11 +150,14 @@ class FailureReport:
             f"Suppress warnings: {context.suppress_warnings}",
             f"Working folder: {context.working_dir}",
             "Selected components: " + (", ".join(f"{c.name} ({c.id})" for c in context.selected_components) or "none"),
-            "Detected games:" if context.games else "Detected games: none",
+            "Detected games:" if context.detected_games else "Detected games: none",
         ]
-        for game in context.games:
+        offered = {c.id for game in context.games for c in game.components}
+        for game in context.detected_games:
             lines.append(f"  {game.name} at {game.path}")
-            lines += [f"    {c.name} ({c.id}): {c.status.value}" for c in game.components]
+            for c in game.components:
+                hidden = "" if c.id in offered else ", hidden by the chosen Half-Life 2 version"
+                lines.append(f"    {c.name} ({c.id}): {c.status.value}{hidden}")
         return "\n".join(lines)
 
     def _timeline_text(self) -> str:
