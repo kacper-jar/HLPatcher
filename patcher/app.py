@@ -8,6 +8,7 @@ import customtkinter as ctk
 import patcher
 from patcher.core import (
     GIGABYTE,
+    HL2_COMPLETE,
     AppConfig,
     DiskSpace,
     GameDetector,
@@ -20,7 +21,6 @@ from patcher.core import (
 )
 from patcher.ui import (
     ConfirmDialog,
-    Hl2EditionPage,
     NavigationFooter,
     PageHeader,
     PageRoute,
@@ -224,11 +224,11 @@ class App(ctk.CTk):
         if not games:
             return PageRoute.NO_GAMES
 
-        if Planner(games).find_editions():
-            version = Hl2EditionPage.version_without_asking(games)
-            if version is None:
-                return PageRoute.HL2_EDITION
-            self.context.games = Hl2EditionPage.games_for_version(games, version)
+        planner = Planner(games)
+        if planner.must_choose_edition():
+            return PageRoute.HL2_EDITION
+        if planner.find_editions():
+            self.context.games = planner.games_for_edition(HL2_COMPLETE)
 
         if all(game.all_patched for game in self.context.games):
             return PageRoute.ALL_PATCHED
