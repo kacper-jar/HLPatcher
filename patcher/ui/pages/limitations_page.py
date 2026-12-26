@@ -29,7 +29,7 @@ class LimitationsPage(BasePage):
         return self._app.i18n.t("limitations_title")
 
     def get_next_page_key(self) -> PageRoute:
-        return PageRoute.CHECK_DOWNGRADE
+        return PageRoute.SUMMARY
 
     def get_back_page_key(self) -> PageRoute:
         return PageRoute.OPTIONS

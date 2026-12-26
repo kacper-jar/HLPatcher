@@ -107,7 +107,7 @@ class LibraryPage(BasePage):
         self._app.context.games_folders = self._libraries()
 
     def get_next_page_key(self) -> PageRoute:
-        return PageRoute.SCAN_AND_ROUTE
+        return PageRoute.SELECTION
 
     def get_back_page_key(self) -> PageRoute:
         return PageRoute.WELCOME

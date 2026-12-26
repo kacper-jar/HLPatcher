@@ -116,11 +116,7 @@ class Router:
         next_key = page.get_next_page_key()
 
         if self.route_interceptor and next_key:
-            override_key = self.route_interceptor(self.current_page_key, next_key)
-            if override_key == PageRoute.HALT:
-                return
-            if override_key:
-                next_key = override_key
+            next_key = self.route_interceptor(self.current_page_key, next_key)
 
         if next_key:
             self.show_page(next_key)

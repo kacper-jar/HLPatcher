@@ -118,28 +118,27 @@ class App(ctk.CTk):
             self.router.go_next()
 
     def _on_route_intercept(self, current_key: PageRoute, next_key: PageRoute) -> PageRoute | None:
-        if next_key == PageRoute.SCAN_AND_ROUTE:
-            self._scan_and_route()
-            return PageRoute.HALT
+        if current_key == PageRoute.LIBRARY:
+            return self._scan_games()
 
-        if next_key == PageRoute.CHECK_DOWNGRADE:
-            self._check_downgrade_needed()
-            return PageRoute.HALT
-
-        if current_key == PageRoute.HL2_EDITION and next_key == PageRoute.SELECTION:
+        if current_key == PageRoute.HL2_EDITION:
             if all(game.all_patched for game in self.context.games):
                 return PageRoute.ALL_PATCHED
 
-        if current_key == PageRoute.SELECTION and next_key == PageRoute.OPTIONS:
+        if current_key == PageRoute.SELECTION:
             if Planner(self.context.games).find_missing_dependencies(self.context.selected_components):
                 return PageRoute.HL2_REQUIRED
+
+        if current_key == PageRoute.LIMITATIONS:
+            if Planner(self.context.games).find_components_to_downgrade(self.context.selected_components):
+                return PageRoute.DOWNGRADE
 
         if current_key == PageRoute.SUMMARY:
             needed = self.router.get_current_page().needed_space
             disk = DiskSpace(self.context.working_dir.parent)
             if needed > disk.free:
                 self._show_low_space(needed, disk)
-                return PageRoute.HALT
+                return None
 
         if current_key == PageRoute.WELCOME:
             if self._update_results is not None:
@@ -149,13 +148,13 @@ class App(ctk.CTk):
                     self.footer.set_next_enabled(False)
                     if self._update_check_job is None:
                         self._update_check_job = self.after(100, self._resume_after_update_check)
-                    return PageRoute.HALT
+                    return None
                 self._update_results = None
 
             if self.update_info and self.update_info.update_available:
                 return PageRoute.UPDATE_AVAILABLE
 
-        return None
+        return next_key
 
     def _show_low_space(self, needed: int, disk: DiskSpace):
         t = self.i18n.t
@@ -211,7 +210,7 @@ class App(ctk.CTk):
             shutil.rmtree(self.context.working_dir, ignore_errors=True)
         self.destroy()
 
-    def _scan_and_route(self):
+    def _scan_games(self) -> PageRoute:
         self.router.invalidate_page(PageRoute.HL2_EDITION)
         self.router.invalidate_page(PageRoute.SELECTION)
         self.router.invalidate_page(PageRoute.NO_GAMES)
@@ -223,24 +222,15 @@ class App(ctk.CTk):
         self.context.games = games
 
         if not games:
-            self.router.show_page(PageRoute.NO_GAMES)
-            return
+            return PageRoute.NO_GAMES
 
         if Planner(games).find_editions():
             version = Hl2EditionPage.version_without_asking(games)
             if version is None:
-                self.router.show_page(PageRoute.HL2_EDITION)
-                return
+                return PageRoute.HL2_EDITION
             self.context.games = Hl2EditionPage.games_for_version(games, version)
 
         if all(game.all_patched for game in self.context.games):
-            self.router.show_page(PageRoute.ALL_PATCHED)
-            return
+            return PageRoute.ALL_PATCHED
 
-        self.router.show_page(PageRoute.SELECTION)
-
-    def _check_downgrade_needed(self):
-        if Planner(self.context.games).find_components_to_downgrade(self.context.selected_components):
-            self.router.show_page(PageRoute.DOWNGRADE)
-        else:
-            self.router.show_page(PageRoute.SUMMARY)
+        return PageRoute.SELECTION
