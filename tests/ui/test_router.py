@@ -124,8 +124,8 @@ def router(tk_root, app, header, footer, mocker):
     return Router(app, ctk.CTkFrame(tk_root), header, footer)
 
 
-def test_every_screen_route_has_a_page():
-    assert set(PAGES) == set(PageRoute) - {PageRoute.SCAN_AND_ROUTE, PageRoute.CHECK_DOWNGRADE, PageRoute.HALT}
+def test_every_route_has_a_page():
+    assert set(PAGES) == set(PageRoute)
 
 
 @pytest.mark.parametrize(("route", "back_visible", "next_visible", "has_widget"), [
@@ -206,17 +206,17 @@ def test_back_stays_put_when_it_has_nowhere_to_go(router, route, allowed):
     assert router.current_page_key == route
 
 
-@pytest.mark.parametrize(("decide", "shown"), [
-    (lambda router: None, OPTIONS),
-    (lambda router: HL2_REQUIRED, HL2_REQUIRED),
-    (lambda router: router.show_page(HL2_REQUIRED) or PageRoute.HALT, HL2_REQUIRED),
-], ids=["let-through", "redirect", "take-over"])
-def test_the_interceptor_decides_where_next_leads_after_the_page_is_left(router, app, decide, shown):
+@pytest.mark.parametrize(("answer", "shown"), [
+    (OPTIONS, OPTIONS),
+    (HL2_REQUIRED, HL2_REQUIRED),
+    (None, SELECTION),
+], ids=["let-through", "redirect", "stay"])
+def test_the_interceptor_decides_where_next_leads_after_the_page_is_left(router, app, answer, shown):
     asked = []
 
     def interceptor(current, next_key):
         asked.append((current, next_key, app.events[-1]))
-        return decide(router)
+        return answer
 
     router.route_interceptor = interceptor
     router.show_page(SELECTION)
@@ -252,7 +252,7 @@ def test_rebuilds_an_invalidated_page(router, app):
 
 def test_refuses_routes_without_a_page(router):
     with pytest.raises(ValueError, match="not registered"):
-        router.show_page(PageRoute.SCAN_AND_ROUTE)
+        router.show_page(PageRoute.SUMMARY)
 
 
 def test_navigation_does_nothing_before_the_first_page(router, app):
