@@ -7,23 +7,24 @@ from datetime import datetime
 from pathlib import Path
 
 from patcher.core.command_executor import CommandExecutor
-from patcher.core.models import AppConfig, Component, Game, PatchContext, StepContext, StepRecord
+from patcher.core.models import AppConfig, Component, Game, PatchSettings, StepContext, StepRecord
 from patcher.core.pipeline import STEP_REGISTRY
 
 logger = logging.getLogger(__name__)
 
 
 class Patcher:
-    def __init__(self, context: PatchContext, config: AppConfig,
+    def __init__(self, settings: PatchSettings, config: AppConfig, detected_games: list[Game],
                  component_callback: Callable[[Component], None] | None = None,
                  step_callback: Callable[[int, int, list[str]], None] | None = None,
                  stage_callback: Callable[[str], None] | None = None):
-        self._context = context
+        self._settings = settings
         self._config = config
+        self._detected_games = detected_games
         self._component_callback = component_callback
         self._step_callback = step_callback
         self._stage_callback = stage_callback
-        self.executor = CommandExecutor(self._context.working_dir, self._context.suppress_warnings)
+        self.executor = CommandExecutor(self._settings.working_dir, self._settings.suppress_warnings)
         self.timeline: list[StepRecord] = []
 
     def stop(self):
@@ -62,10 +63,10 @@ class Patcher:
 
     def create_step_context(self) -> StepContext:
         return StepContext(
-            working_dir=self._context.working_dir,
-            script_dir=self._context.script_dir,
-            game_paths={game.path.name: game.path for game in self._context.detected_games},
-            patch_mode=self._context.patch_mode,
+            working_dir=self._settings.working_dir,
+            script_dir=self._settings.script_dir,
+            game_paths={game.path.name: game.path for game in self._detected_games},
+            patch_mode=self._settings.patch_mode,
             executor=self.executor,
         )
 
@@ -102,7 +103,7 @@ class Patcher:
         self._cleanup()
 
     def _create_backup(self, selected_games: list[Game]):
-        if not self._context.create_backup:
+        if not self._settings.create_backup:
             logger.info("Skipping backups")
             return
 
@@ -120,12 +121,12 @@ class Patcher:
                 continue
 
             folder = self.backup_folder(game)
-            backup_dest = folder.with_name(f"{folder.name}.zip") if self._context.compress_backup else folder
+            backup_dest = folder.with_name(f"{folder.name}.zip") if self._settings.compress_backup else folder
             incomplete_dest = backup_dest.with_name(f"{folder.name} (incomplete){backup_dest.suffix}")
             shutil.rmtree(incomplete_dest, ignore_errors=True)
             backup_dest.parent.mkdir(parents=True, exist_ok=True)
             logger.info(f"Backing up {game.path} to {backup_dest}")
-            if self._context.compress_backup:
+            if self._settings.compress_backup:
                 self.executor.run(["ditto", "-c", "-k", "--sequesterRsrc", "--keepParent", str(game.path),
                                    str(incomplete_dest)])
             else:
@@ -137,22 +138,22 @@ class Patcher:
         self._notify_stage("prepare")
         logger.info("Preparing environment...")
         self._remove_working_dir()
-        self._context.working_dir.mkdir(parents=True)
+        self._settings.working_dir.mkdir(parents=True)
 
         python_bin = str(self._config.python_bin) if self._config.python_bin else "python3"
         logger.info("Setting up Python venv for build tools...")
         self.executor.run([python_bin, "-m", "venv", str(self.executor.venv_dir)])
         venv_pip = str(self.executor.venv_dir / "bin" / "pip")
-        requirements = self._context.script_dir / "requirements-buildvenv.txt"
+        requirements = self._settings.script_dir / "requirements-buildvenv.txt"
         self.executor.run([venv_pip, "install", "-r", str(requirements)])
 
     def _cleanup(self):
-        if self._context.keep_working_dir:
+        if self._settings.keep_working_dir:
             logger.info("Keeping the working folder")
             return
         logger.info("Cleaning up...")
         self._remove_working_dir()
 
     def _remove_working_dir(self):
-        if self._context.working_dir.exists():
-            shutil.rmtree(self._context.working_dir)
+        if self._settings.working_dir.exists():
+            shutil.rmtree(self._settings.working_dir)

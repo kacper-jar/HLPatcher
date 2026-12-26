@@ -3,7 +3,7 @@ from types import SimpleNamespace
 import customtkinter as ctk
 import pytest
 
-from patcher.core import AppConfig, EngineType, Game, PatchContext, PatchStatus
+from patcher.core import AppConfig, EngineType, Game, PatchContext, PatchSettings, PatchStatus
 from tests.helpers import sha256
 
 PATCHED = PatchStatus.ALREADY_PATCHED
@@ -38,8 +38,8 @@ def guides():
 @pytest.fixture
 def app(tmp_path, guides):
     return SimpleNamespace(i18n=SimpleNamespace(t=translate), app_config=AppConfig(),
-                           context=PatchContext(working_dir=tmp_path / "work"), update_info=None,
-                           footer=FakeFooter(), router=FakeRouter(),
+                           context=PatchContext(), settings=PatchSettings(tmp_path / "work", tmp_path),
+                           update_info=None, footer=FakeFooter(), router=FakeRouter(),
                            guide_registry=SimpleNamespace(get_guide=guides.get))
 
 

@@ -9,12 +9,14 @@ import patcher
 from patcher.core import (
     GIGABYTE,
     HL2_COMPLETE,
+    WORKING_DIR,
     AppConfig,
     DiskSpace,
     GameDetector,
     GuideRegistry,
     I18n,
     PatchContext,
+    PatchSettings,
     Planner,
     UpdateInfo,
     Updater,
@@ -56,18 +58,20 @@ class App(ctk.CTk):
         self.focus_force()
         self.after(200, lambda: self.attributes("-topmost", False))
 
-        self.context = PatchContext(
+        self.context = PatchContext()
+        self.settings = PatchSettings(
+            working_dir=WORKING_DIR,
             script_dir=Path(__file__).resolve().parent.parent,
             keep_working_dir=config.debug,
         )
         self.update_info: UpdateInfo | None = None
         self._update_check_job: str | None = None
 
-        locales_dir = self.context.script_dir / "data" / "locales"
+        locales_dir = self.settings.script_dir / "data" / "locales"
         self.i18n = I18n(locales_dir)
         self.i18n.on_language_changed = self._on_language_changed
 
-        guides_dir = self.context.script_dir / "data" / "guides"
+        guides_dir = self.settings.script_dir / "data" / "guides"
         self.guide_registry = GuideRegistry(guides_dir)
 
         self._update_results: SimpleQueue[UpdateInfo | None] | None = self._start_update_check()
@@ -135,7 +139,7 @@ class App(ctk.CTk):
 
         if current_key == PageRoute.SUMMARY:
             needed = self.router.get_current_page().needed_space
-            disk = DiskSpace(self.context.working_dir.parent)
+            disk = DiskSpace(self.settings.working_dir.parent)
             if needed > disk.free:
                 self._show_low_space(needed, disk)
                 return None
@@ -206,8 +210,8 @@ class App(ctk.CTk):
     def _cleanup_and_destroy(self):
         if self._update_check_job is not None:
             self.after_cancel(self._update_check_job)
-        if not self.context.keep_working_dir and self.context.working_dir.exists():
-            shutil.rmtree(self.context.working_dir, ignore_errors=True)
+        if not self.settings.keep_working_dir and self.settings.working_dir.exists():
+            shutil.rmtree(self.settings.working_dir, ignore_errors=True)
         self.destroy()
 
     def _scan_games(self) -> PageRoute:

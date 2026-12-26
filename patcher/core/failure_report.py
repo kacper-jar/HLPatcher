@@ -19,7 +19,7 @@ from pathlib import Path
 import patcher
 from patcher.core.command_executor import CommandExecutor
 from patcher.core.constants import GIGABYTE
-from patcher.core.models import AppConfig, Game, PatchContext, StepRecord
+from patcher.core.models import AppConfig, Game, PatchContext, PatchSettings, StepRecord
 from patcher.core.session_log import SessionLog
 
 logger = logging.getLogger(__name__)
@@ -37,8 +37,10 @@ MACH_O_MAGICS = {bytes.fromhex(magic) for magic in ("feedface", "feedfacf", "cef
 
 
 class FailureReport:
-    def __init__(self, context: PatchContext, config: AppConfig, timeline: list[StepRecord], executor: CommandExecutor):
+    def __init__(self, context: PatchContext, settings: PatchSettings, config: AppConfig, timeline: list[StepRecord],
+                 executor: CommandExecutor):
         self._context = context
+        self._settings = settings
         self._config = config
         self._timeline = timeline
         self._executor = executor
@@ -137,18 +139,18 @@ class FailureReport:
         return None
 
     def _session(self) -> str:
-        context = self._context
+        context, settings = self._context, self._settings
         lines = [
             f"HLPatcher version: {patcher.__version__ or 'unknown'}",
             f"Debug mode: {self._config.debug}",
-            f"Launched from: {context.script_dir}",
+            f"Launched from: {settings.script_dir}",
             f"Games folders: {', '.join(map(str, context.games_folders)) or 'not chosen'}",
-            f"Patch mode: {context.patch_mode.value}",
-            f"Back up games: {context.create_backup}",
-            f"Compress backups: {context.compress_backup}",
-            f"Preserve working folder: {context.keep_working_dir}",
-            f"Suppress warnings: {context.suppress_warnings}",
-            f"Working folder: {context.working_dir}",
+            f"Patch mode: {settings.patch_mode.value}",
+            f"Back up games: {settings.create_backup}",
+            f"Compress backups: {settings.compress_backup}",
+            f"Preserve working folder: {settings.keep_working_dir}",
+            f"Suppress warnings: {settings.suppress_warnings}",
+            f"Working folder: {settings.working_dir}",
             "Selected components: " + (", ".join(f"{c.name} ({c.id})" for c in context.selected_components) or "none"),
             "Detected games:" if context.detected_games else "Detected games: none",
         ]
@@ -223,7 +225,7 @@ class FailureReport:
             f"Running under Rosetta: {self._run('sysctl', '-n', 'sysctl.proc_translated') == '1'}",
             f"Rosetta installed: {self._run('arch', '-x86_64', '/usr/bin/true') == ''}",
         ]
-        for label, path in [("System disk", Path("/")), ("Working folder disk", self._context.working_dir),
+        for label, path in [("System disk", Path("/")), ("Working folder disk", self._settings.working_dir),
                             *(("Games folder disk", folder) for folder in self._context.games_folders)]:
             lines.append(f"{label}: {self._free_space(path)}")
         return "\n".join(lines)
@@ -293,7 +295,7 @@ class FailureReport:
         return path.read_text(encoding="utf-8", errors="replace")
 
     def _working_folder(self) -> str:
-        root = self._context.working_dir
+        root = self._settings.working_dir
         if not root.is_dir():
             return f"The working folder {root} doesn't exist.\n"
         lines = [f"{root}"]
@@ -320,7 +322,7 @@ class FailureReport:
                 f"{path.relative_to(root)}{kind}{note}")
 
     def _clones(self) -> list[Path]:
-        root = self._context.working_dir
+        root = self._settings.working_dir
         if not root.is_dir():
             return []
         return sorted(folder for folder in root.iterdir() if (folder / ".git").exists())
@@ -351,7 +353,7 @@ class FailureReport:
         return tracked
 
     def _build_logs(self) -> Iterator[tuple[str, str]]:
-        root = self._context.working_dir
+        root = self._settings.working_dir
         if not root.is_dir():
             return
         tracked = self._tracked_files()

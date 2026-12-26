@@ -18,11 +18,11 @@ class SummaryPage(BasePage):
             widget.destroy()
 
         t = self._app.i18n.t
-        context = self._app.context
+        context, settings = self._app.context, self._app.settings
         planner = Planner(context.games)
         minutes, space_mb = planner.estimate(context.selected_components)
         self.needed_space = space_mb * MEGABYTE
-        if context.create_backup:
+        if settings.create_backup:
             self.needed_space += sum(Patcher.backup_space(game) for game in planner.plan(context.selected_components))
 
         games, details = ctk.CTkFrame(self, fg_color="transparent"), ctk.CTkFrame(self, fg_color="transparent")
@@ -37,7 +37,7 @@ class SummaryPage(BasePage):
         estimates.pack(padx=(6, 20))
         estimates.add_section(t("summary_time"), [t("summary_time_est", mins=minutes)])
         estimates.add_section(t("summary_space"), [t("summary_space_est", gb=f"{self.needed_space / GIGABYTE:.1f}")])
-        disk = DiskSpace(context.working_dir.parent)
+        disk = DiskSpace(settings.working_dir.parent)
         estimates.add_section(t("summary_available"), [t("summary_available_est", gb=f"{disk.free / GIGABYTE:.1f}")])
         clearable = f"{(disk.available - disk.free) / GIGABYTE:.1f}"
         if clearable != "0.0":
@@ -45,16 +45,16 @@ class SummaryPage(BasePage):
 
         options = SideCard(details)
         options.pack(padx=(6, 20))
-        mode = "options_mode_latest" if context.patch_mode == PatchMode.LATEST else "options_mode_stable"
+        mode = "options_mode_latest" if settings.patch_mode == PatchMode.LATEST else "options_mode_stable"
         options.add_section(t("options_mode_title"), [t(mode)])
         options.add_section(t("options_backup_title"), self._chosen(
-            options_backup_check=context.create_backup,
-            options_backup_compress=context.create_backup and context.compress_backup,
+            options_backup_check=settings.create_backup,
+            options_backup_compress=settings.create_backup and settings.compress_backup,
         ))
         if self._app.app_config.debug:
             options.add_section(t("options_debug_title"), self._chosen(
-                options_debug_keep_folder=context.keep_working_dir,
-                options_debug_suppress_warnings=context.suppress_warnings,
+                options_debug_keep_folder=settings.keep_working_dir,
+                options_debug_suppress_warnings=settings.suppress_warnings,
             ))
 
     def _chosen(self, **options: bool) -> list[str]:
