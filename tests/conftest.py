@@ -4,7 +4,7 @@ import io
 import customtkinter as ctk
 import pytest
 
-from patcher.core import CommandExecutor, Component, EngineType, PatchContext, PatchStatus, StepContext
+from patcher.core import CommandExecutor, Component, EngineType, PatchSettings, PatchStatus, StepContext
 
 
 @pytest.fixture
@@ -40,27 +40,21 @@ def mock_steam_library(tmp_path):
 
 
 @pytest.fixture
-def mock_patch_context(mock_steam_library, tmp_path):
-    working_dir = tmp_path / "working_dir"
-    working_dir.mkdir()
-
-    context = PatchContext(
-        games_folders=[mock_steam_library],
-        working_dir=working_dir,
-        script_dir=tmp_path / "script_dir",
-    )
-    (context.script_dir / "data" / "fixes" / "src").mkdir(parents=True)
-    return context
+def patch_settings(tmp_path):
+    settings = PatchSettings(working_dir=tmp_path / "working_dir", script_dir=tmp_path / "script_dir")
+    settings.working_dir.mkdir()
+    (settings.script_dir / "data" / "fixes" / "src").mkdir(parents=True)
+    return settings
 
 
 @pytest.fixture
-def step_context(mock_patch_context):
+def step_context(patch_settings, mock_steam_library):
     return StepContext(
-        working_dir=mock_patch_context.working_dir,
-        script_dir=mock_patch_context.script_dir,
-        game_paths={path.name: path for path in mock_patch_context.games_folders[0].iterdir()},
-        patch_mode=mock_patch_context.patch_mode,
-        executor=CommandExecutor(mock_patch_context.working_dir),
+        working_dir=patch_settings.working_dir,
+        script_dir=patch_settings.script_dir,
+        game_paths={path.name: path for path in mock_steam_library.iterdir()},
+        patch_mode=patch_settings.patch_mode,
+        executor=CommandExecutor(patch_settings.working_dir),
     )
 
 

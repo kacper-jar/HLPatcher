@@ -60,9 +60,9 @@ def fake_steps(mocker, events, actions):
 
 
 @pytest.fixture
-def make_patcher(mock_patch_context, mock_run_command, events):
+def make_patcher(patch_settings, mock_run_command, events):
     def factory():
-        return Patcher(mock_patch_context, AppConfig(),
+        return Patcher(patch_settings, AppConfig(), [],
                        component_callback=lambda comp: events.append(("component", comp.name)),
                        step_callback=lambda current, total, tags: events.append(("step", current, total, *tags)),
                        stage_callback=lambda stage: events.append(("stage", stage)))
@@ -136,12 +136,12 @@ def test_counts_the_components_announced_during_the_run(games, make_patcher, eve
     assert total == [event[0] for event in events].count("component") == 3
 
 
-def test_all_steps_of_a_run_share_one_context(mock_patch_context, games, actions, mock_run_command):
-    mock_patch_context.patch_mode = PatchMode.STABLE
-    mock_patch_context.detected_games = [replace(games[0], path=Path("/Volumes/Games/common/Half-Life 2"))]
+def test_all_steps_of_a_run_share_one_context(patch_settings, games, actions, mock_run_command):
+    patch_settings.patch_mode = PatchMode.STABLE
+    detected_games = [replace(games[0], path=Path("/Volumes/Games/common/Half-Life 2"))]
     contexts = []
     actions["install"] = lambda context, game, comp: contexts.append(context)
-    patcher = Patcher(mock_patch_context, AppConfig())
+    patcher = Patcher(patch_settings, AppConfig(), detected_games)
 
     patcher.run(games)
 
@@ -150,16 +150,16 @@ def test_all_steps_of_a_run_share_one_context(mock_patch_context, games, actions
     assert all(other is context for other in contexts)
     assert context.executor is patcher.executor
     assert (context.working_dir, context.script_dir, context.game_paths, context.patch_mode) == (
-        mock_patch_context.working_dir, mock_patch_context.script_dir,
+        patch_settings.working_dir, patch_settings.script_dir,
         {"Half-Life 2": Path("/Volumes/Games/common/Half-Life 2")}, PatchMode.STABLE,
     )
 
 
-def test_starts_from_an_empty_working_dir_with_a_venv_for_the_build_tools(mock_patch_context, make_patcher,
+def test_starts_from_an_empty_working_dir_with_a_venv_for_the_build_tools(patch_settings, make_patcher,
                                                                           mock_run_command):
-    working_dir = mock_patch_context.working_dir
+    working_dir = patch_settings.working_dir
     (working_dir / "hlsdk-portable-hlfixed").mkdir()
-    mock_patch_context.keep_working_dir = True
+    patch_settings.keep_working_dir = True
 
     make_patcher().run([])
 
@@ -167,28 +167,28 @@ def test_starts_from_an_empty_working_dir_with_a_venv_for_the_build_tools(mock_p
     assert mock_run_command.commands[1:] == [
         (["python3", "-m", "venv", str(working_dir / "buildvenv")], None),
         ([str(working_dir / "buildvenv" / "bin" / "pip"), "install", "-r",
-          str(mock_patch_context.script_dir / "requirements-buildvenv.txt")], None),
+          str(patch_settings.script_dir / "requirements-buildvenv.txt")], None),
     ]
 
 
-def test_venv_is_created_from_the_standalone_python_when_provided(mock_patch_context, mock_run_command, tmp_path):
+def test_venv_is_created_from_the_standalone_python_when_provided(patch_settings, mock_run_command, tmp_path):
     standalone_python = tmp_path / "python" / "bin" / "python3"
-    patcher = Patcher(mock_patch_context, AppConfig(python_bin=standalone_python))
+    patcher = Patcher(patch_settings, AppConfig(python_bin=standalone_python), [])
 
     patcher.run([])
 
     assert mock_run_command.commands[1] == (
-        [str(standalone_python), "-m", "venv", str(mock_patch_context.working_dir / "buildvenv")], None
+        [str(standalone_python), "-m", "venv", str(patch_settings.working_dir / "buildvenv")], None
     )
 
 
 @pytest.mark.parametrize("keep", [False, True], ids=["remove", "keep"])
-def test_removes_the_working_dir_afterwards_unless_told_to_keep_it(mock_patch_context, games, make_patcher, keep):
-    mock_patch_context.keep_working_dir = keep
+def test_removes_the_working_dir_afterwards_unless_told_to_keep_it(patch_settings, games, make_patcher, keep):
+    patch_settings.keep_working_dir = keep
 
     make_patcher().run(games)
 
-    assert mock_patch_context.working_dir.exists() is keep
+    assert patch_settings.working_dir.exists() is keep
 
 
 @pytest.mark.parametrize("error", [None, RuntimeError("Build failed")], ids=["finished", "failed"])
@@ -281,9 +281,9 @@ def test_stop_cuts_off_an_interruptible_step_even_after_a_non_interruptible_one(
     assert ran(events)[-1] == ("Opposing Force", "fetch")
 
 
-def test_backs_up_the_games_being_patched_before_any_step_runs(mock_patch_context, games, make_patcher, documents,
+def test_backs_up_the_games_being_patched_before_any_step_runs(patch_settings, games, make_patcher, documents,
                                                                patched_launcher):
-    mock_patch_context.create_backup = True
+    patch_settings.create_backup = True
 
     make_patcher().run(games)
 
@@ -294,18 +294,18 @@ def test_backs_up_the_games_being_patched_before_any_step_runs(mock_patch_contex
     assert patched_launcher.read_bytes() == b"xash3d launcher"
 
 
-def test_reports_the_backups_before_preparing_the_build_tools(mock_patch_context, games, make_patcher, documents,
+def test_reports_the_backups_before_preparing_the_build_tools(patch_settings, games, make_patcher, documents,
                                                               patched_launcher, events):
-    mock_patch_context.create_backup = True
+    patch_settings.create_backup = True
 
     make_patcher().run([games[0]])
 
     assert events[:3] == [("stage", "backup"), ("stage", "prepare"), ("component", "GoldSrc Engine")]
 
 
-def test_dates_the_backup_with_the_local_day(mock_patch_context, games, make_patcher, documents, patched_launcher,
+def test_dates_the_backup_with_the_local_day(patch_settings, games, make_patcher, documents, patched_launcher,
                                              mocker):
-    mock_patch_context.create_backup = True
+    patch_settings.create_backup = True
     half_past_midnight_in_warsaw = datetime(2026, 9, 27, 22, 30, tzinfo=timezone.utc)
     clock = mocker.patch("patcher.core.patcher.datetime")
     clock.now.side_effect = lambda tz=None: half_past_midnight_in_warsaw.astimezone(tz or ZoneInfo("Europe/Warsaw"))
@@ -319,9 +319,9 @@ def test_dates_the_backup_with_the_local_day(mock_patch_context, games, make_pat
     (False, ["Half-Life", "Portal", "Half-Life 2"]),
     (True, ["Portal"]),
 ], ids=["turned-off", "nothing-to-patch"])
-def test_makes_no_backup_when_turned_off_or_nothing_needs_patching(mock_patch_context, games, make_patcher, documents,
+def test_makes_no_backup_when_turned_off_or_nothing_needs_patching(patch_settings, games, make_patcher, documents,
                                                                    caplog, create_backup, names):
-    mock_patch_context.create_backup = create_backup
+    patch_settings.create_backup = create_backup
 
     with caplog.at_level(logging.INFO):
         make_patcher().run([game for game in games if game.name in names])
@@ -330,9 +330,9 @@ def test_makes_no_backup_when_turned_off_or_nothing_needs_patching(mock_patch_co
     assert "Creating backups..." not in caplog.messages
 
 
-def test_patching_another_component_the_same_day_keeps_the_first_backup(mock_patch_context, games, make_component,
+def test_patching_another_component_the_same_day_keeps_the_first_backup(patch_settings, games, make_component,
                                                                         make_patcher, documents, patched_launcher):
-    mock_patch_context.create_backup = True
+    patch_settings.create_backup = True
     half_life = games[0]
     make_patcher().run([half_life])
 
@@ -342,9 +342,9 @@ def test_patching_another_component_the_same_day_keeps_the_first_backup(mock_pat
     assert (documents / "Half-Life backup (2026-09-27)" / "hl_osx").read_bytes() == b"valve launcher"
 
 
-def test_a_compressed_backup_is_one_zip_of_the_game_folder(mock_patch_context, games, make_patcher, documents,
+def test_a_compressed_backup_is_one_zip_of_the_game_folder(patch_settings, games, make_patcher, documents,
                                                            patched_launcher, real_ditto):
-    mock_patch_context.create_backup = mock_patch_context.compress_backup = True
+    patch_settings.create_backup = patch_settings.compress_backup = True
     documents.mkdir(parents=True)
     (documents / "Half-Life backup (2026-09-27) (incomplete).zip").write_bytes(b"cut short")
 
@@ -357,14 +357,14 @@ def test_a_compressed_backup_is_one_zip_of_the_game_folder(mock_patch_context, g
 
 
 @pytest.mark.parametrize("compress_first", [False, True], ids=["folder-then-zip", "zip-then-folder"])
-def test_a_backup_from_the_same_day_is_kept_whatever_its_format(mock_patch_context, games, make_patcher, documents,
+def test_a_backup_from_the_same_day_is_kept_whatever_its_format(patch_settings, games, make_patcher, documents,
                                                                 patched_launcher, real_ditto, compress_first):
-    mock_patch_context.create_backup = True
-    mock_patch_context.compress_backup = compress_first
+    patch_settings.create_backup = True
+    patch_settings.compress_backup = compress_first
     make_patcher().run([games[0]])
     first = [backup.name for backup in documents.iterdir()]
 
-    mock_patch_context.compress_backup = not compress_first
+    patch_settings.compress_backup = not compress_first
     make_patcher().run([games[0]])
 
     assert [backup.name for backup in documents.iterdir()] == first
@@ -385,9 +385,9 @@ def test_a_backup_needs_the_size_of_the_game_unless_there_is_one_from_today(game
     assert Patcher.backup_space(games[0]) == expected
 
 
-def test_a_backup_cut_short_is_made_again_on_the_next_run(mock_patch_context, games, make_patcher, documents,
+def test_a_backup_cut_short_is_made_again_on_the_next_run(patch_settings, games, make_patcher, documents,
                                                           patched_launcher, mocker):
-    mock_patch_context.create_backup = True
+    patch_settings.create_backup = True
     copytree = shutil.copytree
 
     def run_out_of_space(source, destination, **kwargs):

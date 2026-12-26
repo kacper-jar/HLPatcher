@@ -31,8 +31,9 @@ PATCHED_HL2_COMPLETE = HL2_COMPLETE + ["Half-Life 2/hl2.sh", "Half-Life 2/hl2_co
 class FakePatcher:
     hold = False
 
-    def __init__(self, context, config, component_callback=None, step_callback=None, stage_callback=None):
-        self.context = context
+    def __init__(self, settings, config, detected_games, component_callback=None, step_callback=None,
+                 stage_callback=None):
+        self.settings = settings
         self.started = threading.Event()
         self.stopped = threading.Event()
         self.working_dir_when_stopped = None
@@ -45,7 +46,7 @@ class FakePatcher:
         if self.hold:
             self.stopped.wait(5)
             time.sleep(0.2)
-            self.working_dir_when_stopped = self.context.working_dir.exists()
+            self.working_dir_when_stopped = self.settings.working_dir.exists()
             raise RuntimeError("Execution stopped by user")
 
     def stop(self):
@@ -98,7 +99,7 @@ def make_app(update_check, mocker, tmp_path):
 
     def factory(debug=False):
         app = App(AppConfig(debug=debug))
-        app.context.working_dir = tmp_path / "working_dir"
+        app.settings.working_dir = tmp_path / "working_dir"
         apps.append(app)
         return app
 
@@ -124,7 +125,7 @@ def library(tmp_path):
 @pytest.fixture
 def patching_page(app, mocker):
     mocker.patch.object(FakePatcher, "hold", True)
-    (app.context.working_dir / "buildvenv").mkdir(parents=True)
+    (app.settings.working_dir / "buildvenv").mkdir(parents=True)
     app.router.show_page(PageRoute.PROGRESS)
     page = app.router.get_current_page()
     assert eventually(page.patcher.started.is_set)
@@ -149,7 +150,7 @@ def summary_page(app, library, mocker, tmp_path):
 def test_starts_on_the_welcome_page_with_the_shipped_data(app, pytestconfig):
     assert app.router.current_page_key == PageRoute.WELCOME
     assert app.title() == "HLPatcher"
-    assert app.context.script_dir == pytestconfig.rootpath.resolve()
+    assert app.settings.script_dir == pytestconfig.rootpath.resolve()
     assert app.guide_registry.get_guide("hl2") is not None
     assert {"en-US", "pl-PL"} <= set(app.i18n.available_langs)
 
@@ -324,12 +325,12 @@ def test_switching_language_retranslates_the_footer_and_rebuilds_the_page(app):
                      if isinstance(widget, ctk.CTkButton) and widget.cget("text") == app.i18n.t("btn_quit")).invoke(),
 ], ids=["window-close", "cmd-q", "quit-button"])
 def test_quitting_removes_the_working_dir_and_closes(app, quit_app):
-    (app.context.working_dir / "buildvenv").mkdir(parents=True)
+    (app.settings.working_dir / "buildvenv").mkdir(parents=True)
 
     quit_app(app)
 
     assert run_until(app, lambda: closed(app))
-    assert not app.context.working_dir.exists()
+    assert not app.settings.working_dir.exists()
 
 
 def test_a_second_quit_request_is_ignored(app):
@@ -342,23 +343,23 @@ def test_a_second_quit_request_is_ignored(app):
 
 def test_quitting_in_debug_mode_keeps_the_working_dir(make_app):
     app = make_app(debug=True)
-    (app.context.working_dir / "buildvenv").mkdir(parents=True)
+    (app.settings.working_dir / "buildvenv").mkdir(parents=True)
 
     app.tk.call("::tk::mac::Quit")
 
     assert run_until(app, lambda: closed(app))
-    assert app.context.working_dir.is_dir()
+    assert app.settings.working_dir.is_dir()
 
 
 def test_quitting_in_debug_mode_removes_the_working_dir_when_the_option_is_off(make_app):
     app = make_app(debug=True)
-    (app.context.working_dir / "buildvenv").mkdir(parents=True)
-    app.context.keep_working_dir = False
+    (app.settings.working_dir / "buildvenv").mkdir(parents=True)
+    app.settings.keep_working_dir = False
 
     app.tk.call("::tk::mac::Quit")
 
     assert run_until(app, lambda: closed(app))
-    assert not app.context.working_dir.exists()
+    assert not app.settings.working_dir.exists()
 
 
 def test_quitting_while_patching_asks_first_and_can_be_called_off(app, patching_page):
@@ -389,7 +390,7 @@ def test_quitting_while_patching_waits_for_the_patcher_to_stop(app, patching_pag
     assert page.patcher.stopped.is_set()
     assert page.patcher.working_dir_when_stopped is True
     assert not page.is_patching()
-    assert not app.context.working_dir.exists()
+    assert not app.settings.working_dir.exists()
 
 
 def test_patching_is_blocked_until_it_fits_on_the_disk_with_the_backup(app, summary_page, mocker):

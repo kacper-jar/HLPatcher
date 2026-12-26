@@ -38,7 +38,7 @@ class SelectionPage(BasePage):
         estimates.pack(padx=0, pady=0)
         self._time_label = estimates.add_section(t("summary_time"), [""])[0]
         self._space_label = estimates.add_section(t("summary_space"), [""])[0]
-        disk = DiskSpace(self._app.context.working_dir.parent)
+        disk = DiskSpace(self._app.settings.working_dir.parent)
         estimates.add_section(t("summary_available"), [t("summary_available_est", gb=f"{disk.free / GIGABYTE:.1f}")])
         clearable = f"{(disk.available - disk.free) / GIGABYTE:.1f}"
         if clearable != "0.0":

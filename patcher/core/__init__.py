@@ -10,6 +10,7 @@ from .constants import (
     RELEASES_URL,
     THANKS_URL,
     TRANSLATE_URL,
+    WORKING_DIR,
 )
 from .models import (
     AppConfig,
@@ -19,6 +20,7 @@ from .models import (
     GameConfig,
     PatchContext,
     PatchMode,
+    PatchSettings,
     PatchStatus,
     StepContext,
     StepRecord,
@@ -58,6 +60,7 @@ __all__ = [
     "GameConfig",
     "PatchContext",
     "PatchMode",
+    "PatchSettings",
     "PatchStatus",
     "StepContext",
     "StepRecord",
@@ -79,6 +82,7 @@ __all__ = [
     "THANKS_URL",
     "TRANSLATE_URL",
     "DONATE_URL",
+    "WORKING_DIR",
     "MEGABYTE",
     "GIGABYTE",
     "HL2_CLASSIC",

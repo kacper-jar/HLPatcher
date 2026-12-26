@@ -6,8 +6,8 @@ from pathlib import Path
 
 import certifi
 
-from patcher.core import AppConfig, CommandExecutor, Component, EngineType, Game, PatchContext, Patcher, PatchMode, \
-    PatchStatus
+from patcher.core import AppConfig, CommandExecutor, Component, EngineType, Game, Patcher, PatchMode, \
+    PatchSettings, PatchStatus
 from patcher.core.command_executor import OUTPUT_LOGGER
 from patcher.core.config_loader import DATA_DIR, load_components_config
 from patcher.core.pipeline import parse_step_config
@@ -52,12 +52,12 @@ def collect_builds(changed_files):
 def build(components, commit):
     failures = []
     while components:
-        context = PatchContext(working_dir=BUILDS_DIR / components[0].id, script_dir=DATA_DIR.parent,
-                               patch_mode=PatchMode.STABLE)
-        patcher = Patcher(context, AppConfig(python_bin=Path(sys.executable)),
+        settings = PatchSettings(working_dir=BUILDS_DIR / components[0].id, script_dir=DATA_DIR.parent,
+                                 patch_mode=PatchMode.STABLE)
+        patcher = Patcher(settings, AppConfig(python_bin=Path(sys.executable)), [],
                           component_callback=lambda comp: print(f"\n=> Building {comp.name} at {commit}", flush=True))
         try:
-            patcher.run([Game("build check", context.working_dir / "game", EngineType.SOURCE, components)])
+            patcher.run([Game("build check", settings.working_dir / "game", EngineType.SOURCE, components)])
             break
         except Exception as error:
             if not patcher.timeline:

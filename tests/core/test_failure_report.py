@@ -12,7 +12,8 @@ from types import SimpleNamespace
 import pytest
 
 from patcher.core import (AppConfig, BuildStepConfig, CommandExecutor, Component, EngineType, FailureReport,
-                          GitFetchStepConfig, Game, PatchContext, PatchMode, PatchStatus, SessionLog, StepRecord)
+                          GitFetchStepConfig, Game, PatchContext, PatchMode, PatchSettings, PatchStatus, SessionLog,
+                          StepRecord)
 
 LOGS = Path("Library/Application Support/HLPatcher/logs")
 GOLDSRC = EngineType.GOLDSRC
@@ -111,9 +112,9 @@ def entries(listing):
 
 
 def write_without_a_patch_run(home, timeline=(), games=()):
-    context = PatchContext(working_dir=home / "work", games=list(games),
-                           selected_components=[game.components[0] for game in games])
-    path = FailureReport(context, AppConfig(), list(timeline), CommandExecutor(context.working_dir)).write(
+    context = PatchContext(games=list(games), selected_components=[game.components[0] for game in games])
+    settings = PatchSettings(home / "work", home)
+    path = FailureReport(context, settings, AppConfig(), list(timeline), CommandExecutor(settings.working_dir)).write(
         ValueError("bad config"))
     with zipfile.ZipFile(path) as archive:
         return {name: archive.read(name).decode() for name in archive.namelist()}
@@ -141,10 +142,9 @@ def report(tmp_path_factory):
         game = make_game(home)
         install_game(game, home)
         engine = game.components[0]
-        context = PatchContext(games_folders=[home / "Steam", home / "Games"], working_dir=working_dir,
-                               script_dir=home / "HLPatcher", patch_mode=PatchMode.STABLE, create_backup=True,
-                               detected_games=[game, half_life_2(home)], games=[game],
-                               selected_components=[engine])
+        context = PatchContext(games_folders=[home / "Steam", home / "Games"],
+                               detected_games=[game, half_life_2(home)], games=[game], selected_components=[engine])
+        settings = PatchSettings(working_dir, home / "HLPatcher", patch_mode=PatchMode.STABLE, create_backup=True)
         started = datetime.now() - timedelta(seconds=30)
         timeline = [
             StepRecord(game, engine, 1, 2, engine.steps[0], started, started + timedelta(seconds=12.5)),
@@ -153,7 +153,7 @@ def report(tmp_path_factory):
         executor = CommandExecutor(working_dir)
         error = failed_build(executor, clone)
 
-        path = FailureReport(context, AppConfig(debug=True), timeline, executor).write(error)
+        path = FailureReport(context, settings, AppConfig(debug=True), timeline, executor).write(error)
 
         with zipfile.ZipFile(path) as archive:
             files = {name: archive.read(name).decode() for name in archive.namelist()}
@@ -433,7 +433,7 @@ def test_a_failure_after_a_successful_command_shows_that_command_without_an_exit
     mocker.patch("pathlib.Path.home", return_value=tmp_path)
     executor = CommandExecutor(tmp_path / "work")
     executor.run(["echo", "Installing xash3d-fwgs..."])
-    report = FailureReport(PatchContext(working_dir=tmp_path / "work"), AppConfig(), [], executor)
+    report = FailureReport(PatchContext(), PatchSettings(tmp_path / "work", tmp_path), AppConfig(), [], executor)
 
     path = report.write(FileNotFoundError("xash3d launcher not found"))
 
@@ -484,7 +484,8 @@ def test_returns_nothing_when_the_report_cant_be_saved(tmp_path, mocker, caplog)
     mocker.patch("pathlib.Path.home", return_value=tmp_path)
     (tmp_path / LOGS).parent.mkdir(parents=True)
     (tmp_path / LOGS).touch()
-    report = FailureReport(PatchContext(), AppConfig(), [], CommandExecutor(Path("work")))
+    report = FailureReport(PatchContext(), PatchSettings(tmp_path / "work", tmp_path), AppConfig(), [],
+                           CommandExecutor(tmp_path / "work"))
 
     with caplog.at_level(logging.ERROR):
         assert report.write(ValueError("bad config")) is None

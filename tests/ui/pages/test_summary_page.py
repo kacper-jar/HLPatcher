@@ -21,7 +21,7 @@ def test_summary_shows_the_games_estimates_and_options(make_page, app, library_g
     app.app_config.debug = debug
     app.context.selected_components = [library_games["half-life"], library_games["half-life-2"]]
     for name, value in options.items():
-        setattr(app.context, name, value)
+        setattr(app.settings, name, value)
     page = make_page(SummaryPage)
 
     page.on_enter()

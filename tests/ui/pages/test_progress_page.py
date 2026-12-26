@@ -15,7 +15,9 @@ SOURCE = EngineType.SOURCE
 
 
 class ScriptedPatcher:
-    def __init__(self, context, config, component_callback=None, step_callback=None, stage_callback=None):
+    def __init__(self, settings, config, detected_games, component_callback=None, step_callback=None,
+                 stage_callback=None):
+        self.detected_games = detected_games
         self.component_callback = component_callback
         self.step_callback = step_callback
         self.stage_callback = stage_callback
@@ -60,6 +62,7 @@ def progress_page(make_page, app, make_component, mocker, tmp_path, failure_repo
         make_component("Half-Life 2: Lost Coast", "lostcoast", SOURCE, id="half-life-2-lost-coast"),
         make_component("Half-Life 2: Episodic", "episodic", SOURCE, id="half-life-2-episodic"),
     ])
+    app.context.detected_games = [half_life_2, Game("Source (Portal)", tmp_path / "Portal", SOURCE)]
     app.context.games = [half_life_2]
     app.context.selected_components = half_life_2.components[:2]
     page = make_page(ProgressPage)
@@ -75,6 +78,7 @@ def test_progress_shows_the_component_and_step_being_patched(progress_page, tk_r
     overall, step = widgets(progress_page, ctk.CTkProgressBar)
 
     assert [comp.id for comp in progress_page.patcher.games[0].components] == ["half-life-2", "half-life-2-lost-coast"]
+    assert progress_page.patcher.detected_games == app.context.detected_games
     assert (overall.get(), step.get()) == (0.5, 0.5)
     assert "progress_step_format current=1 total=2" in texts(progress_page)
 
@@ -138,7 +142,8 @@ def test_progress_reports_a_failure_with_a_saved_log_file(progress_page, tk_root
 
     assert run_until(tk_root, lambda: app.router.shown == [PageRoute.FAILURE])
     patcher = progress_page.patcher
-    failure_report.assert_called_once_with(app.context, app.app_config, patcher.timeline, patcher.executor)
+    failure_report.assert_called_once_with(app.context, app.settings, app.app_config, patcher.timeline,
+                                           patcher.executor)
     failure_report.return_value.write.assert_called_once_with(error)
     assert app.context.patching_error == "git clone failed"
     assert app.context.failure_report == tmp_path / "HLPatcher-failure-2026-10-06_14-03-11.zip"

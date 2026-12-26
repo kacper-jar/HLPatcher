@@ -148,15 +148,19 @@ class Game:
 
 
 @dataclass
-class PatchContext:
-    games_folders: list[Path] = field(default_factory=list)
-    working_dir: Path = field(default_factory=lambda: Path("/tmp/HLPatcher"))
-    script_dir: Path = field(default_factory=Path)
+class PatchSettings:
+    working_dir: Path
+    script_dir: Path
     patch_mode: PatchMode = PatchMode.LATEST
     create_backup: bool = False
     compress_backup: bool = False
     suppress_warnings: bool = True
     keep_working_dir: bool = False
+
+
+@dataclass
+class PatchContext:
+    games_folders: list[Path] = field(default_factory=list)
     detected_games: list[Game] = field(default_factory=list)
     games: list[Game] = field(default_factory=list)
     selected_components: list[Component] = field(default_factory=list)

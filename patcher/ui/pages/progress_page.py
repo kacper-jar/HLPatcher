@@ -68,8 +68,9 @@ class ProgressPage(BasePage):
         self._update_timer()
 
         self.patcher = Patcher(
-            self._app.context,
+            self._app.settings,
             self._app.app_config,
+            self._app.context.detected_games,
             component_callback=self._on_component_start_threadsafe,
             step_callback=self._on_step_start_threadsafe,
             stage_callback=self._on_stage_threadsafe,
@@ -114,8 +115,8 @@ class ProgressPage(BasePage):
             else:
                 logger.exception("Patching failed")
                 self._post(self._on_collecting_logs)
-                report = FailureReport(self._app.context, self._app.app_config, self.patcher.timeline,
-                                       self.patcher.executor).write(e)
+                report = FailureReport(self._app.context, self._app.settings, self._app.app_config,
+                                       self.patcher.timeline, self.patcher.executor).write(e)
                 self._on_patching_error_threadsafe(self._patching_error, report)
 
     def _on_stage_threadsafe(self, stage: str):
