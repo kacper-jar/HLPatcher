@@ -119,7 +119,7 @@ def test_every_macro_is_used_by_a_component(data_dir, component_files):
 
 
 def test_the_detector_accepts_the_shipped_components(tmp_path):
-    assert GameDetector(tmp_path).scan() == []
+    assert GameDetector([tmp_path]).scan() == []
 
 
 def test_components_use_only_fields_the_detector_reads(component_files):

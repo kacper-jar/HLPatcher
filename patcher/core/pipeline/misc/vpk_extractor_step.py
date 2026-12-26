@@ -90,7 +90,8 @@ class VpkExtractorStep(BaseStep):
     def execute(self, game: Game, comp: Component, step_config: VpkExtractStepConfig):
         logger.info(f"Extracting VPK files for {game.name}...")
 
-        vpk_path = self.context.steam_library_path / step_config.vpk_path
+        game_folder, inner_path = step_config.vpk_path.split("/", 1)
+        vpk_path = self.context.game_paths.get(game_folder, Path(game_folder)) / inner_path
         if not vpk_path.exists():
             raise FileNotFoundError(f"VPK not found: {vpk_path}")
 

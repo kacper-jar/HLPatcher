@@ -217,7 +217,7 @@ class App(ctk.CTk):
         self.router.invalidate_page(PageRoute.NO_GAMES)
         self.router.invalidate_page(PageRoute.ALL_PATCHED)
 
-        detector = GameDetector(self.context.steam_library_path)
+        detector = GameDetector(self.context.games_folders)
         games = detector.scan()
         self.context.detected_games = games
         self.context.games = games

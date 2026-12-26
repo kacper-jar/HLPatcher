@@ -2,7 +2,7 @@ import customtkinter as ctk
 from patcher.ui.base_page import BasePage
 from patcher.ui.page_route import PageRoute
 from patcher.ui.pages.hl2_edition_page import Hl2EditionPage
-from patcher.ui.widgets import CheckGroup, CheckList, Hint, SideCard
+from patcher.ui.widgets import CheckGroup, Hint, ScrollList, SideCard
 from patcher.core import GIGABYTE, MEGABYTE, Component, DiskSpace, Game, Planner
 
 
@@ -19,7 +19,7 @@ class SelectionPage(BasePage):
         body.grid_columnconfigure(0, weight=1)
         body.grid_rowconfigure(0, weight=1)
 
-        self._list = CheckList(body)
+        self._list = ScrollList(body)
         self._list.grid(row=0, column=0, sticky="nsew", padx=(0, 12))
 
         self._side = ctk.CTkFrame(body, fg_color="transparent")

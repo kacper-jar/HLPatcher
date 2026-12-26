@@ -103,7 +103,7 @@ CORRUPTIONS = [
 
 @pytest.fixture
 def dir_vpk(step_context):
-    path = step_context.steam_library_path / "Half-Life 2" / "hl2" / "hl2_misc_dir.vpk"
+    path = step_context.game_paths["Half-Life 2"] / "hl2" / "hl2_misc_dir.vpk"
     path.parent.mkdir(parents=True)
     return path
 

@@ -55,11 +55,11 @@ def full_library(tmp_path, definitions, game_configs):
 
 
 def test_finds_nothing_in_an_empty_library(tmp_path):
-    assert GameDetector(tmp_path).scan() == []
+    assert GameDetector([tmp_path]).scan() == []
 
 
 def test_finds_every_supported_game_in_games_json_order(full_library, game_configs):
-    games = GameDetector(full_library).scan()
+    games = GameDetector([full_library]).scan()
 
     assert [game.name for game in games] == [
         "GoldSrc (Half-Life)", "Source (Half-Life 2)", "Source (Half-Life 2)", "Source (Portal)",
@@ -71,13 +71,45 @@ def test_finds_every_supported_game_in_games_json_order(full_library, game_confi
     ]
 
 
+def test_finds_games_in_several_libraries(tmp_path):
+    internal, external = tmp_path / "Internal" / "common", tmp_path / "External" / "common"
+    touch(internal / "Half-Life 2 Deathmatch" / "hl2mp" / "gameinfo.txt")
+    for file in ["hl2_osx", "hl2/gameinfo.txt"]:
+        touch(external / "Half-Life 2" / file)
+
+    games = GameDetector([internal, external]).scan()
+
+    assert [(game.id, game.path) for game in games] == [
+        ("half-life-2", external / "Half-Life 2"),
+        ("half-life-2-deathmatch", internal / "Half-Life 2 Deathmatch"),
+    ]
+
+
+@pytest.mark.parametrize(("manifest", "used"), [
+    ("External/steamapps/appmanifest_220.acf", "External"),
+    ("Internal/steamapps/appmanifest_220.acf", "Internal"),
+    ("External/steamapps/appmanifest_400.acf", "Internal"),
+], ids=["second-library", "first-library", "neither"])
+def test_uses_the_copy_steam_starts_when_two_libraries_have_the_game(tmp_path, manifest, used):
+    folders = [tmp_path / library / "steamapps" / "common" for library in ["Internal", "External"]]
+    for folder in folders:
+        for file in ["hl2_osx", "hl2/gameinfo.txt"]:
+            touch(folder / "Half-Life 2" / file)
+    touch(folders[0] / "Half-Life 2" / "hl2_complete" / "gameinfo.txt")
+    touch(tmp_path / manifest)
+
+    games = GameDetector(folders).scan()
+
+    assert {game.path for game in games} == {tmp_path / used / "steamapps" / "common" / "Half-Life 2"}
+
+
 def test_lists_only_the_components_whose_folders_exist(mock_steam_library):
     for folder in ["valve", "gearbox", "cstrike"]:
         (mock_steam_library / "Half-Life" / folder).mkdir()
     for folder in ["hl2", "episodic"]:
         (mock_steam_library / "Half-Life 2" / folder).mkdir()
 
-    games = GameDetector(mock_steam_library).scan()
+    games = GameDetector([mock_steam_library]).scan()
 
     assert {game.name: [comp.id for comp in game.components] for game in games} == {
         "GoldSrc (Half-Life)": ["goldsrc-engine", "half-life", "half-life-opposing-force", "counter-strike"],
@@ -89,7 +121,7 @@ def test_lists_only_the_components_whose_folders_exist(mock_steam_library):
 
 
 def test_every_component_carries_its_definition(full_library, definitions, game_configs):
-    detected = components_by_id(GameDetector(full_library).scan())
+    detected = components_by_id(GameDetector([full_library]).scan())
     game_of = {comp_id: game for game in game_configs.values() for comp_id in game["components"]}
 
     assert detected.keys() == definitions.keys()
@@ -114,7 +146,7 @@ def test_finds_half_life_2_complete_only_with_valves_files(mock_steam_library, f
     for file in files:
         touch(mock_steam_library / "Half-Life 2" / file)
 
-    games = [game for game in GameDetector(mock_steam_library).scan() if game.path.name == "Half-Life 2"]
+    games = [game for game in GameDetector([mock_steam_library]).scan() if game.path.name == "Half-Life 2"]
 
     assert [[comp.id for comp in game.components] for game in games] == found
 
@@ -148,7 +180,7 @@ def test_detects_whether_a_component_is_already_patched(mock_steam_library, fold
         touch(mock_steam_library / folder / file)
     (mock_steam_library / folder / LAUNCHERS[folder]).write_bytes(STEAM_LAUNCHER)
 
-    components = components_by_id(GameDetector(mock_steam_library).scan())
+    components = components_by_id(GameDetector([mock_steam_library]).scan())
 
     assert components[comp_id].status == status
 
@@ -167,7 +199,7 @@ def test_a_game_needs_patching_again_when_steam_replaces_the_launcher(mock_steam
         for folder, name in LAUNCHERS.items():
             (mock_steam_library / folder / name).write_bytes(launcher)
 
-    components = components_by_id(GameDetector(mock_steam_library).scan())
+    components = components_by_id(GameDetector([mock_steam_library]).scan())
 
     assert {comp_id: components[comp_id].status for comp_id in ["goldsrc-engine", "half-life", "half-life-2"]} == {
         "goldsrc-engine": status, "half-life": status, "half-life-2": status}
@@ -185,7 +217,7 @@ def test_a_game_needs_patching_again_when_steam_replaces_the_launcher(mock_steam
 def test_finds_only_multiplayer_games_by_gameinfo_when_the_launcher_is_missing(tmp_path, folder, file, found):
     touch(tmp_path / folder / file)
 
-    games = GameDetector(tmp_path).scan()
+    games = GameDetector([tmp_path]).scan()
 
     assert [game.path for game in games] == ([tmp_path / folder] if found else [])
 
@@ -199,7 +231,7 @@ def test_rejects_broken_component_lists(tmp_path, mocker, game_id, components, m
     mocker.patch("patcher.core.game_detector.load_games_config", return_value=games)
 
     with pytest.raises(ValueError, match=message):
-        GameDetector(tmp_path)
+        GameDetector([tmp_path])
 
 
 @pytest.mark.parametrize(("comp_id", "changes", "message"), [
@@ -214,4 +246,4 @@ def test_rejects_broken_component_data(tmp_path, definitions, mocker, comp_id, c
     mocker.patch("patcher.core.game_detector.load_components_config", return_value=definitions)
 
     with pytest.raises(ValueError, match=message):
-        GameDetector(tmp_path)
+        GameDetector([tmp_path])

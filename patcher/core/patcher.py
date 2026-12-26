@@ -64,7 +64,7 @@ class Patcher:
         return StepContext(
             working_dir=self._context.working_dir,
             script_dir=self._context.script_dir,
-            steam_library_path=self._context.steam_library_path,
+            game_paths={game.path.name: game.path for game in self._context.detected_games},
             patch_mode=self._context.patch_mode,
             executor=self.executor,
         )

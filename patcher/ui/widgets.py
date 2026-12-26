@@ -37,6 +37,7 @@ SIDE_MARGIN = 40
 TEXT_WIDTH = 540
 ROW_TEXT_WIDTH = 320
 ROW_BUTTON_WIDTH = 260
+LIST_TEXT_WIDTH = 460
 SIDE_TEXT_WIDTH = 218
 DIALOG_TEXT_WIDTH = 380
 CONTROL_HEIGHT = 34
@@ -162,6 +163,7 @@ def tinted(color: str, strength: float) -> str:
 class AutoScrollbarFrame(ctk.CTkScrollableFrame):
     def __init__(self, parent, **style):
         super().__init__(parent, **style)
+        self._scrollbar.configure(height=0)
         self._scrollbar.grid_remove()
         self.bind("<Configure>", self._fit, add=True)
 
@@ -346,10 +348,24 @@ class SideCard(Card):
         super().__init__(parent, text_width=SIDE_TEXT_WIDTH)
 
 
-class CheckList(AutoScrollbarFrame):
-    def __init__(self, parent):
-        super().__init__(parent, **CARD_STYLE)
+class ScrollList(AutoScrollbarFrame):
+    def __init__(self, parent, **kwargs):
+        super().__init__(parent, **CARD_STYLE, **kwargs)
         self._parent_frame.grid_columnconfigure(1, minsize=CARD_STYLE["corner_radius"] + CARD_STYLE["border_width"])
+
+
+class ListRow(ctk.CTkFrame):
+    def __init__(self, parent, title: str, note: str, action: str, command):
+        super().__init__(parent, fg_color=RAISED, corner_radius=6)
+        self.pack(fill="x", padx=4, pady=4)
+
+        SecondaryButton(self, action, command, height=28).pack(side="right", padx=10, pady=10)
+        text = ctk.CTkFrame(self, fg_color="transparent")
+        text.pack(side="left", fill="x", padx=10, pady=8)
+        style = {"height": 0, "anchor": "w", "justify": "left", "wraplength": LIST_TEXT_WIDTH}
+        ctk.CTkLabel(text, text=title, font=ctk.CTkFont(weight="bold"), **style).pack(fill="x")
+        if note:
+            Note(text, note, **style).pack(fill="x")
 
 
 class CheckGroup(ctk.CTkFrame):

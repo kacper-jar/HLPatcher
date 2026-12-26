@@ -15,7 +15,7 @@ from patcher.ui.base_page import BasePage
 from patcher.ui.pages import (AllPatchedPage, DowngradePage, FailurePage, Hl2EditionPage, Hl2RequiredPage, LibraryPage,
                               LimitationsPage, NoGamesPage, OptionsPage, ProgressPage, SelectionPage, SuccessPage,
                               SummaryPage, UpdateAvailablePage, WelcomePage)
-from patcher.ui.widgets import LOGO_PATH, CommandBox
+from patcher.ui.widgets import LOGO_PATH, CommandBox, ListRow
 
 RELEASE_URL = "https://github.com/kacper-jar/HLPatcher/releases/tag/3.3.0"
 PATCHED = PatchStatus.ALREADY_PATCHED
@@ -203,61 +203,104 @@ def type_path(page, path):
 
 
 @pytest.fixture
-def library_page(make_page, mocker, tmp_path):
-    mocker.patch("patcher.ui.pages.library_page.DEFAULT_STEAM_PATH", tmp_path / "no-steam")
+def steam_libraries(mocker):
+    libraries = []
+    mocker.patch("patcher.ui.pages.library_page.SteamLibraries.find", return_value=libraries)
+    return libraries
+
+
+@pytest.fixture
+def library_page(make_page, steam_libraries):
     page = make_page(LibraryPage)
     page.on_enter()
     return page
 
 
-@pytest.mark.parametrize("installed", [True, False], ids=["steam-installed", "no-steam"])
-def test_library_suggests_the_default_steam_folder(make_page, mocker, tmp_path, installed):
-    steam = tmp_path / "Steam" / "steamapps" / "common"
-    if installed:
-        steam.mkdir(parents=True)
-    mocker.patch("patcher.ui.pages.library_page.DEFAULT_STEAM_PATH", steam)
-    page = make_page(LibraryPage)
-
-    page.on_enter()
-
-    assert path_entry(page).get() == (str(steam) if installed else "")
+def listed(page):
+    return [texts(row) for row in widgets(page, ListRow) if row.winfo_manager()]
 
 
-def test_library_keeps_a_typed_folder_when_shown_again(library_page, tmp_path):
-    type_path(library_page, tmp_path)
+def remove(page, path):
+    row = next(row for row in widgets(page, ListRow) if str(path) in texts(row))
+    find(row, ctk.CTkButton, "library_remove_btn").invoke()
+
+
+def test_library_lists_the_steam_libraries(library_page, steam_libraries, app):
+    steam_libraries += [Path("/Users/gordon/Steam/steamapps/common"), Path("/Volumes/Games/steamapps/common")]
 
     library_page.on_enter()
 
-    assert path_entry(library_page).get() == str(tmp_path)
+    assert listed(library_page) == [["/Users/gordon/Steam/steamapps/common", "library_detected"],
+                                    ["/Volumes/Games/steamapps/common", "library_detected"]]
+    assert app.footer.next_enabled is True
+    assert library_page.can_go_next() is True
+    library_page.on_leave()
+    assert app.context.games_folders == steam_libraries
 
 
-def test_library_refuses_a_folder_that_does_not_exist(library_page, tmp_path):
-    type_path(library_page, tmp_path / "SteamLibrary")
-    assert library_page.can_go_next() is False
-    assert "library_error_invalid" in texts(library_page)
+def test_library_adds_a_typed_folder_to_the_list(library_page, steam_libraries, app, tmp_path):
+    assert "library_empty" in texts(library_page)
+    assert app.footer.next_enabled is False
 
     type_path(library_page, tmp_path)
+    find(library_page, ctk.CTkButton, "library_add_btn").invoke()
 
-    assert library_page.can_go_next() is True
+    assert listed(library_page) == [[str(tmp_path)]]
+    assert path_entry(library_page).get() == ""
+    assert app.footer.next_enabled is True
+
+    steam_libraries.append(Path("/Volumes/Games/steamapps/common"))
+    library_page.on_enter()
+
+    assert listed(library_page) == [["/Volumes/Games/steamapps/common", "library_detected"], [str(tmp_path)]]
+
+
+def test_library_keeps_a_library_removed_until_it_is_added_again(library_page, steam_libraries, app, tmp_path):
+    steam_libraries += [tmp_path, Path("/Volumes/Games/steamapps/common")]
+    library_page.on_enter()
+
+    remove(library_page, tmp_path)
+    assert listed(library_page) == [["/Volumes/Games/steamapps/common", "library_detected"]]
+    library_page.on_enter()
+    assert listed(library_page) == [["/Volumes/Games/steamapps/common", "library_detected"]]
+
+    remove(library_page, "/Volumes/Games/steamapps/common")
+    assert listed(library_page) == []
+    assert app.footer.next_enabled is False
+
+    type_path(library_page, tmp_path)
+    find(library_page, ctk.CTkButton, "library_add_btn").invoke()
+    library_page.on_leave()
+
+    assert listed(library_page) == [[str(tmp_path), "library_detected"]]
+    assert app.context.games_folders == [tmp_path]
+
+
+@pytest.mark.parametrize("typed", ["{tmp}/SteamLibrary", "", "   "], ids=["missing", "empty", "blank"])
+def test_library_refuses_to_add_a_folder_that_does_not_exist(library_page, tmp_path, typed):
+    add = find(library_page, ctk.CTkButton, "library_add_btn")
+    type_path(library_page, typed.format(tmp=tmp_path))
+    add.invoke()
+    assert "library_error_invalid" in texts(library_page)
+    assert listed(library_page) == []
+
+    type_path(library_page, tmp_path)
+    add.invoke()
+
     assert "library_error_invalid" not in texts(library_page)
 
 
-@pytest.mark.parametrize("typed", ["", "   "], ids=["empty", "blank"])
-def test_library_refuses_an_empty_folder(library_page, typed):
-    type_path(library_page, typed)
-
+def test_library_adds_a_folder_left_in_the_field_before_going_on(library_page, app, monkeypatch, tmp_path):
+    monkeypatch.setenv("HOME", str(tmp_path))
+    type_path(library_page, "  ~/SteamLibrary  ")
     assert library_page.can_go_next() is False
     assert "library_error_invalid" in texts(library_page)
 
-
-def test_library_accepts_a_home_relative_folder_with_spaces_around_it(library_page, app, monkeypatch, tmp_path):
-    monkeypatch.setenv("HOME", str(tmp_path))
     (tmp_path / "SteamLibrary").mkdir()
-    type_path(library_page, "  ~/SteamLibrary  ")
 
     assert library_page.can_go_next() is True
     library_page.on_leave()
-    assert app.context.steam_library_path == tmp_path / "SteamLibrary"
+    assert app.context.games_folders == [tmp_path / "SteamLibrary"]
 
 
 @pytest.mark.parametrize(("typed", "chosen", "start", "result"), [

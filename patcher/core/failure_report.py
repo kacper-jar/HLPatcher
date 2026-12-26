@@ -142,7 +142,7 @@ class FailureReport:
             f"HLPatcher version: {patcher.__version__ or 'unknown'}",
             f"Debug mode: {self._config.debug}",
             f"Launched from: {context.script_dir}",
-            f"Steam library: {context.steam_library_path if context.steam_library_path != Path() else 'not chosen'}",
+            f"Games folders: {', '.join(map(str, context.games_folders)) or 'not chosen'}",
             f"Patch mode: {context.patch_mode.value}",
             f"Back up games: {context.create_backup}",
             f"Compress backups: {context.compress_backup}",
@@ -221,7 +221,7 @@ class FailureReport:
             f"Rosetta installed: {self._run('arch', '-x86_64', '/usr/bin/true') == ''}",
         ]
         for label, path in [("System disk", Path("/")), ("Working folder disk", self._context.working_dir),
-                            ("Steam library disk", self._context.steam_library_path)]:
+                            *(("Games folder disk", folder) for folder in self._context.games_folders)]:
             lines.append(f"{label}: {self._free_space(path)}")
         return "\n".join(lines)
 
