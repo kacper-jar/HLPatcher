@@ -65,8 +65,6 @@ class Router:
         self._left_page = None
 
         if page_key not in self._page_instances:
-            if page_key not in PAGES:
-                raise ValueError(f"Page '{page_key}' not registered.")
             self._page_instances[page_key] = PAGES[page_key](self.content_frame, self.app)
 
         page = self._page_instances[page_key]
@@ -92,11 +90,8 @@ class Router:
             del self._page_instances[page_key]
 
     def go_back(self):
-        if not self.current_page_key:
-            return
-
-        page = self._page_instances.get(self.current_page_key)
-        if not page or not page.can_go_back():
+        page = self.get_current_page()
+        if not page.can_go_back():
             return
 
         back_key = page.get_back_page_key()
@@ -104,11 +99,8 @@ class Router:
             self.show_page(back_key)
 
     def go_next(self):
-        if not self.current_page_key:
-            return
-
-        page = self._page_instances.get(self.current_page_key)
-        if not page or not page.can_go_next():
+        page = self.get_current_page()
+        if not page.can_go_next():
             return
 
         page.on_leave()

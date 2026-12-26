@@ -36,7 +36,7 @@ class I18n:
                 default_lang = "en-US"
 
         self.current_lang = default_lang
-        self.set_language(self.current_lang, notify=False)
+        self.set_language(self.current_lang)
 
     def _load_fallback(self):
         fallback_path = self.locales_dir / "en-US.json"
@@ -75,7 +75,7 @@ class I18n:
             self.available_langs.append("en-US")
         self.available_langs.sort()
 
-    def set_language(self, lang_code: str, notify: bool = True):
+    def set_language(self, lang_code: str):
         if lang_code not in self.available_langs and lang_code != "en-US":
             logger.warning(f"Language {lang_code} not available, falling back to en-US.")
             lang_code = "en-US"
@@ -92,7 +92,7 @@ class I18n:
             self.translations = {}
             self.current_lang = lang_code
 
-        if notify and self.on_language_changed:
+        if self.on_language_changed:
             self.on_language_changed(self.current_lang)
 
     def t(self, key: str, **kwargs) -> str:

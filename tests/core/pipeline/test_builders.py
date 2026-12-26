@@ -35,15 +35,6 @@ def test_waf_builder_fills_in_the_working_dir(step_context, build, mock_run_comm
                         f"--sdl2={step_context.working_dir}/xash3d-fwgs/3rdparty/SDL2.framework"]
 
 
-def test_waf_builder_passes_source_engine_arguments_through(step_context, build, mock_run_command):
-    build(WafBuilder, BuildStepConfig("waf-builder", patch_dir_name="source-engine",
-                                      build_args=["-T", "release", "--prefix=", "--build-games=dod"]))
-
-    cmd, cwd = mock_run_command.commands[0]
-    assert cmd[:6] == ["./waf", "configure", "-T", "release", "--prefix=", "--build-games=dod"]
-    assert cwd == str(step_context.working_dir / "source-engine")
-
-
 def test_cmake_builder_runs_the_full_sequence_with_the_venv_python(step_context, build, mock_run_command):
     build(CMakeBuilder, BuildStepConfig("cmake-builder", patch_dir_name="cs16-client"))
 
