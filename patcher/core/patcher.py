@@ -92,12 +92,7 @@ class Patcher:
                 for i, step_config in enumerate(comp.steps):
                     self.executor.raise_if_stopped()
                     self._notify_step(i + 1, len(comp.steps), step_config.tags)
-                    step_type = step_config.type
-                    step_class = STEP_REGISTRY.get(step_type)
-                    if not step_class:
-                        raise ValueError(f"Unknown step type: {step_type}")
-
-                    step = step_class(step_context)
+                    step = STEP_REGISTRY[step_config.type](step_context)
                     self.executor.interruptible = step.interruptible
                     record = StepRecord(game, comp, i + 1, len(comp.steps), step_config, datetime.now())
                     self.timeline.append(record)

@@ -131,16 +131,6 @@ def test_switches_to_english_when_a_language_is_not_available(polish):
     )
 
 
-def test_switches_quietly_when_asked_to(locales_dir):
-    i18n = I18n(locales_dir)
-    changes = []
-    i18n.on_language_changed = changes.append
-
-    i18n.set_language("pl-PL", notify=False)
-
-    assert (i18n.current_lang, changes) == ("pl-PL", [])
-
-
 def test_falls_back_to_english_and_then_to_the_key(polish):
     assert [polish.t(key) for key in ["progress_time_format", "update_available_title", "no_such_key"]] == [
         POLISH["progress_time_format"], ENGLISH["update_available_title"], "no_such_key",

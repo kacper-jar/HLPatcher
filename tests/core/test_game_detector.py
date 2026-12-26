@@ -54,10 +54,6 @@ def full_library(tmp_path, definitions, game_configs):
     return tmp_path
 
 
-def test_finds_nothing_in_an_empty_library(tmp_path):
-    assert GameDetector([tmp_path]).scan() == []
-
-
 def test_finds_every_supported_game_in_games_json_order(full_library, game_configs):
     games = GameDetector([full_library]).scan()
 

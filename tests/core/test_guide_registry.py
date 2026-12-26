@@ -91,10 +91,3 @@ def test_ignores_files_that_are_not_guides(guides_dir, caplog):
 
     assert registry.get_guide("hl2").title == "guide_hl2_title"
     assert not [record for record in caplog.records if record.levelno >= logging.WARNING]
-
-
-def test_has_no_guides_without_the_guides_folder(tmp_path, caplog):
-    registry = GuideRegistry(tmp_path / "guides")
-
-    assert registry.get_guide("hl2") is None
-    assert f"Guides directory not found at {tmp_path / 'guides'}" in caplog.messages

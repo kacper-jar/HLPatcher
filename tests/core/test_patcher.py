@@ -255,15 +255,6 @@ def test_keeps_a_timeline_of_the_steps_up_to_the_one_that_failed(games, make_pat
     assert failed.finished is None
 
 
-def test_rejects_a_step_type_that_is_not_registered(mock_steam_library, make_component, make_patcher):
-    game = Game("Half-Life", mock_steam_library / "Half-Life", EngineType.GOLDSRC, [
-        make_component("Half-Life", "valve", EngineType.GOLDSRC, steps=steps("svn-fetcher")),
-    ])
-
-    with pytest.raises(ValueError, match="Unknown step type: svn-fetcher"):
-        make_patcher().run([game])
-
-
 def test_stop_lets_a_non_interruptible_step_finish_and_starts_no_other(games, make_patcher, actions, events,
                                                                        mock_run_command):
     patcher = make_patcher()

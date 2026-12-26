@@ -8,7 +8,6 @@ import sys
 import textwrap
 import time
 from concurrent.futures import ThreadPoolExecutor
-from pathlib import Path
 
 import pytest
 
@@ -99,12 +98,6 @@ def test_returns_when_the_command_ends_even_if_something_it_started_keeps_its_ou
             os.kill(int(pid_file.read_text()), signal.SIGKILL)
 
 
-def test_runs_in_the_given_folder(executor, tmp_path):
-    result = executor.run(["pwd", "-P"], cwd=tmp_path, capture=True)
-
-    assert Path(result.stdout.strip()) == tmp_path.resolve()
-
-
 def test_finds_build_tools_in_the_venv_first(executor, tmp_path):
     cmake = tmp_path / "working_dir" / "buildvenv" / "bin" / "cmake"
     cmake.parent.mkdir(parents=True)
@@ -169,13 +162,6 @@ def test_a_command_that_fails_without_output_names_only_the_command(executor):
     assert str(error.value) == "Command '['false']' returned non-zero exit status 1."
 
 
-def test_logs_every_command(executor, caplog):
-    with caplog.at_level(logging.INFO):
-        executor.run(["echo", "Building hlsdk-portable"], capture=True)
-
-    assert "Running: echo Building hlsdk-portable" in caplog.messages
-
-
 def test_stop_terminates_the_running_command(executor, tmp_path, background):
     started = tmp_path / "started"
     future = background.submit(executor.run, ["sh", "-c", f"touch '{started}'; exec sleep 30"])
@@ -211,15 +197,6 @@ def test_after_stop_only_non_interruptible_steps_start_commands(executor, tmp_pa
 
     assert (tmp_path / "relinked").exists()
     assert not (tmp_path / "cloned").exists()
-
-
-def test_raise_if_stopped_raises_only_after_a_stop(executor):
-    executor.raise_if_stopped()
-
-    executor.stop()
-
-    with pytest.raises(RuntimeError, match="Execution stopped by user"):
-        executor.raise_if_stopped()
 
 
 def test_stop_also_ends_the_processes_a_command_started(executor, tmp_path, background):

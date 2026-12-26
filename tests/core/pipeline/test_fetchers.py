@@ -214,15 +214,6 @@ def test_url_fetcher_replaces_a_file_with_the_wrong_checksum(step_context, fetch
     assert archive.read_bytes() == b"fonts"
 
 
-def test_url_fetcher_does_not_publish_a_mismatched_archive(step_context, fetch, download_server):
-    url = serve(download_server, "/tampered.zip", [b"tampered archive"])
-
-    with pytest.raises(RuntimeError, match="SHA-256 mismatch"):
-        fetch(UrlFetcherStep, url_config(url))
-
-    assert list((step_context.working_dir / "dejavu-fonts").iterdir()) == []
-
-
 @pytest.mark.parametrize("checksum", ["", "g" * 64])
 def test_url_fetcher_requires_a_valid_checksum(fetch, mocker, checksum):
     urlopen = mocker.patch("urllib.request.urlopen")

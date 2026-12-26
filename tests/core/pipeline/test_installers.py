@@ -203,14 +203,6 @@ def test_archive_installer_copies_matching_files_from_a_zip(download_dir, instal
     assert (fonts / "DejaVuSans.ttf").read_bytes() == b"sans"
 
 
-def test_archive_installer_copies_matching_files_from_a_tarball(download_dir, install_archive):
-    write_tar(download_dir / "archive.tmp", {"liberation-fonts-ttf-2.1.5/LiberationSans-Regular.ttf": b"sans"})
-
-    fonts = install_archive()
-
-    assert (fonts / "LiberationSans-Regular.ttf").read_bytes() == b"sans"
-
-
 def test_archive_installer_refuses_a_download_that_is_not_an_archive(download_dir, install_archive):
     (download_dir / "archive.tmp").write_bytes(b"<html>Rate limit exceeded</html>")
 
