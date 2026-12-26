@@ -143,7 +143,8 @@ def report(tmp_path_factory):
         engine = game.components[0]
         context = PatchContext(games_folders=[home / "Steam", home / "Games"], working_dir=working_dir,
                                script_dir=home / "HLPatcher", patch_mode=PatchMode.STABLE, create_backup=True,
-                               games=[game, half_life_2(home)], selected_components=[engine])
+                               detected_games=[game, half_life_2(home)], games=[game],
+                               selected_components=[engine])
         started = datetime.now() - timedelta(seconds=30)
         timeline = [
             StepRecord(game, engine, 1, 2, engine.steps[0], started, started + timedelta(seconds=12.5)),
@@ -230,7 +231,7 @@ def test_describes_the_session_and_every_detected_game(text):
         "    GoldSrc Engine (goldsrc-engine): Needs patching",
         "    Half-Life (half-life): Already patched",
         "  Half-Life 2 at ~/Steam/steamapps/common/Half-Life 2",
-        "    Half-Life 2 (half-life-2): Needs patching",
+        "    Half-Life 2 (half-life-2): Needs patching, hidden by the chosen Half-Life 2 version",
     ]))
 
 
