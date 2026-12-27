@@ -99,20 +99,32 @@ class SourceInstallStepConfig(InstallStepConfig):
 
 
 @dataclass
+class Patch:
+    id: str
+    name: str
+    patched_files: list[str]
+    steps: list[StepConfig]
+    depends_on: list[str] = field(default_factory=list)
+    downgrade_group: str = ""
+    downgrade_requires: dict[str, str] = field(default_factory=dict)
+    estimated_time: int = 0
+    estimated_space: int = 0
+
+
+@dataclass
 class Component:
     name: str
     subfolder: str
     engine_type: EngineType
     status: PatchStatus
-    downgrade_group: str = ""
-    downgrade_requires: dict[str, str] = field(default_factory=dict)
-    steps: list[StepConfig] = field(default_factory=list)
-    estimated_patch_time: int = 0
-    estimated_free_space_required: int = 0
+    patches: list[Patch] = field(default_factory=list)
     id: str = ""
-    depends_on: list[str] = field(default_factory=list)
     auto_select: bool = False
     steam_app_id: int = 0
+
+    @property
+    def patch(self) -> Patch:
+        return self.patches[0]
 
     @property
     def needs_patch(self) -> bool:

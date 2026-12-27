@@ -90,12 +90,12 @@ class Patcher:
 
                 self._notify_component(comp)
 
-                for i, step_config in enumerate(comp.steps):
+                for i, step_config in enumerate(comp.patch.steps):
                     self.executor.raise_if_stopped()
-                    self._notify_step(i + 1, len(comp.steps), step_config.tags)
+                    self._notify_step(i + 1, len(comp.patch.steps), step_config.tags)
                     step = STEP_REGISTRY[step_config.type](step_context)
                     self.executor.interruptible = step.interruptible
-                    record = StepRecord(game, comp, i + 1, len(comp.steps), step_config, datetime.now())
+                    record = StepRecord(game, comp, i + 1, len(comp.patch.steps), step_config, datetime.now())
                     self.timeline.append(record)
                     step.execute(game, comp, step_config)
                     record.finished = datetime.now()

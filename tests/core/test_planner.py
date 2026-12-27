@@ -10,8 +10,8 @@ def summary(games):
 @pytest.fixture
 def games(tmp_path, make_component):
     def comp(name, subfolder, engine_type, minutes, space_mb, **fields):
-        return make_component(name, subfolder, engine_type, estimated_patch_time=minutes,
-                              estimated_free_space_required=space_mb, **fields)
+        return make_component(name, subfolder, engine_type, estimated_time=minutes,
+                              estimated_space=space_mb, **fields)
 
     goldsrc, source = EngineType.GOLDSRC, EngineType.SOURCE
     return [
@@ -127,8 +127,8 @@ def test_estimates_minutes_and_megabytes(planner, select, selected, patched, exp
     (["source-engine", "source-engine-anniversary"], (3 + 3 + 7 + 7, 25 + 25 + 1500 + 2100 + 150)),
 ], ids=["same-engine", "two-engines"])
 def test_counts_the_source_engine_build_once_per_engine(tmp_path, make_component, engines, expected):
-    components = [make_component(f"Game {index}", f"game{index}", estimated_patch_time=3,
-                                 estimated_free_space_required=25,
+    components = [make_component(f"Game {index}", f"game{index}", estimated_time=3,
+                                 estimated_space=25,
                                  steps=[GitFetchStepConfig("git-fetcher", patch_dir_name=engine)])
                   for index, engine in enumerate(engines)]
     games = [Game("Source", tmp_path / "Source", EngineType.SOURCE, components)]
@@ -156,7 +156,7 @@ def test_a_dependency_that_is_not_installed_is_missing(games, components):
 
 def test_finds_the_selected_components_that_need_a_downgrade_in_detection_order(planner, components, select):
     for comp_id in ("half-life-2", "day-of-defeat-source", "half-life-2-lost-coast"):
-        components[comp_id].downgrade_requires = {f"{components[comp_id].subfolder}/bin/client.dylib": "0" * 64}
+        components[comp_id].patch.downgrade_requires = {f"{components[comp_id].subfolder}/bin/client.dylib": "0" * 64}
 
     found = planner().find_components_to_downgrade(select("day-of-defeat-source", "half-life", "half-life-2"))
 

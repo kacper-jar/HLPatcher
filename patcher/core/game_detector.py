@@ -2,7 +2,7 @@ import logging
 from pathlib import Path
 
 from patcher.core.config_loader import load_components_config, load_games_config
-from patcher.core.models import Component, EngineType, Game, GameConfig, PatchStatus, StepConfig
+from patcher.core.models import Component, EngineType, Game, GameConfig, Patch, PatchStatus
 from patcher.core.pipeline import parse_step_config
 
 logger = logging.getLogger(__name__)
@@ -14,7 +14,8 @@ class GameDetector:
         self._games_config = load_games_config()
         self._components_config = load_components_config()
         self._validate_config()
-        self._steps_by_component = {c["id"]: self._parse_steps(c) for c in self._components_config.values()}
+        self._patches = {c["id"]: [self._parse_patch(c, patch) for patch in c["patches"]]
+                         for c in self._components_config.values()}
 
     def _validate_config(self):
         listed = [component_id for g in self._games_config for component_id in g.components]
@@ -27,7 +28,7 @@ class GameDetector:
             raise ValueError(f"Components listed more than once: {', '.join(duplicates)}")
 
         broken = [c["name"] for c in self._components_config.values()
-                  if any(dep not in self._components_config for dep in c.get("depends_on", []))]
+                  if any(dep not in self._components_config for p in c["patches"] for dep in p.get("depends_on", []))]
         if broken:
             raise ValueError(f"Components depending on unknown components: {', '.join(broken)}")
 
@@ -87,7 +88,8 @@ class GameDetector:
         for comp_def in component_defs:
             component_path = game_path / comp_def["subfolder"]
             if component_path.is_dir():
-                patched = launcher_patched and self._has_patched_files(component_path, comp_def["patched_files"])
+                patched = launcher_patched and any(self._has_patched_files(component_path, patch.patched_files)
+                                                   for patch in self._patches[comp_def["id"]])
                 components.append(self._create_component(comp_def, engine_type, patched))
 
         if not components:
@@ -117,7 +119,7 @@ class GameDetector:
     def _unpatch_dependents(components: list[Component]):
         unpatched = {c.id for c in components if c.auto_select and c.needs_patch}
         for component in components:
-            if unpatched.intersection(component.depends_on):
+            if unpatched.intersection(component.patch.depends_on):
                 component.status = PatchStatus.NEEDS_PATCH
 
     def _create_component(self, comp_def: dict, engine_type: EngineType, patched: bool) -> Component:
@@ -127,18 +129,14 @@ class GameDetector:
             subfolder=comp_def["subfolder"],
             engine_type=engine_type,
             status=PatchStatus.ALREADY_PATCHED if patched else PatchStatus.NEEDS_PATCH,
-            downgrade_group=comp_def.get("downgrade_group", ""),
-            steps=list(self._steps_by_component[comp_def["id"]]),
-            downgrade_requires=comp_def.get("downgrade_requires", {}),
-            depends_on=comp_def.get("depends_on", []),
+            patches=self._patches[comp_def["id"]],
             auto_select=comp_def.get("auto_select", False),
             steam_app_id=comp_def.get("steam_app_id", 0),
-            estimated_patch_time=comp_def.get("estimated_time", 0),
-            estimated_free_space_required=comp_def.get("estimated_space", 0),
         )
 
-    def _parse_steps(self, comp_def: dict) -> list[StepConfig]:
+    @staticmethod
+    def _parse_patch(comp_def: dict, patch_def: dict) -> Patch:
         try:
-            return [parse_step_config(step_def) for step_def in comp_def.get("steps", [])]
+            return Patch(**{**patch_def, "steps": [parse_step_config(step_def) for step_def in patch_def["steps"]]})
         except (TypeError, ValueError) as e:
-            raise ValueError(f"Invalid step in {comp_def['name']}: {e}") from e
+            raise ValueError(f"Invalid patch {patch_def['id']} in {comp_def['name']}: {e}") from e

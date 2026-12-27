@@ -1,0 +1,39 @@
+{
+  "name": "FWGS/hlsdk-portable",
+  "patched_files": [
+    "dlls/*_arm64.dylib",
+    "cl_dlls/*_arm64.dylib"
+  ],
+  "depends_on": [
+    "goldsrc-engine"
+  ],
+  "estimated_time": 1,
+  "estimated_space": 60,
+  "downgrade_requires": {},
+  "steps": [
+    {
+      "type": "git-fetcher",
+      "url": "https://github.com/FWGS/hlsdk-portable",
+      "patch_dir_name": "hlsdk-portable-dmc",
+      "branch": "dmc",
+      "stable_commit": "1f5582858b5af877cd203656a6aba6090506831b",
+      "force_stable": false
+    },
+    {
+      "type": "waf-builder",
+      "patch_dir_name": "hlsdk-portable-dmc",
+      "build_args": [
+        "-T",
+        "release",
+        "-8"
+      ],
+      "tags": [
+        "heavy"
+      ]
+    },
+    {
+      "type": "generic-installer",
+      "patch_dir_name": "hlsdk-portable-dmc"
+    }
+  ]
+}

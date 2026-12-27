@@ -2,40 +2,7 @@
   "name": "Half-Life: Blue Shift",
   "steam_app_id": 130,
   "subfolder": "bshift",
-  "patched_files": [
-    "dlls/*_arm64.dylib",
-    "cl_dlls/*_arm64.dylib"
-  ],
-  "depends_on": [
-    "goldsrc-engine"
-  ],
-  "estimated_time": 1,
-  "estimated_space": 60,
-  "downgrade_requires": {},
-  "steps": [
-    {
-      "type": "git-fetcher",
-      "url": "https://github.com/FWGS/hlsdk-portable",
-      "patch_dir_name": "hlsdk-portable-bshift",
-      "branch": "bshift",
-      "stable_commit": "d071f318e6271168efc330c8186f4e8bd5222418",
-      "force_stable": false
-    },
-    {
-      "type": "waf-builder",
-      "patch_dir_name": "hlsdk-portable-bshift",
-      "build_args": [
-        "-T",
-        "release",
-        "-8"
-      ],
-      "tags": [
-        "heavy"
-      ]
-    },
-    {
-      "type": "generic-installer",
-      "patch_dir_name": "hlsdk-portable-bshift"
-    }
+  "patches": [
+    "hlsdk-portable"
   ]
 }

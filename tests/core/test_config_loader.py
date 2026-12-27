@@ -10,7 +10,7 @@ HALF_LIFE = {"id": "half-life", "folder": "Half-Life", "install_marker": "hl_osx
 
 
 def write(data_dir, file_name, data):
-    (data_dir / file_name).parent.mkdir(exist_ok=True)
+    (data_dir / file_name).parent.mkdir(parents=True, exist_ok=True)
     (data_dir / file_name).write_text(json.dumps(data), encoding="utf-8")
 
 
@@ -35,17 +35,26 @@ def test_turns_each_game_into_a_game_config(data_dir):
     ]
 
 
-def test_returns_each_component_as_written_under_its_file_name(data_dir):
-    half_life = {"name": "Half-Life", "subfolder": "valve", "depends_on": ["goldsrc-engine"],
-                 "steps": [{"type": "patch", "patch_dir_name": "hlsdk"}]}
-    lost_coast = {"name": "Half-Life 2: Lost Coast", "subfolder": "lostcoast", "downgrade_group": "hl2",
-                  "steps": [{"type": "patch", "patch_dir_name": "source-engine"}]}
-    write(data_dir, "components/half-life.json", half_life)
-    write(data_dir, "components/half-life-2-lost-coast.json", lost_coast)
+def test_returns_each_component_with_its_patches_in_the_order_it_lists_them(data_dir):
+    hlsdk = {"name": "FWGS/hlsdk-portable", "depends_on": ["goldsrc-engine"],
+             "steps": [{"type": "patch", "patch_dir_name": "hlsdk"}]}
+    classic, anniversary = [{"name": name, "steps": [{"type": "patch", "patch_dir_name": name.split("/")[1]}]}
+                            for name in ["nillerusr/source-engine", "Yash-Singh1/source-engine-anniversary"]]
+    write(data_dir, "components/half-life.json", {"name": "Half-Life", "subfolder": "valve",
+                                                  "patches": ["hlsdk-portable"]})
+    write(data_dir, "components/portal.json", {"name": "Portal", "subfolder": "portal",
+                                               "patches": ["source-engine-anniversary", "source-engine"]})
+    write(data_dir, "patches/half-life/hlsdk-portable.json", hlsdk)
+    write(data_dir, "patches/portal/source-engine.json", classic)
+    write(data_dir, "patches/portal/source-engine-anniversary.json", anniversary)
     (data_dir / "components" / ".DS_Store").write_bytes(b"\x00\x00\x00\x01Bud1")
 
-    assert load_components_config() == {"half-life": {**half_life, "id": "half-life"},
-                                        "half-life-2-lost-coast": {**lost_coast, "id": "half-life-2-lost-coast"}}
+    assert load_components_config() == {
+        "half-life": {"id": "half-life", "name": "Half-Life", "subfolder": "valve",
+                      "patches": [{**hlsdk, "id": "hlsdk-portable"}]},
+        "portal": {"id": "portal", "name": "Portal", "subfolder": "portal",
+                   "patches": [{**anniversary, "id": "source-engine-anniversary"}, {**classic, "id": "source-engine"}]},
+    }
 
 
 def test_puts_the_steps_of_a_macro_in_place_of_the_step_that_names_it(data_dir):
@@ -53,13 +62,16 @@ def test_puts_the_steps_of_a_macro_in_place_of_the_step_that_names_it(data_dir):
         {"type": "url-fetcher", "url": "https://zlib.net/zlib.tar.gz", "destination": "downloads/zlib.tar.gz"},
         {"type": "url-fetcher", "url": "https://libsdl.org/SDL2.tar.gz", "destination": "downloads/SDL2.tar.gz"},
     ])
-    write(data_dir, "components/portal.json", {"name": "Portal", "subfolder": "portal", "steps": [
+    write(data_dir, "components/portal.json", {"name": "Portal", "subfolder": "portal", "patches": ["source-engine"]})
+    write(data_dir, "patches/portal/source-engine.json", {"name": "nillerusr/source-engine", "steps": [
         {"type": "git-fetcher", "patch_dir_name": "source-engine"},
         {"macro": "engine-dependencies", "patch_dir_name": "source-engine"},
         {"type": "patch", "patch_dir_name": "source-engine"},
     ]})
 
-    assert load_components_config()["portal"]["steps"] == [
+    [patch] = load_components_config()["portal"]["patches"]
+
+    assert patch["steps"] == [
         {"type": "git-fetcher", "patch_dir_name": "source-engine"},
         {"type": "url-fetcher", "url": "https://zlib.net/zlib.tar.gz", "destination": "downloads/zlib.tar.gz",
          "patch_dir_name": "source-engine"},

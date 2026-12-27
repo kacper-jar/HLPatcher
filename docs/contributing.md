@@ -32,15 +32,16 @@ Here is a quick overview of the project's structure to help you navigate the cod
     - `workflows/tests.yml`: Runs all the tests when a pull request changes something they use.
     - `workflows/commitlint.yml`: Validates commit messages against Conventional Commits.
     - `workflows/release.yml`: Runs the tests and builds every game when a tag is pushed, then creates a ZIP archive and opens a draft GitHub Release.
-    - `workflows/check_builds.yml`: Checks that the games still download, patch and compile. Pull requests that change `data/components/`, `data/macros/` or the patches in `data/fixes/` build only the games they affect, while releases and manual runs build all of them.
+    - `workflows/check_builds.yml`: Checks that the games still download, patch and compile. Pull requests that change `data/patches/`, `data/macros/` or the patches in `data/fixes/` build only the games they affect, while releases and manual runs build all of them.
     - `workflows/docs.yml`: Builds and deploys Zensical documentation.
-    - `workflows/check_download_links.yml`: Downloads every link and mirror in `data/components/` and `data/macros/` and checks its SHA-256, every Monday and on pull requests that change those folders. Scheduled runs list the links that still fail after 3 tries in an issue, commenting on the open one if there is one.
+    - `workflows/check_download_links.yml`: Downloads every link and mirror in `data/patches/` and `data/macros/` and checks its SHA-256, every Monday and on pull requests that change those folders. Scheduled runs list the links that still fail after 3 tries in an issue, commenting on the open one if there is one.
 - `data/`: Game data, patches, guides, and localization files. Their formats are described in [Data Files](#data-files).
     - `components/`: Game component definitions used by the patcher, one JSON file per component.
     - `fixes/`: Source code patches applied to the fetched projects before they're built.
     - `guides/`: Game downgrade guides shown to the user (JSON format).
     - `locales/`: Translation files for each supported language.
-    - `macros/`: Step lists shared by several components, one JSON file per macro.
+    - `macros/`: Step lists shared by several patches, one JSON file per macro.
+    - `patches/`: What HLPatcher builds and installs for each component, one folder per component and one JSON file per patch.
     - `games.json`: Supported game installs (Steam folder, launcher, engine) used for game detection.
     - `locales.json`: Language mappings.
 - `docs/`: Documentation source files (Zensical).
@@ -124,45 +125,78 @@ Each file holds one component: a part of a game HLPatcher can patch, such as a m
 named after the component's `id`, for example `half-life-2-lost-coast.json`, and its game is the one that lists it in
 `games.json`.
 
-HLPatcher shows a component as already patched when all its `patched_files` exist and the game still has HLPatcher's
-`launcher`. If Steam puts Valve's launcher back, every component of that game can be patched again. So can a component
-whose `auto_select` dependency needs patching.
+HLPatcher shows a component as already patched when all the `patched_files` of one of its patches exist and the game
+still has HLPatcher's `launcher`. If Steam puts Valve's launcher back, every component of that game can be patched
+again. So can a component whose `auto_select` dependency needs patching.
+
+#### Fields
+
+| Key            | Required | Description                                                                                                                                                                   |
+|:---------------|:---------|:------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| `name`         | Yes      | Name shown in HLPatcher.                                                                                                                                                      |
+| `subfolder`    | Yes      | Folder inside the game folder, for example `hl2`. The component is only offered when this folder exists. Empty for the GoldSrc engine, which lives in the game folder itself. |
+| `patches`      | Yes      | Names of the component's files in [patches/](#patchesjson), without `.json`. HLPatcher uses the first one.                                                                    |
+| `auto_select`  | No       | Patch this component whenever one that depends on it is selected. It gets no checkbox of its own. Used for the GoldSrc engine.                                                |
+| `steam_app_id` | No       | Steam app ID. Used to show the game's icon on the patching page.                                                                                                              |
+
+The scan of the games folder stops with an error when a game lists a component that has no file, or when a component is
+listed more than once.
+
+#### Examples
+
+```json
+{
+  "name": "Half-Life 2: Lost Coast",
+  "steam_app_id": 340,
+  "subfolder": "lostcoast",
+  "patches": [
+    "source-engine"
+  ]
+}
+```
+
+### patches/*/*.json
+
+#### Description
+
+Each file holds one patch: what HLPatcher builds for a component and what the game needs first. It's in a folder named
+after the component and is named after the repository, for example `half-life-2-lost-coast/source-engine.json`.
+
+Source games in the same game folder, like Half-Life 2 and Lost Coast, must use the same engine, because it's installed
+into the `bin` folder they share.
 
 #### Fields
 
 | Key                  | Required | Description                                                                                                                                                                                                                              |
 |:---------------------|:---------|:-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| `name`               | Yes      | Name shown in HLPatcher.                                                                                                                                                                                                                 |
-| `subfolder`          | Yes      | Folder inside the game folder, for example `hl2`. The component is only offered when this folder exists. Empty for the GoldSrc engine, which lives in the game folder itself.                                                            |
-| `patched_files`      | Yes      | Files and folders `subfolder` contains once the component is patched. All of them must be there. Patterns like `dlls/*_arm64.dylib` work too.                                                                                            |
-| `steps`              | Yes      | Steps that fetch, patch, build and install the component, run in order. See [Step Types](#step-types). A step can also name a macro instead, as described in [macros/*.json](#macrosjson).                                               |
+| `name`               | Yes      | Repository the patch builds, as `author/repo`, for example `nillerusr/source-engine`.                                                                                                                                                    |
+| `patched_files`      | Yes      | Files and folders the component's `subfolder` contains once it's patched. All of them must be there. Patterns like `dlls/*_arm64.dylib` work too.                                                                                        |
+| `steps`              | Yes      | Steps that download, build and install the patch, run in order. See [Step Types](#step-types). A step can also name a macro instead, as described in [macros/*.json](#macrosjson).                                                       |
 | `depends_on`         | No       | `id`s of components that must be patched too. One with `auto_select` is added automatically; any other one has to be selected or already patched.                                                                                        |
-| `auto_select`        | No       | Patch this component whenever one that depends on it is selected. It gets no checkbox of its own. Used for the GoldSrc engine.                                                                                                           |
-| `downgrade_group`    | No       | Downgrade guide to show. Set it when several components share one guide, like `hl2` for Half-Life 2, Lost Coast and the episodes. Defaults to `subfolder`.                                                                               |
+| `downgrade_group`    | No       | Downgrade guide to show. Set it when patches of several components share one guide, like `hl2` for Half-Life 2, Lost Coast and the episodes. Defaults to the component's `subfolder`.                                                    |
 | `downgrade_requires` | No       | Files the game must contain before patching: paths relative to the game folder, each mapped to its lowercase SHA-256, or to `""` when the file only has to exist. Until every file matches, HLPatcher shows the Downgrade Required page. |
-| `estimated_time`     | No       | Minutes the component takes to patch. Source components share one engine build, which HLPatcher counts separately.                                                                                                                       |
-| `estimated_space`    | No       | Free space the component needs, in MB.                                                                                                                                                                                                   |
-| `steam_app_id`       | No       | Steam app ID. Used to show the game's icon on the patching page.                                                                                                                                                                         |
+| `estimated_time`     | No       | Minutes the patch takes. Source patches share one engine build, which HLPatcher counts separately.                                                                                                                                       |
+| `estimated_space`    | No       | Free space the patch needs, in MB.                                                                                                                                                                                                       |
 
-The scan of the games folder stops with an error when a game lists a component that has no file, when a component is
-listed more than once, or when `depends_on` names a component that doesn't exist.
+The scan of the games folder stops with an error when a component lists a patch that has no file, when `depends_on`
+names a component that doesn't exist, or when a patch has a key HLPatcher doesn't know.
 
 ##### Step Types
 
 Every step has a `type`, one of the steps below, which decides the other fields it takes. Steps work in
-`/tmp/HLPatcher/<patch_dir_name>`, and components with the same `patch_dir_name` share that folder, so one clone and
-one build can serve several components. A component must fetch a folder before its other steps use it. An unknown
-`type`, or a field the step doesn't take, stops the scan of the games folder with an error.
+`/tmp/HLPatcher/<patch_dir_name>`, and patches with the same `patch_dir_name` share that folder, so one clone and one
+build can serve several components. A patch must fetch a folder before its other steps use it. An unknown `type`, or a
+field the step doesn't take, stops the scan of the games folder with an error.
 
 A step can also have `tags`. While the step runs, the patching page shows a card for each one: `long` warns that the
-step may take a while, and `heavy` that the Mac may slow down. Every build step in `components/` has `heavy`, and the
+step may take a while, and `heavy` that the Mac may slow down. Every build step in `patches/` has `heavy`, and the
 Source engine builds also have `long`.
 
 ###### git-fetcher
 
 Clones a repository into `/tmp/HLPatcher/<patch_dir_name>`. In Stable mode, or with `force_stable`, it fetches only
 `stable_commit`. Otherwise it clones the latest commit of `branch`. When the folder already exists the step does
-nothing, so components sharing `patch_dir_name` clone once.
+nothing, so patches sharing `patch_dir_name` clone once.
 
 | Field             | Required | Description                                                                                                                                   |
 |:------------------|:---------|:----------------------------------------------------------------------------------------------------------------------------------------------|
@@ -271,19 +305,17 @@ Copies files out of the zip or tar archive that `url-fetcher` downloaded into th
 
 Copies files out of a game's VPK archive into the component's subfolder.
 
-| Field        | Required | Description                                                                                                                                         |
-|:-------------|:---------|:----------------------------------------------------------------------------------------------------------------------------------------------------|
-| `vpk_path`   | Yes      | Path to the VPK from the games folder, for example `Half-Life 2/hl2/hl2_misc_dir.vpk`. Must belong to the component's game or a game it depends on. |
-| `files`      | Yes      | Paths of the files to copy out of the VPK. A missing file is logged and skipped.                                                                    |
-| `output_dir` | No       | Folder in the component's subfolder to copy the files into. Defaults to the subfolder itself.                                                       |
+| Field        | Required | Description                                                                                                                                                |
+|:-------------|:---------|:-----------------------------------------------------------------------------------------------------------------------------------------------------------|
+| `vpk_path`   | Yes      | Path to the VPK from the games folder, for example `Half-Life 2/hl2/hl2_misc_dir.vpk`. Must belong to the component's game or a game the patch depends on. |
+| `files`      | Yes      | Paths of the files to copy out of the VPK. A missing file is logged and skipped.                                                                           |
+| `output_dir` | No       | Folder in the component's subfolder to copy the files into. Defaults to the subfolder itself.                                                              |
 
 #### Examples
 
 ```json
 {
-  "name": "Half-Life 2: Lost Coast",
-  "steam_app_id": 340,
-  "subfolder": "lostcoast",
+  "name": "nillerusr/source-engine",
   "patched_files": [
     "bin/libclient.dylib",
     "bin/libserver.dylib"
@@ -329,10 +361,10 @@ Copies files out of a game's VPK archive into the component's subfolder.
 
 #### Description
 
-Each file is a macro: a list of steps that several components share. The file name, without `.json`, is the macro's
-name. A component uses a macro with a step that has a `macro` field instead of `type`. HLPatcher replaces that step with
+Each file is a macro: a list of steps that several patches share. The file name, without `.json`, is the macro's
+name. A patch uses a macro with a step that has a `macro` field instead of `type`. HLPatcher replaces that step with
 the macro's steps and copies its other fields, such as `patch_dir_name`, into each one. Every macro must be used by at
-least one component.
+least one patch.
 
 `source-engine-dependencies.json` has a `url-fetcher` step for each archive that `build_deps.py` unpacks to build the
 Source engine's dependencies.
@@ -357,8 +389,8 @@ Source engine's dependencies.
 
 #### Description
 
-Each file holds the downgrade guide for one downgrade group and is named after it: the components' `downgrade_group`,
-or their `subfolder` when they have none. Every group needs exactly one guide, and a guide covers one game.
+Each file holds the downgrade guide for one downgrade group and is named after it: the patches' `downgrade_group`, or
+their component's `subfolder` when they have none. Every group needs exactly one guide, and a guide covers one game.
 
 #### Fields
 

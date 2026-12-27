@@ -12,8 +12,8 @@ from types import SimpleNamespace
 import pytest
 
 from patcher.core import (AppConfig, BuildStepConfig, CommandExecutor, Component, EngineType, FailureReport,
-                          GitFetchStepConfig, Game, PatchContext, PatchMode, PatchSettings, PatchStatus, SessionLog,
-                          StepRecord)
+                          GitFetchStepConfig, Game, Patch, PatchContext, PatchMode, PatchSettings, PatchStatus,
+                          SessionLog, StepRecord)
 
 LOGS = Path("Library/Application Support/HLPatcher/logs")
 GOLDSRC = EngineType.GOLDSRC
@@ -34,11 +34,12 @@ SYSTEM = {
 
 def make_game(home):
     game_dir = home / "Steam" / "steamapps" / "common" / "Half-Life"
-    engine = Component("GoldSrc Engine", "", GOLDSRC, PatchStatus.NEEDS_PATCH, id="goldsrc-engine", steps=[
+    xash = Patch("xash3d-fwgs", "FWGS/xash3d-fwgs", ["libxash.dylib"], [
         GitFetchStepConfig("git-fetcher", url="https://github.com/FWGS/xash3d-fwgs",
                            patch_dir_name="xash3d-fwgs"),
         BuildStepConfig("waf-builder", patch_dir_name="xash3d-fwgs", build_args=["-8", "--enable-bundled-deps"]),
     ])
+    engine = Component("GoldSrc Engine", "", GOLDSRC, PatchStatus.NEEDS_PATCH, [xash], id="goldsrc-engine")
     half_life = Component("Half-Life", "valve", GOLDSRC, PatchStatus.ALREADY_PATCHED, id="half-life")
     return Game("Half-Life", game_dir, GOLDSRC, [engine, half_life])
 
@@ -147,8 +148,8 @@ def report(tmp_path_factory):
         settings = PatchSettings(working_dir, home / "HLPatcher", patch_mode=PatchMode.STABLE, create_backup=True)
         started = datetime.now() - timedelta(seconds=30)
         timeline = [
-            StepRecord(game, engine, 1, 2, engine.steps[0], started, started + timedelta(seconds=12.5)),
-            StepRecord(game, engine, 2, 2, engine.steps[1], started + timedelta(seconds=13)),
+            StepRecord(game, engine, 1, 2, engine.patch.steps[0], started, started + timedelta(seconds=12.5)),
+            StepRecord(game, engine, 2, 2, engine.patch.steps[1], started + timedelta(seconds=13)),
         ]
         executor = CommandExecutor(working_dir)
         error = failed_build(executor, clone)
@@ -420,7 +421,7 @@ def test_a_failure_after_the_last_step_finished_blames_no_step(tmp_path, mocker)
     game = make_game(tmp_path)
     engine = game.components[0]
     started = datetime.now()
-    finished = StepRecord(game, engine, 2, 2, engine.steps[1], started, started)
+    finished = StepRecord(game, engine, 2, 2, engine.patch.steps[1], started, started)
 
     text = write_without_a_patch_run(tmp_path, [finished])["report.txt"]
 

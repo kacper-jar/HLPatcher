@@ -29,14 +29,14 @@ def get_latest_commit(url, branch):
 def main():
     changes_made = False
 
-    for component_file in sorted(Path("data/components").glob("*.json")):
-        with open(component_file, "r") as f:
-            component = json.load(f)
+    for patch_file in sorted(Path("data/patches").glob("*/*.json")):
+        with open(patch_file, "r") as f:
+            patch = json.load(f)
 
-        component_name = component.get("name")
-        component_updated = False
+        patch_path = f"{patch_file.parent.name}/{patch_file.stem}"
+        patch_updated = False
 
-        for step in component.get("steps", []):
+        for step in patch.get("steps", []):
             if step.get("type") == "git-fetcher":
                 url = step.get("url")
                 branch = step.get("branch")
@@ -47,22 +47,22 @@ def main():
 
                 latest_commit = get_latest_commit(url, branch)
                 if latest_commit and latest_commit != current_stable:
-                    print(f"Updating {component_name}: {current_stable} -> {latest_commit}")
+                    print(f"Updating {patch_path}: {current_stable} -> {latest_commit}")
                     step["stable_commit"] = latest_commit
-                    component_updated = True
+                    patch_updated = True
                     changes_made = True
 
-        if component_updated:
-            with open(component_file, "w") as f:
-                json.dump(component, f, indent=2)
+        if patch_updated:
+            with open(patch_file, "w") as f:
+                json.dump(patch, f, indent=2)
                 f.write('\n')
 
-            subprocess.run(["git", "add", component_file])
-            commit_msg = f"fix: update stable commit hash for {component_name}"
+            subprocess.run(["git", "add", patch_file])
+            commit_msg = f"fix: update stable commit hash for {patch_path}"
             subprocess.run(["git", "commit", "-m", commit_msg])
 
     if not changes_made:
-        print("All components are up-to-date.")
+        print("All patches are up-to-date.")
 
 
 if __name__ == "__main__":

@@ -1,10 +1,13 @@
+import dataclasses
 import gc
 import io
 
 import customtkinter as ctk
 import pytest
 
-from patcher.core import CommandExecutor, Component, EngineType, PatchSettings, PatchStatus, StepContext
+from patcher.core import CommandExecutor, Component, EngineType, Patch, PatchSettings, PatchStatus, StepContext
+
+PATCH_DEFAULTS = {"id": "source-engine", "name": "nillerusr/source-engine", "patched_files": [], "steps": []}
 
 
 @pytest.fixture
@@ -62,8 +65,11 @@ def step_context(patch_settings, mock_steam_library):
 def make_component():
     def factory(name="Test", subfolder="test", engine_type=EngineType.SOURCE, status=PatchStatus.NEEDS_PATCH,
                 **fields):
+        patch_fields = {field.name for field in dataclasses.fields(Patch)} - {"id", "name"}
+        patch = Patch(**{**PATCH_DEFAULTS, **{key: fields.pop(key) for key in patch_fields & fields.keys()}})
         fields.setdefault("id", name.lower().replace(" ", "-"))
-        return Component(name=name, subfolder=subfolder, engine_type=engine_type, status=status, **fields)
+        return Component(name=name, subfolder=subfolder, engine_type=engine_type, status=status, patches=[patch],
+                         **fields)
 
     return factory
 

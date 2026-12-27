@@ -60,14 +60,14 @@ def make_page(tk_root, app):
 def library_games(app, make_component, tmp_path):
     app.context.games = [
         Game("GoldSrc (Half-Life)", tmp_path / "Half-Life", GOLDSRC, [
-            make_component("GoldSrc Engine", "", GOLDSRC, auto_select=True, estimated_patch_time=1,
-                           estimated_free_space_required=350),
-            make_component("Half-Life", "valve", GOLDSRC, depends_on=["goldsrc-engine"], estimated_patch_time=1,
-                           estimated_free_space_required=60),
+            make_component("GoldSrc Engine", "", GOLDSRC, auto_select=True, estimated_time=1,
+                           estimated_space=350),
+            make_component("Half-Life", "valve", GOLDSRC, depends_on=["goldsrc-engine"], estimated_time=1,
+                           estimated_space=60),
             make_component("Half-Life: Opposing Force", "gearbox", GOLDSRC, PATCHED, id="opposing-force"),
         ]),
         Game("Source (Half-Life 2)", tmp_path / "Half-Life 2", SOURCE, [
-            make_component("Half-Life 2", "hl2", SOURCE, estimated_patch_time=3, estimated_free_space_required=25),
+            make_component("Half-Life 2", "hl2", SOURCE, estimated_time=3, estimated_space=25),
         ]),
         Game("Source (Portal)", tmp_path / "Portal", SOURCE, [make_component("Portal", "portal", SOURCE, PATCHED)]),
     ]
