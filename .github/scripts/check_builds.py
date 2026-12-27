@@ -6,7 +6,7 @@ from pathlib import Path
 
 import certifi
 
-from patcher.core import AppConfig, CommandExecutor, Component, EngineType, Game, Patcher, PatchMode, \
+from patcher.core import AppConfig, CommandExecutor, Component, EngineType, Game, Patch, Patcher, PatchMode, \
     PatchSettings, PatchStatus
 from patcher.core.command_executor import OUTPUT_LOGGER
 from patcher.core.config_loader import DATA_DIR, load_components_config
@@ -22,9 +22,10 @@ INSTALL_STEPS = {
 }
 
 
-def find_inputs(component_id):
-    inputs = [f"data/components/{component_id}.json"]
-    for step in json.loads((DATA_DIR / "components" / f"{component_id}.json").read_text(encoding="utf-8"))["steps"]:
+def find_inputs(component_id, patch_id):
+    patch_file = f"patches/{component_id}/{patch_id}.json"
+    inputs = [f"data/{patch_file}"]
+    for step in json.loads((DATA_DIR / patch_file).read_text(encoding="utf-8"))["steps"]:
         if "macro" in step:
             inputs.append(f"data/macros/{step['macro']}.json")
         elif step["type"] == "patch":
@@ -35,17 +36,20 @@ def find_inputs(component_id):
 def collect_builds(changed_files):
     builds = {}
     for component_id, config in sorted(load_components_config().items()):
-        if changed_files and not any(path.startswith(find_inputs(component_id)) for path in changed_files):
-            continue
-        steps = [parse_step_config(step) for step in config["steps"] if step["type"] not in INSTALL_STEPS]
-        source = next(step for step in steps if step.type == "git-fetcher")
-        group = builds.setdefault((source.patch_dir_name, source.stable_commit), [])
-        twin = next((other for other in group if other.steps == steps), None)
-        if twin:
-            print(f"Skipping {config['name']}: same build as {twin.name}")
-            continue
-        group.append(Component(config["name"], config["subfolder"], EngineType.SOURCE, PatchStatus.NEEDS_PATCH,
-                               steps=steps, id=component_id))
+        for patch in config["patches"]:
+            inputs = find_inputs(component_id, patch["id"])
+            if changed_files and not any(path.startswith(inputs) for path in changed_files):
+                continue
+            name = f"{config['name']} ({patch['name']})"
+            steps = [parse_step_config(step) for step in patch["steps"] if step["type"] not in INSTALL_STEPS]
+            source = next(step for step in steps if step.type == "git-fetcher")
+            group = builds.setdefault((source.patch_dir_name, source.stable_commit), [])
+            twin = next((other for other in group if other.patch.steps == steps), None)
+            if twin:
+                print(f"Skipping {name}: same build as {twin.name}")
+                continue
+            group.append(Component(name, config["subfolder"], EngineType.SOURCE, PatchStatus.NEEDS_PATCH,
+                                   [Patch(patch["id"], patch["name"], [], steps)], id=component_id))
     return builds
 
 

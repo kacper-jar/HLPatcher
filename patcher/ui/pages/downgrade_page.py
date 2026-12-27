@@ -34,7 +34,7 @@ class DowngradePage(BasePage):
 
         groups: dict[tuple[Path, str], list[Component]] = {}
         for game, component in components_to_downgrade:
-            group_key = component.downgrade_group or component.subfolder
+            group_key = component.patch.downgrade_group or component.subfolder
             groups.setdefault((game.path, group_key), []).append(component)
 
         for (game_path, group_key), components in groups.items():
@@ -100,7 +100,7 @@ class DowngradePage(BasePage):
 
     def _is_downgraded(self, game_path: Path, component: Component) -> bool:
         return all(self._matches_requirement(game_path / filename, expected_hash)
-                   for filename, expected_hash in component.downgrade_requires.items())
+                   for filename, expected_hash in component.patch.downgrade_requires.items())
 
     def _check_downgrades(self):
         remaining_count = 0

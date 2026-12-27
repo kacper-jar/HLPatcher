@@ -1,0 +1,49 @@
+{
+  "name": "nillerusr/source-engine",
+  "patched_files": [
+    "bin/libclient.dylib",
+    "bin/libserver.dylib"
+  ],
+  "downgrade_group": "hl2",
+  "estimated_time": 3,
+  "estimated_space": 25,
+  "downgrade_requires": {
+    "hl2/bin/client.dylib": "4061b231e406ec7c7b35efee59c306fcf136c06ca4371216102215b9ef58ad35",
+    "hl2/bin/server.dylib": "c28d38ba7fd9b66164bf454d0bd2b08872c74678bf7b9d5e42ed30dbc0e29aa7"
+  },
+  "steps": [
+    {
+      "type": "git-fetcher",
+      "url": "https://github.com/nillerusr/source-engine",
+      "patch_dir_name": "source-engine",
+      "stable_commit": "9f9a2053b7a449ec8389c3eeaad693aa113396ec",
+      "force_stable": false
+    },
+    {
+      "macro": "source-engine-dependencies",
+      "patch_dir_name": "source-engine"
+    },
+    {
+      "type": "patch",
+      "patch_dir_name": "source-engine"
+    },
+    {
+      "type": "waf-builder",
+      "patch_dir_name": "source-engine",
+      "build_args": [
+        "-T",
+        "release",
+        "--prefix=",
+        "--build-games=hl2"
+      ],
+      "tags": [
+        "long",
+        "heavy"
+      ]
+    },
+    {
+      "type": "source-installer",
+      "patch_dir_name": "source-engine"
+    }
+  ]
+}

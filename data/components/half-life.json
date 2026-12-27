@@ -2,40 +2,7 @@
   "name": "Half-Life",
   "steam_app_id": 70,
   "subfolder": "valve",
-  "patched_files": [
-    "dlls/*_arm64.dylib",
-    "cl_dlls/*_arm64.dylib"
-  ],
-  "depends_on": [
-    "goldsrc-engine"
-  ],
-  "estimated_time": 1,
-  "estimated_space": 60,
-  "downgrade_requires": {},
-  "steps": [
-    {
-      "type": "git-fetcher",
-      "url": "https://github.com/FWGS/hlsdk-portable",
-      "patch_dir_name": "hlsdk-portable-hlfixed",
-      "branch": "hlfixed",
-      "stable_commit": "a3ce37bd049925f5c8b5d65a90ac612d11cd9b08",
-      "force_stable": false
-    },
-    {
-      "type": "waf-builder",
-      "patch_dir_name": "hlsdk-portable-hlfixed",
-      "build_args": [
-        "-T",
-        "release",
-        "-8"
-      ],
-      "tags": [
-        "heavy"
-      ]
-    },
-    {
-      "type": "generic-installer",
-      "patch_dir_name": "hlsdk-portable-hlfixed"
-    }
+  "patches": [
+    "hlsdk-portable"
   ]
 }

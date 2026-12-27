@@ -3,7 +3,7 @@ from dataclasses import replace
 
 import pytest
 
-from patcher.core import EngineType, GameDetector, PatchStatus
+from patcher.core import EngineType, GameDetector, Patch, PatchStatus
 from patcher.core.config_loader import load_components_config, load_games_config
 from patcher.core.pipeline import parse_step_config
 
@@ -13,17 +13,6 @@ PATCHED_ENGINE = ["libxash.dylib", "libmenu.dylib", "SDL2.framework/SDL2"]
 LAUNCHERS = {"Half-Life": "hl.sh", "Half-Life 2": "hl2.sh"}
 VALVES_SCRIPT = b"#!/bin/bash\n"
 STEAM_LAUNCHER = b"\xcf\xfa\xed\xfe"
-
-DEFINITION_FIELDS = {
-    "name": "name",
-    "subfolder": "subfolder",
-    "downgrade_group": "downgrade_group",
-    "downgrade_requires": "downgrade_requires",
-    "depends_on": "depends_on",
-    "auto_select": "auto_select",
-    "estimated_time": "estimated_patch_time",
-    "estimated_space": "estimated_free_space_required",
-}
 
 
 def touch(path):
@@ -123,12 +112,12 @@ def test_every_component_carries_its_definition(full_library, definitions, game_
     assert detected.keys() == definitions.keys()
     for definition in definitions.values():
         comp = detected[definition["id"]]
-        present = {key: attr for key, attr in DEFINITION_FIELDS.items() if key in definition}
-        assert {attr: getattr(comp, attr) for attr in present.values()} == {
-            attr: definition[key] for key, attr in present.items()
-        }
+        assert (comp.name, comp.subfolder) == (definition["name"], definition["subfolder"])
+        assert comp.auto_select == definition.get("auto_select", False)
+        assert comp.steam_app_id == definition.get("steam_app_id", 0)
         assert comp.engine_type == EngineType(game_of[definition["id"]]["engine_type"])
-        assert comp.steps == [parse_step_config(step) for step in definition["steps"]]
+        assert comp.patches == [Patch(**{**patch, "steps": [parse_step_config(step) for step in patch["steps"]]})
+                                for patch in definition["patches"]]
 
 
 @pytest.mark.parametrize(("files", "found"), [
@@ -179,6 +168,18 @@ def test_detects_whether_a_component_is_already_patched(mock_steam_library, fold
     components = components_by_id(GameDetector([mock_steam_library]).scan())
 
     assert components[comp_id].status == status
+
+
+def test_a_component_counts_as_patched_with_any_of_its_patches(mock_steam_library, definitions, mocker):
+    [classic] = definitions["portal"]["patches"]
+    definitions["portal"]["patches"].append({**classic, "id": "anniversary", "patched_files": ["bin/libtometal.dylib"]})
+    mocker.patch("patcher.core.game_detector.load_components_config", return_value=definitions)
+    touch(mock_steam_library / "Portal" / "portal" / "bin" / "libtometal.dylib")
+    (mock_steam_library / "Portal" / "hl2.sh").write_bytes(STEAM_LAUNCHER)
+
+    components = components_by_id(GameDetector([mock_steam_library]).scan())
+
+    assert components["portal"].status == PATCHED
 
 
 @pytest.mark.parametrize(("launcher", "status"), [
@@ -233,12 +234,14 @@ def test_rejects_broken_component_lists(tmp_path, mocker, game_id, components, m
 @pytest.mark.parametrize(("comp_id", "changes", "message"), [
     ("day-of-defeat-source", {"depends_on": ["half-life-2-episode-two"]},
      "Components depending on unknown components: Day of Defeat: Source$"),
-    ("half-life", {"steps": [{"type": "svn-fetcher"}]}, "Invalid step in Half-Life: Unknown step type: 'svn-fetcher'$"),
+    ("half-life", {"steps": [{"type": "svn-fetcher"}]},
+     "Invalid patch hlsdk-portable in Half-Life: Unknown step type: 'svn-fetcher'$"),
     ("half-life", {"steps": [{"type": "git-fetcher", "brnch": "hlfixed"}]},
-     "Invalid step in Half-Life: .*unexpected keyword argument 'brnch'"),
-], ids=["unknown-dependency", "unknown-step-type", "unknown-step-field"])
-def test_rejects_broken_component_data(tmp_path, definitions, mocker, comp_id, changes, message):
-    definitions[comp_id].update(changes)
+     "Invalid patch hlsdk-portable in Half-Life: .*unexpected keyword argument 'brnch'"),
+    ("half-life", {"dependson": []}, "Invalid patch hlsdk-portable in Half-Life: .*unexpected keyword .* 'dependson'"),
+], ids=["unknown-dependency", "unknown-step-type", "unknown-step-field", "unknown-patch-field"])
+def test_rejects_broken_patch_data(tmp_path, definitions, mocker, comp_id, changes, message):
+    definitions[comp_id]["patches"][0].update(changes)
     mocker.patch("patcher.core.game_detector.load_components_config", return_value=definitions)
 
     with pytest.raises(ValueError, match=message):

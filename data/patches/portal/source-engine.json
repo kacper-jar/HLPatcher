@@ -1,0 +1,49 @@
+{
+  "name": "nillerusr/source-engine",
+  "patched_files": [
+    "bin/libclient.dylib",
+    "bin/libserver.dylib"
+  ],
+  "estimated_time": 3,
+  "estimated_space": 25,
+  "downgrade_requires": {
+    "portal/bin/client.dylib": "4ae4640240b75781eb816f991c2974ab6ac82edb40e188077e7bcd5a07273c9c",
+    "portal/bin/server.dylib": "040ed94eb91edf619e057f35ef939f7616bc855dec5a2b43bb77e2409fea8d96",
+    "portal/steam.inf": "4e154b119ed0eaa63a560a46b926f5961b8c67b45248622b54d538044de22ff7"
+  },
+  "steps": [
+    {
+      "type": "git-fetcher",
+      "url": "https://github.com/nillerusr/source-engine",
+      "patch_dir_name": "source-engine",
+      "stable_commit": "9f9a2053b7a449ec8389c3eeaad693aa113396ec",
+      "force_stable": false
+    },
+    {
+      "macro": "source-engine-dependencies",
+      "patch_dir_name": "source-engine"
+    },
+    {
+      "type": "patch",
+      "patch_dir_name": "source-engine"
+    },
+    {
+      "type": "waf-builder",
+      "patch_dir_name": "source-engine",
+      "build_args": [
+        "-T",
+        "release",
+        "--prefix=",
+        "--build-games=portal"
+      ],
+      "tags": [
+        "long",
+        "heavy"
+      ]
+    },
+    {
+      "type": "source-installer",
+      "patch_dir_name": "source-engine"
+    }
+  ]
+}

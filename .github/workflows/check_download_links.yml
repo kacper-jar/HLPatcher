@@ -25,7 +25,7 @@ jobs:
       - name: Check whether the download links could have changed
         id: changes
         run: |
-          paths='^(data/components/|data/macros/|patcher/core/pipeline/fetchers/|\.github/scripts/check_download_links\.py$|\.github/workflows/check_download_links\.yml$)'
+          paths='^(data/patches/|data/macros/|patcher/core/pipeline/fetchers/|\.github/scripts/check_download_links\.py$|\.github/workflows/check_download_links\.yml$)'
           if [ "${{ github.event_name }}" != "pull_request" ]; then
             echo "run=true" >> "$GITHUB_OUTPUT"
           else

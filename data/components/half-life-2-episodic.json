@@ -2,50 +2,7 @@
   "name": "Half-Life 2: Episodic (Episodes 1 & 2)",
   "steam_app_id": 380,
   "subfolder": "episodic",
-  "patched_files": [
-    "bin/libclient.dylib",
-    "bin/libserver.dylib"
-  ],
-  "downgrade_group": "hl2",
-  "estimated_time": 3,
-  "estimated_space": 25,
-  "downgrade_requires": {
-    "episodic/bin/client.dylib": "894dbe1838279d7d5d81e13df27d83a705b83839d44470cd2826a763168be0c5",
-    "episodic/bin/server.dylib": "b87392dea7cd0955791c393c66e40af8869f42e1b08a9df31bf4c9f2d5cf5db1"
-  },
-  "steps": [
-    {
-      "type": "git-fetcher",
-      "url": "https://github.com/nillerusr/source-engine",
-      "patch_dir_name": "source-engine",
-      "stable_commit": "9f9a2053b7a449ec8389c3eeaad693aa113396ec",
-      "force_stable": false
-    },
-    {
-      "macro": "source-engine-dependencies",
-      "patch_dir_name": "source-engine"
-    },
-    {
-      "type": "patch",
-      "patch_dir_name": "source-engine"
-    },
-    {
-      "type": "waf-builder",
-      "patch_dir_name": "source-engine",
-      "build_args": [
-        "-T",
-        "release",
-        "--prefix=",
-        "--build-games=episodic"
-      ],
-      "tags": [
-        "long",
-        "heavy"
-      ]
-    },
-    {
-      "type": "source-installer",
-      "patch_dir_name": "source-engine"
-    }
+  "patches": [
+    "source-engine"
   ]
 }

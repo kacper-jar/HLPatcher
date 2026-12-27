@@ -27,10 +27,10 @@ class Planner:
 
     def estimate(self, selected: list[Component]) -> tuple[int, int]:
         planned = [c for game in self.plan(selected) for c in game.components]
-        minutes = sum(c.estimated_patch_time for c in planned)
-        space_mb = sum(c.estimated_free_space_required for c in planned)
+        minutes = sum(c.patch.estimated_time for c in planned)
+        space_mb = sum(c.patch.estimated_space for c in planned)
 
-        engines = {next((s.patch_dir_name for s in c.steps if s.type == "git-fetcher"), "")
+        engines = {next((s.patch_dir_name for s in c.patch.steps if s.type == "git-fetcher"), "")
                    for c in planned if c.engine_type == EngineType.SOURCE}
         minutes += SOURCE_ENGINE_BUILD_MINUTES * len(engines)
         space_mb += sum(ANNIVERSARY_ENGINE_BUILD_SPACE_MB if engine == "source-engine-anniversary"
@@ -44,14 +44,15 @@ class Planner:
 
         missing = []
         for component in selected:
-            for dependency_id in component.depends_on:
+            for dependency_id in component.patch.depends_on:
                 dependency = self._components.get(dependency_id)
                 if dependency is None or (dependency.needs_patch and dependency_id not in planned_ids):
                     missing.append(dependency_id)
         return list(dict.fromkeys(missing))
 
     def find_components_to_downgrade(self, selected: list[Component]) -> list[tuple[Game, Component]]:
-        return [(game, c) for game in self._games for c in game.components if c in selected and c.downgrade_requires]
+        return [(game, c) for game in self._games for c in game.components
+                if c in selected and c.patch.downgrade_requires]
 
     def find_editions(self) -> list[Game]:
         paths = [game.path for game in self._games]
@@ -73,7 +74,7 @@ class Planner:
         gone = {c.id for game in self._games if game.id == game_id for c in game.components}
         remaining = []
         for game in self._games:
-            components = [c for c in game.components if not gone.intersection(c.depends_on)]
+            components = [c for c in game.components if not gone.intersection(c.patch.depends_on)]
             if game.id != game_id and components:
                 remaining.append(replace(game, components=components))
         return remaining
@@ -85,7 +86,7 @@ class Planner:
     def _planned_ids(self, selected: list[Component]) -> set[str]:
         planned_ids = {c.id for c in selected}
         for component in selected:
-            for dependency_id in component.depends_on:
+            for dependency_id in component.patch.depends_on:
                 dependency = self._components.get(dependency_id)
                 if dependency is not None and dependency.auto_select and dependency.needs_patch:
                     planned_ids.add(dependency_id)

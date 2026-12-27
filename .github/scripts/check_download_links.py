@@ -14,13 +14,13 @@ RETRY_WAIT_SECONDS = 10
 
 def collect_links():
     links = {}
-    for folder in ("components", "macros"):
-        for path in sorted((DATA_DIR / folder).glob("*.json")):
+    for folder in ("patches", "macros"):
+        for path in sorted((DATA_DIR / folder).rglob("*.json")):
             data = json.loads(path.read_text(encoding="utf-8"))
-            for step in data["steps"] if folder == "components" else data:
+            for step in data["steps"] if folder == "patches" else data:
                 if step.get("type") == "url-fetcher":
                     for url in [step["url"], *step.get("mirrors", [])]:
-                        links.setdefault((url, step["sha256"]), set()).add(f"data/{folder}/{path.name}")
+                        links.setdefault((url, step["sha256"]), set()).add(f"data/{path.relative_to(DATA_DIR)}")
     return links
 
 
