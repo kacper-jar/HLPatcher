@@ -141,7 +141,7 @@ def summary_page(app, library, mocker, tmp_path):
     with open(library / "Half-Life 2" / "hl2_complete" / "hl2_complete_pak.vpk", "wb") as f:
         f.truncate(1_000_000_000)
     open_library(app, library)
-    for _ in range(3):
+    for _ in range(4):
         app.router.go_next()
     assert app.router.current_page_key == PageRoute.SUMMARY
     return app.router.get_current_page()
@@ -274,15 +274,15 @@ def test_finds_half_life_2_in_another_steam_library(app, mocker, tmp_path):
     app.router.go_next()
     app.router.go_next()
 
-    assert app.router.current_page_key == PageRoute.OPTIONS
+    assert app.router.current_page_key == PageRoute.PATCHES
     assert {game.id: game.path.parent for game in app.context.games} == {
         "half-life-2": libraries[1], "half-life-2-deathmatch": libraries[0]}
 
 
 @pytest.mark.parametrize(("files", "shown"), [
     (HL2DM, PageRoute.HL2_REQUIRED),
-    (HALF_LIFE_2 + HL2DM, PageRoute.OPTIONS),
-    (PATCHED_HALF_LIFE_2 + HL2DM, PageRoute.OPTIONS),
+    (HALF_LIFE_2 + HL2DM, PageRoute.PATCHES),
+    (PATCHED_HALF_LIFE_2 + HL2DM, PageRoute.PATCHES),
 ], ids=["half-life-2-missing", "half-life-2-selected-too", "half-life-2-patched"])
 def test_asks_for_half_life_2_before_its_multiplayer_games(app, library, files, shown):
     install(library, *files)

@@ -6,7 +6,7 @@ from patcher.ui.widgets import WARNING, Card
 
 
 class LimitationsPage(BasePage):
-    step = 5
+    step = 6
 
     def __init__(self, parent, app, **kwargs):
         super().__init__(parent, app, **kwargs)

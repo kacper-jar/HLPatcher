@@ -130,7 +130,8 @@ class App(ctk.CTk):
                 return PageRoute.ALL_PATCHED
 
         if current_key == PageRoute.SELECTION:
-            if Planner(self.context.games).find_missing_dependencies(self.context.selected_components):
+            planner, selected = Planner(self.context.games), self.context.selected_components
+            if not all(planner.usable_patches(component, selected) for component in selected):
                 return PageRoute.HL2_REQUIRED
 
         if current_key == PageRoute.LIMITATIONS:
@@ -217,6 +218,7 @@ class App(ctk.CTk):
     def _scan_games(self) -> PageRoute:
         self.router.invalidate_page(PageRoute.HL2_EDITION)
         self.router.invalidate_page(PageRoute.SELECTION)
+        self.router.invalidate_page(PageRoute.PATCHES)
         self.router.invalidate_page(PageRoute.NO_GAMES)
         self.router.invalidate_page(PageRoute.ALL_PATCHED)
 

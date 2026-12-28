@@ -1,3 +1,5 @@
+from dataclasses import replace
+
 import pytest
 
 from patcher.core import EngineType, GitFetchStepConfig, Game, PatchStatus, Planner
@@ -136,22 +138,25 @@ def test_counts_the_source_engine_build_once_per_engine(tmp_path, make_component
     assert Planner(games).estimate(components) == expected
 
 
-@pytest.mark.parametrize(("selected", "patched", "missing"), [
-    (["half-life-2-deathmatch", "day-of-defeat-source"], [], ["half-life-2"]),
-    (["half-life-2-deathmatch", "half-life-2"], [], []),
-    (["half-life-2-deathmatch"], ["half-life-2"], []),
-    (["half-life", "opposing-force"], [], []),
+@pytest.mark.parametrize(("selected", "patched", "usable"), [
+    (["half-life-2-deathmatch"], [], ["anniversary"]),
+    (["half-life-2-deathmatch", "half-life-2"], [], ["source-engine", "anniversary"]),
+    (["half-life-2-deathmatch"], ["half-life-2"], ["source-engine", "anniversary"]),
+    (["half-life"], [], ["source-engine"]),
 ], ids=["not-selected", "selected-too", "already-patched", "auto-selected"])
-def test_finds_dependencies_the_selection_leaves_unpatched(planner, select, selected, patched, missing):
-    assert planner(patched).find_missing_dependencies(select(*selected)) == missing
+def test_a_patch_is_usable_when_the_games_it_needs_are_or_will_be_patched(planner, select, selected, patched, usable):
+    component, *_ = chosen = select(*selected)
+    if component.id == "half-life-2-deathmatch":
+        component.patches.append(replace(component.patch, id="anniversary", depends_on=[]))
+
+    assert [patch.id for patch in planner(patched).usable_patches(component, chosen)] == usable
 
 
-def test_a_dependency_that_is_not_installed_is_missing(games, components):
+def test_a_patch_that_needs_a_game_that_is_not_installed_is_not_usable(games, components):
     without_half_life_2 = [game for game in games if game.name != "Half-Life 2"]
+    deathmatch = components["half-life-2-deathmatch"]
 
-    missing = Planner(without_half_life_2).find_missing_dependencies([components["half-life-2-deathmatch"]])
-
-    assert missing == ["half-life-2"]
+    assert Planner(without_half_life_2).usable_patches(deathmatch, [deathmatch]) == []
 
 
 def test_finds_the_selected_components_that_need_a_downgrade_in_detection_order(planner, components, select):
@@ -181,3 +186,12 @@ def test_dropping_a_game_also_drops_the_components_that_need_it(editions, droppe
     games = Planner(editions).without_game(dropped)
 
     assert {game.id: [comp.id for comp in game.components] for game in games} == kept
+
+
+def test_dropping_a_game_keeps_the_components_that_have_another_patch(editions):
+    [deathmatch] = editions[-1].components
+    deathmatch.patches.append(replace(deathmatch.patch, id="anniversary", depends_on=[]))
+
+    games = Planner(editions).without_game("half-life-2")
+
+    assert [game.id for game in games] == ["half-life-2-complete", "portal", "half-life-2-deathmatch"]

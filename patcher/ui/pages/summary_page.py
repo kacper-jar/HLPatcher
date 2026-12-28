@@ -6,7 +6,7 @@ from patcher.ui.widgets import ROW_TEXT_WIDTH, Card, SideCard
 
 
 class SummaryPage(BasePage):
-    step = 7
+    step = 8
 
     def __init__(self, parent, app, **kwargs):
         super().__init__(parent, app, **kwargs)
@@ -31,7 +31,8 @@ class SummaryPage(BasePage):
 
         picked = Card(games, text_width=ROW_TEXT_WIDTH)
         picked.pack(padx=(20, 6))
-        picked.add_section(t("summary_games"), [component.name for component in context.selected_components])
+        picked.add_section(t("summary_games"), [f"{component.name} ({component.patch.name})"
+                                                for component in context.selected_components])
 
         estimates = SideCard(details)
         estimates.pack(padx=(6, 20))

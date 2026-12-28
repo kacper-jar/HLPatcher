@@ -4,7 +4,7 @@ from pathlib import Path
 import customtkinter as ctk
 
 LOGO_PATH = Path(__file__).resolve().parents[2] / "data" / "logo.png"
-STEPS = 8
+STEPS = 9
 
 BG = "#000000"
 SURFACE = "#0F0F0F"
@@ -37,8 +37,11 @@ SIDE_MARGIN = 40
 TEXT_WIDTH = 540
 ROW_TEXT_WIDTH = 320
 ROW_BUTTON_WIDTH = 260
+ROW_DROPDOWN_WIDTH = 190
+DROPDOWN_ROW_TEXT_WIDTH = 168
 LIST_TEXT_WIDTH = 460
 SIDE_TEXT_WIDTH = 218
+NARROW_SIDE_TEXT_WIDTH = 165
 DIALOG_TEXT_WIDTH = 380
 CONTROL_HEIGHT = 34
 ICON_SIZE = 24
@@ -245,8 +248,8 @@ class TextField(ctk.CTkEntry):
 
 
 class Dropdown(ctk.CTkOptionMenu):
-    def __init__(self, parent, values: list[str], selected: str, command):
-        super().__init__(parent, values=values, command=command, width=120)
+    def __init__(self, parent, values: list[str], selected: str, command, width: int = 120, **style):
+        super().__init__(parent, values=values, command=command, width=width, **style)
         self.set(selected)
 
 
@@ -336,6 +339,12 @@ class Card(ctk.CTkFrame):
         button.pack(side="right", padx=(0, 16))
         return button
 
+    def add_dropdown(self, values: list[str], selected: str, command) -> ctk.CTkOptionMenu:
+        dropdown = Dropdown(self, values, selected, command, width=ROW_DROPDOWN_WIDTH, dynamic_resizing=False)
+        dropdown.configure(state="normal" if len(values) > 1 else "disabled")
+        dropdown.pack(side="right", padx=(0, 16))
+        return dropdown
+
     def add_radio(self, text: str, variable: ctk.Variable, value: str) -> ctk.CTkRadioButton:
         return self.add(ctk.CTkRadioButton(self.body, text=text, variable=variable, value=value), gap=8)
 
@@ -344,8 +353,8 @@ class Card(ctk.CTkFrame):
 
 
 class SideCard(Card):
-    def __init__(self, parent):
-        super().__init__(parent, text_width=SIDE_TEXT_WIDTH)
+    def __init__(self, parent, text_width: int = SIDE_TEXT_WIDTH):
+        super().__init__(parent, text_width=text_width)
 
 
 class ScrollList(AutoScrollbarFrame):

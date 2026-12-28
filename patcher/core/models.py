@@ -117,14 +117,14 @@ class Component:
     subfolder: str
     engine_type: EngineType
     status: PatchStatus
-    patches: list[Patch] = field(default_factory=list)
+    patches: list[Patch]
     id: str = ""
     auto_select: bool = False
     steam_app_id: int = 0
+    patch: Patch = field(init=False)
 
-    @property
-    def patch(self) -> Patch:
-        return self.patches[0]
+    def __post_init__(self):
+        self.patch = self.patches[0]
 
     @property
     def needs_patch(self) -> bool:

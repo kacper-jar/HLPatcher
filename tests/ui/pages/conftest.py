@@ -46,8 +46,8 @@ def app(tmp_path, guides):
 @pytest.fixture(autouse=True)
 def disk(mocker, tmp_path):
     disk = SimpleNamespace(free=28_100_000_000, available=31_000_000_000)
-    mocker.patch("patcher.ui.pages.selection_page.DiskSpace", {tmp_path: disk}.__getitem__)
-    mocker.patch("patcher.ui.pages.summary_page.DiskSpace", {tmp_path: disk}.__getitem__)
+    for page in ("selection_page", "patches_page", "summary_page"):
+        mocker.patch(f"patcher.ui.pages.{page}.DiskSpace", {tmp_path: disk}.__getitem__)
     return disk
 
 

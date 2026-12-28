@@ -40,7 +40,8 @@ def make_game(home):
         BuildStepConfig("waf-builder", patch_dir_name="xash3d-fwgs", build_args=["-8", "--enable-bundled-deps"]),
     ])
     engine = Component("GoldSrc Engine", "", GOLDSRC, PatchStatus.NEEDS_PATCH, [xash], id="goldsrc-engine")
-    half_life = Component("Half-Life", "valve", GOLDSRC, PatchStatus.ALREADY_PATCHED, id="half-life")
+    hlsdk = Patch("hlsdk-portable", "FWGS/hlsdk-portable", [], [])
+    half_life = Component("Half-Life", "valve", GOLDSRC, PatchStatus.ALREADY_PATCHED, [hlsdk], id="half-life")
     return Game("Half-Life", game_dir, GOLDSRC, [engine, half_life])
 
 
@@ -77,7 +78,8 @@ def make_clone(working_dir):
 
 def half_life_2(home):
     return Game("Half-Life 2", home / "Steam" / "steamapps" / "common" / "Half-Life 2", SOURCE, [
-        Component("Half-Life 2", "hl2", SOURCE, PatchStatus.NEEDS_PATCH, id="half-life-2"),
+        Component("Half-Life 2", "hl2", SOURCE, PatchStatus.NEEDS_PATCH,
+                  [Patch("source-engine", "nillerusr/source-engine", [], [])], id="half-life-2"),
     ])
 
 
@@ -204,7 +206,8 @@ def test_shows_the_error_with_its_cause(text):
 def test_names_the_failed_step_with_its_config(text):
     failed = section(text, "Failed step")
 
-    assert failed.startswith("Game: Half-Life\nComponent: GoldSrc Engine (goldsrc-engine)\nStep: 2 of 2, waf-builder\n")
+    assert failed.startswith("Game: Half-Life\nComponent: GoldSrc Engine (goldsrc-engine)\nPatch: FWGS/xash3d-fwgs\n"
+                             "Step: 2 of 2, waf-builder\n")
     assert '"build_args": [\n    "-8",\n    "--enable-bundled-deps"\n  ]' in failed
 
 
@@ -225,7 +228,7 @@ def test_describes_the_session_and_every_detected_game(text):
     assert "Debug mode: True\nLaunched from: ~/HLPatcher\nGames folders: ~/Steam, ~/Games\n" in session
     assert ("Patch mode: Stable\nBack up games: True\nCompress backups: False\nPreserve working folder: False\n"
             "Suppress warnings: True\nWorking folder: ~/work\n") in session
-    assert "Selected components: GoldSrc Engine (goldsrc-engine)\n" in session
+    assert "Selected components:\n  GoldSrc Engine (goldsrc-engine): FWGS/xash3d-fwgs\n" in session
     assert session.endswith("\n".join([
         "Detected games:",
         "  Half-Life at ~/Steam/steamapps/common/Half-Life",
