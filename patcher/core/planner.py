@@ -1,7 +1,7 @@
 from dataclasses import replace
 
 from patcher.core.constants import HL2_CLASSIC, HL2_COMPLETE
-from patcher.core.models import Component, EngineType, Game
+from patcher.core.models import Component, EngineType, Game, Patch
 
 SOURCE_ENGINE_BUILD_MINUTES = 7
 SOURCE_ENGINE_BUILD_SPACE_MB = 1500
@@ -39,16 +39,9 @@ class Planner:
             space_mb += BUILD_TOOLS_SPACE_MB
         return minutes, space_mb
 
-    def find_missing_dependencies(self, selected: list[Component]) -> list[str]:
-        planned_ids = self._planned_ids(selected)
-
-        missing = []
-        for component in selected:
-            for dependency_id in component.patch.depends_on:
-                dependency = self._components.get(dependency_id)
-                if dependency is None or (dependency.needs_patch and dependency_id not in planned_ids):
-                    missing.append(dependency_id)
-        return list(dict.fromkeys(missing))
+    def usable_patches(self, component: Component, selected: list[Component]) -> list[Patch]:
+        ready = {c.id for c in self._components.values() if c in selected or c.auto_select or not c.needs_patch}
+        return [patch for patch in component.patches if ready.issuperset(patch.depends_on)]
 
     def find_components_to_downgrade(self, selected: list[Component]) -> list[tuple[Game, Component]]:
         return [(game, c) for game in self._games for c in game.components
@@ -74,7 +67,7 @@ class Planner:
         gone = {c.id for game in self._games if game.id == game_id for c in game.components}
         remaining = []
         for game in self._games:
-            components = [c for c in game.components if not gone.intersection(c.patch.depends_on)]
+            components = [c for c in game.components if any(gone.isdisjoint(patch.depends_on) for patch in c.patches)]
             if game.id != game_id and components:
                 remaining.append(replace(game, components=components))
         return remaining

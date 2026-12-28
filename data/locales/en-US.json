@@ -113,6 +113,8 @@
   "selection_title": "Select Games to Patch",
   "selection_hint": "Check the games you want to patch. Already patched games are shown but grayed out.",
   "selection_already_patched": " (already patched)",
+  "patches_title": "Select Patches",
+  "patches_hint": "Choose a patch for each game. The dropdown is grayed out if only one is available.",
   "update_title": "Update Available",
   "update_msg": "A new version of HLPatcher is available!\n\nUsing an outdated version may lead to broken game installs or compatibility issues with modern macOS versions.",
   "update_latest_version": "Latest version: v{version}",

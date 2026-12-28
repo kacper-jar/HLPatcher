@@ -1,3 +1,4 @@
+import json
 import logging
 import os
 import shutil
@@ -11,7 +12,8 @@ from zoneinfo import ZoneInfo
 
 import pytest
 
-from patcher.core import AppConfig, EngineType, Game, PatchMode, PatchStatus, Patcher, StepConfig
+from patcher.core import (AppConfig, EngineType, Game, GitFetchStepConfig, PatchMode, PatchStatus, Patcher,
+                          StepConfig)
 from patcher.core.pipeline import STEP_REGISTRY, BaseStep, step
 
 HLSDK_URL = "https://github.com/FWGS/hlsdk-portable"
@@ -72,7 +74,7 @@ def make_patcher(patch_settings, mock_run_command, events):
 
 @pytest.fixture
 def games(mock_steam_library, make_component):
-    return [
+    games = [
         Game("Half-Life", mock_steam_library / "Half-Life", EngineType.GOLDSRC, [
             make_component("GoldSrc Engine", "", EngineType.GOLDSRC, steps=steps("fetch", "build", "install")),
             make_component("Half-Life", "valve", EngineType.GOLDSRC, PatchStatus.ALREADY_PATCHED, steps=steps("fetch")),
@@ -85,6 +87,10 @@ def games(mock_steam_library, make_component):
             make_component("Half-Life 2", "hl2", EngineType.SOURCE, steps=steps("build", "install")),
         ]),
     ]
+    for game in games:
+        for comp in game.components:
+            (game.path / comp.subfolder).mkdir(exist_ok=True)
+    return games
 
 
 @pytest.fixture
@@ -281,6 +287,34 @@ def test_stop_cuts_off_an_interruptible_step_even_after_a_non_interruptible_one(
     assert ran(events)[-1] == ("Opposing Force", "fetch")
 
 
+def test_leaves_the_patch_details_in_the_folder_of_each_patched_component(games, make_patcher, documents, mocker):
+    mocker.patch("patcher.__version__", "3.5")
+
+    make_patcher().run(games)
+
+    details = {path.relative_to(game.path.parent): json.loads(path.read_text())
+               for game in games for path in game.path.rglob("patchinfo.json")}
+    assert details == dict.fromkeys([
+        Path("Half-Life/patchinfo.json"), Path("Half-Life/gearbox/patchinfo.json"),
+        Path("Half-Life 2/hl2/patchinfo.json"),
+    ], {"patch": "source-engine", "repository": "nillerusr/source-engine", "commit": None, "hlpatcher_version": "3.5",
+        "date": "2026-09-27"})
+
+
+def test_the_patch_details_name_the_built_commit_even_when_stopped_at_the_end(patch_settings, games, make_component,
+                                                                              make_patcher, actions, mock_run_command):
+    clone = GitFetchStepConfig("git-fetcher", url=HLSDK_URL, patch_dir_name="hlsdk-portable-hlfixed")
+    half_life = make_component("Half-Life", "valve", EngineType.GOLDSRC, steps=[clone, *steps("build")])
+    patcher = make_patcher()
+    actions["build"] = lambda context, game, comp: patcher.stop()
+
+    patcher.run([replace(games[0], components=[half_life])])
+
+    assert mock_run_command.commands[-1] == (["git", "rev-parse", "HEAD"],
+                                             str(patch_settings.working_dir / "hlsdk-portable-hlfixed"))
+    assert json.loads((games[0].path / "valve" / "patchinfo.json").read_text())["commit"] == "mock_stdout"
+
+
 def test_backs_up_the_games_being_patched_before_any_step_runs(patch_settings, games, make_patcher, documents,
                                                                patched_launcher):
     patch_settings.create_backup = True
@@ -337,6 +371,7 @@ def test_patching_another_component_the_same_day_keeps_the_first_backup(patch_se
     make_patcher().run([half_life])
 
     blue_shift = make_component("Blue Shift", "bshift", EngineType.GOLDSRC, steps=steps("fetch"))
+    (half_life.path / "bshift").mkdir()
     make_patcher().run([replace(half_life, components=[blue_shift])])
 
     assert (documents / "Half-Life backup (2026-09-27)" / "hl_osx").read_bytes() == b"valve launcher"
@@ -391,7 +426,7 @@ def test_a_backup_cut_short_is_made_again_on_the_next_run(patch_settings, games,
     copytree = shutil.copytree
 
     def run_out_of_space(source, destination, **kwargs):
-        copytree(source, destination, **kwargs)
+        Path(destination).mkdir()
         (Path(destination) / "hl_osx").write_bytes(b"half copied")
         raise OSError(28, "No space left on device")
 

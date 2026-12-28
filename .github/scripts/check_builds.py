@@ -60,8 +60,11 @@ def build(components, commit):
                                  patch_mode=PatchMode.STABLE)
         patcher = Patcher(settings, AppConfig(python_bin=Path(sys.executable)), [],
                           component_callback=lambda comp: print(f"\n=> Building {comp.name} at {commit}", flush=True))
+        game = Game("build check", BUILDS_DIR / "game", EngineType.SOURCE, components)
+        for component in components:
+            (game.path / component.subfolder).mkdir(parents=True, exist_ok=True)
         try:
-            patcher.run([Game("build check", settings.working_dir / "game", EngineType.SOURCE, components)])
+            patcher.run([game])
             break
         except Exception as error:
             if not patcher.timeline:

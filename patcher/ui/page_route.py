@@ -6,6 +6,7 @@ class PageRoute(Enum):
     LIBRARY = "library"
     HL2_EDITION = "hl2_edition"
     SELECTION = "selection"
+    PATCHES = "patches"
     OPTIONS = "options"
     LIMITATIONS = "limitations"
     DOWNGRADE = "downgrade"

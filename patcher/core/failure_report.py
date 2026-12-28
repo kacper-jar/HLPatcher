@@ -110,6 +110,7 @@ class FailureReport:
         return "\n".join([
             f"Game: {record.game.name}",
             f"Component: {record.component.name} ({record.component.id})",
+            f"Patch: {record.component.patch.name}",
             f"Step: {record.number} of {record.total}, {record.config.type}",
             f"Started: {record.started:%H:%M:%S}, failed after {elapsed:.1f}s",
             f"Config: {json.dumps(dataclasses.asdict(record.config), indent=2)}",
@@ -151,7 +152,8 @@ class FailureReport:
             f"Preserve working folder: {settings.keep_working_dir}",
             f"Suppress warnings: {settings.suppress_warnings}",
             f"Working folder: {settings.working_dir}",
-            "Selected components: " + (", ".join(f"{c.name} ({c.id})" for c in context.selected_components) or "none"),
+            "Selected components:" if context.selected_components else "Selected components: none",
+            *(f"  {c.name} ({c.id}): {c.patch.name}" for c in context.selected_components),
             "Detected games:" if context.detected_games else "Detected games: none",
         ]
         offered = {c.id for game in context.games for c in game.components}

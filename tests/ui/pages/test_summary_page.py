@@ -27,7 +27,8 @@ def test_summary_shows_the_games_estimates_and_options(make_page, app, library_g
     page.on_enter()
     page.on_enter()
 
-    assert texts(page) == ["summary_games", "Half-Life", "Half-Life 2", "summary_time", "summary_time_est mins=12",
+    assert texts(page) == ["summary_games", "Half-Life (nillerusr/source-engine)",
+                           "Half-Life 2 (nillerusr/source-engine)", "summary_time", "summary_time_est mins=12",
                            "summary_space", f"summary_space_est gb={space}", *AVAILABLE_SPACE,
                            "options_mode_title", *shown]
 

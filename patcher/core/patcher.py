@@ -1,3 +1,4 @@
+import json
 import logging
 import os
 import shutil
@@ -6,6 +7,7 @@ from collections.abc import Callable
 from datetime import datetime
 from pathlib import Path
 
+import patcher
 from patcher.core.command_executor import CommandExecutor
 from patcher.core.models import AppConfig, Component, Game, PatchSettings, StepContext, StepRecord
 from patcher.core.pipeline import STEP_REGISTRY
@@ -100,7 +102,27 @@ class Patcher:
                     step.execute(game, comp, step_config)
                     record.finished = datetime.now()
 
+                self.executor.interruptible = False
+                self._write_patch_info(game, comp)
+
         self._cleanup()
+
+    def _write_patch_info(self, game: Game, component: Component):
+        patch = component.patch
+        commit = None
+        clone = next((step.patch_dir_name for step in patch.steps if step.type == "git-fetcher"), None)
+        if clone:
+            commit = self.executor.run(["git", "rev-parse", "HEAD"], cwd=self._settings.working_dir / clone,
+                                       capture=True).stdout.strip()
+        path = game.path / component.subfolder / "patchinfo.json"
+        logger.info(f"Saving the patch's details to {path}")
+        path.write_text(json.dumps({
+            "patch": patch.id,
+            "repository": patch.name,
+            "commit": commit,
+            "hlpatcher_version": patcher.__version__ or None,
+            "date": f"{datetime.now():%Y-%m-%d}",
+        }, indent=2) + "\n", encoding="utf-8")
 
     def _create_backup(self, selected_games: list[Game]):
         if not self._settings.create_backup:

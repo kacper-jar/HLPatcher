@@ -6,7 +6,7 @@ from patcher.core import PatchMode
 
 
 class OptionsPage(BasePage):
-    step = 4
+    step = 5
 
     def __init__(self, parent, app, **kwargs):
         super().__init__(parent, app, **kwargs)
@@ -56,4 +56,4 @@ class OptionsPage(BasePage):
         return PageRoute.LIMITATIONS
 
     def get_back_page_key(self) -> PageRoute:
-        return PageRoute.SELECTION
+        return PageRoute.PATCHES

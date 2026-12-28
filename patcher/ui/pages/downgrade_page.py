@@ -10,7 +10,7 @@ from patcher.ui.widgets import DONE_BUTTON, ERROR, SECONDARY_BUTTON, SUCCESS, Ca
 
 
 class DowngradePage(BasePage):
-    step = 6
+    step = 7
 
     def __init__(self, parent, app, **kwargs):
         super().__init__(parent, app, **kwargs)

@@ -80,7 +80,7 @@ class SelectionPage(BasePage):
         return self._app.i18n.t("selection_title")
 
     def get_next_page_key(self) -> PageRoute:
-        return PageRoute.OPTIONS
+        return PageRoute.PATCHES
 
     def get_back_page_key(self) -> PageRoute:
         if Planner(self._app.context.detected_games).must_choose_edition():
