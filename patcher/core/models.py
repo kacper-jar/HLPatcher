@@ -99,14 +99,24 @@ class SourceInstallStepConfig(InstallStepConfig):
 
 
 @dataclass
+class Requirements:
+    installed: list[str] = field(default_factory=list)
+    patched: dict[str, list[str]] = field(default_factory=dict)
+    downgraded: dict[str, dict[str, str]] = field(default_factory=dict)
+
+    @property
+    def components(self) -> set[str]:
+        return {*self.installed, *self.patched, *self.downgraded}
+
+
+@dataclass
 class Patch:
     id: str
     name: str
     patched_files: list[str]
     steps: list[StepConfig]
-    depends_on: list[str] = field(default_factory=list)
+    requires: Requirements = field(default_factory=Requirements)
     downgrade_group: str = ""
-    downgrade_requires: dict[str, str] = field(default_factory=dict)
     estimated_time: int = 0
     estimated_space: int = 0
 
@@ -157,6 +167,14 @@ class Game:
     @property
     def all_patched(self) -> bool:
         return all(not c.needs_patch for c in self.components)
+
+
+@dataclass
+class Downgrade:
+    game: Game
+    component: Component
+    guide: str
+    files: dict[str, str]
 
 
 @dataclass

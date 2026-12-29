@@ -3,7 +3,7 @@ from dataclasses import replace
 
 import pytest
 
-from patcher.core import EngineType, GameDetector, Patch, PatchStatus
+from patcher.core import EngineType, GameDetector, Patch, PatchStatus, Requirements
 from patcher.core.config_loader import load_components_config, load_games_config
 from patcher.core.pipeline import parse_step_config
 
@@ -116,7 +116,8 @@ def test_every_component_carries_its_definition(full_library, definitions, game_
         assert comp.auto_select == definition.get("auto_select", False)
         assert comp.steam_app_id == definition.get("steam_app_id", 0)
         assert comp.engine_type == EngineType(game_of[definition["id"]]["engine_type"])
-        assert comp.patches == [Patch(**{**patch, "steps": [parse_step_config(step) for step in patch["steps"]]})
+        assert comp.patches == [Patch(**{**patch, "requires": Requirements(**patch.get("requires", {})),
+                                         "steps": [parse_step_config(step) for step in patch["steps"]]})
                                 for patch in definition["patches"]]
 
 
@@ -232,14 +233,19 @@ def test_rejects_broken_component_lists(tmp_path, mocker, game_id, components, m
 
 
 @pytest.mark.parametrize(("comp_id", "changes", "message"), [
-    ("day-of-defeat-source", {"depends_on": ["half-life-2-episode-two"]},
-     "Components depending on unknown components: Day of Defeat: Source$"),
+    ("day-of-defeat-source", {"requires": {"downgraded": {"half-life-2-episode-two": {}}}},
+     "Patches requiring unknown components or patches: day-of-defeat-source/source-engine$"),
+    ("half-life", {"requires": {"patched": {"goldsrc-engine": ["xash3d"]}}},
+     "Patches requiring unknown components or patches: half-life/hlsdk-portable$"),
+    ("half-life", {"requires": {"dowgraded": {}}},
+     "Invalid patch hlsdk-portable in Half-Life: .*unexpected keyword argument 'dowgraded'"),
     ("half-life", {"steps": [{"type": "svn-fetcher"}]},
      "Invalid patch hlsdk-portable in Half-Life: Unknown step type: 'svn-fetcher'$"),
     ("half-life", {"steps": [{"type": "git-fetcher", "brnch": "hlfixed"}]},
      "Invalid patch hlsdk-portable in Half-Life: .*unexpected keyword argument 'brnch'"),
     ("half-life", {"dependson": []}, "Invalid patch hlsdk-portable in Half-Life: .*unexpected keyword .* 'dependson'"),
-], ids=["unknown-dependency", "unknown-step-type", "unknown-step-field", "unknown-patch-field"])
+], ids=["unknown-component", "unknown-patch", "unknown-requirement", "unknown-step-type", "unknown-step-field",
+        "unknown-patch-field"])
 def test_rejects_broken_patch_data(tmp_path, definitions, mocker, comp_id, changes, message):
     definitions[comp_id]["patches"][0].update(changes)
     mocker.patch("patcher.core.game_detector.load_components_config", return_value=definitions)

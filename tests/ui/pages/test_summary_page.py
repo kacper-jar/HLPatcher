@@ -1,7 +1,7 @@
 import customtkinter as ctk
 import pytest
 
-from patcher.core import PatchMode
+from patcher.core import PatchMode, Requirements
 from patcher.ui import PageRoute
 from patcher.ui.pages import SummaryPage
 from tests.helpers import AVAILABLE_SPACE, texts, widgets
@@ -35,6 +35,17 @@ def test_summary_shows_the_games_estimates_and_options(make_page, app, library_g
 
 def test_summary_goes_back_to_the_downgrade_page_when_there_was_one(make_page, downgrade_files):
     assert make_page(SummaryPage).get_back_page_key() == PageRoute.DOWNGRADE
+
+
+def test_summary_leaves_out_the_games_without_a_patch(make_page, app, library_games):
+    half_life_2 = library_games["half-life-2"]
+    half_life_2.patch.requires = Requirements(installed=["day-of-defeat-source"])
+    app.context.selected_components = [library_games["half-life"], half_life_2]
+    page = make_page(SummaryPage)
+
+    page.on_enter()
+
+    assert texts(page)[:3] == ["summary_games", "Half-Life (nillerusr/source-engine)", "summary_time"]
 
 
 def test_summary_page_labels_use_wraplength(make_page, app, library_games):

@@ -7,7 +7,6 @@
   ],
   "estimated_time": 1,
   "estimated_space": 350,
-  "downgrade_requires": {},
   "steps": [
     {
       "type": "git-fetcher",

@@ -4,12 +4,15 @@
     "dlls/*_arm64.dylib",
     "cl_dlls/*_arm64.dylib"
   ],
-  "depends_on": [
-    "goldsrc-engine"
-  ],
+  "requires": {
+    "patched": {
+      "goldsrc-engine": [
+        "xash3d-fwgs"
+      ]
+    }
+  },
   "estimated_time": 1,
   "estimated_space": 60,
-  "downgrade_requires": {},
   "steps": [
     {
       "type": "git-fetcher",

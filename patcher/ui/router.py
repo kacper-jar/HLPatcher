@@ -8,7 +8,6 @@ from patcher.ui.pages import (
     DowngradePage,
     FailurePage,
     Hl2EditionPage,
-    Hl2RequiredPage,
     LibraryPage,
     LimitationsPage,
     NoGamesPage,
@@ -41,7 +40,6 @@ PAGES: dict[PageRoute, type[BasePage]] = {
     PageRoute.NO_GAMES: NoGamesPage,
     PageRoute.ALL_PATCHED: AllPatchedPage,
     PageRoute.UPDATE_AVAILABLE: UpdateAvailablePage,
-    PageRoute.HL2_REQUIRED: Hl2RequiredPage,
 }
 
 

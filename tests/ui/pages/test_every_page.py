@@ -2,7 +2,7 @@ import customtkinter as ctk
 import pytest
 
 from patcher.ui import PageRoute
-from patcher.ui.pages import (AllPatchedPage, DowngradePage, FailurePage, Hl2EditionPage, Hl2RequiredPage, LibraryPage,
+from patcher.ui.pages import (AllPatchedPage, DowngradePage, FailurePage, Hl2EditionPage, LibraryPage,
                               LimitationsPage, NoGamesPage, OptionsPage, PatchesPage, ProgressPage, SelectionPage,
                               SuccessPage, SummaryPage, UpdateAvailablePage, WelcomePage)
 from tests.helpers import widgets
@@ -16,7 +16,6 @@ NAVIGATION = [
     (Hl2EditionPage, True, True, PageRoute.SELECTION, PageRoute.LIBRARY),
     (SelectionPage, True, True, PageRoute.PATCHES, PageRoute.LIBRARY),
     (PatchesPage, True, True, PageRoute.OPTIONS, PageRoute.SELECTION),
-    (Hl2RequiredPage, True, False, None, PageRoute.SELECTION),
     (OptionsPage, True, True, PageRoute.LIMITATIONS, PageRoute.PATCHES),
     (LimitationsPage, True, True, PageRoute.SUMMARY, PageRoute.OPTIONS),
     (DowngradePage, True, True, PageRoute.SUMMARY, PageRoute.LIMITATIONS),
@@ -39,7 +38,6 @@ def test_each_page_has_its_place_in_the_flow(make_page, page_class, back, forwar
 @pytest.mark.parametrize("page_class", [
     AllPatchedPage,
     FailurePage,
-    Hl2RequiredPage,
     LibraryPage,
     LimitationsPage,
     NoGamesPage,

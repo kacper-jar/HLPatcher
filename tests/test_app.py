@@ -7,7 +7,7 @@ import customtkinter as ctk
 import pytest
 
 from patcher.app import App
-from patcher.core import AppConfig, DiskSpace, EngineType, Game, UpdateInfo
+from patcher.core import AppConfig, DiskSpace, EngineType, Game, Requirements, UpdateInfo
 from patcher.ui import PageRoute
 from tests.helpers import closed, eventually, find, run_until, texts
 
@@ -280,25 +280,29 @@ def test_finds_half_life_2_in_another_steam_library(app, mocker, tmp_path):
 
 
 @pytest.mark.parametrize(("files", "shown"), [
-    (HL2DM, PageRoute.HL2_REQUIRED),
-    (HALF_LIFE_2 + HL2DM, PageRoute.PATCHES),
-    (PATCHED_HALF_LIFE_2 + HL2DM, PageRoute.PATCHES),
-], ids=["half-life-2-missing", "half-life-2-selected-too", "half-life-2-patched"])
-def test_asks_for_half_life_2_before_its_multiplayer_games(app, library, files, shown):
+    (HL2DM, PageRoute.PATCHES),
+    (HALF_LIFE_2 + HL2DM, PageRoute.OPTIONS),
+    (PATCHED_HALF_LIFE_2 + HL2DM, PageRoute.OPTIONS),
+], ids=["half-life-2-missing", "half-life-2-installed", "half-life-2-patched"])
+def test_a_multiplayer_game_only_needs_half_life_2_installed(app, library, files, shown):
     install(library, *files)
     open_library(app, library)
+    for component, checked in app.router.get_current_page()._choices:
+        checked.set(component.id == "half-life-2-deathmatch")
+    app.router.go_next()
+    assert app.router.current_page_key == PageRoute.PATCHES
 
     app.router.go_next()
 
     assert app.router.current_page_key == shown
 
 
-@pytest.mark.parametrize(("requires", "shown"), [
-    ({"hl2mp/bin/client.dylib": HASH}, PageRoute.DOWNGRADE),
+@pytest.mark.parametrize(("downgraded", "shown"), [
+    ({"hl2mp": {"hl2mp/bin/client.dylib": HASH}}, PageRoute.DOWNGRADE),
     ({}, PageRoute.SUMMARY),
 ], ids=["needs-downgrade", "ready-to-patch"])
-def test_checks_for_downgrades_before_the_summary(app, make_component, library, requires, shown):
-    hl2dm = make_component("Half-Life 2: Deathmatch", "hl2mp", downgrade_requires=requires)
+def test_checks_for_downgrades_before_the_summary(app, make_component, library, downgraded, shown):
+    hl2dm = make_component("Half-Life 2: Deathmatch", "hl2mp", id="hl2mp", requires=Requirements(downgraded=downgraded))
     app.context.games = [Game("Half-Life 2 Deathmatch", library / "Half-Life 2 Deathmatch", EngineType.SOURCE, [hl2dm])]
     app.context.selected_components = [hl2dm]
     app.router.show_page(PageRoute.LIMITATIONS)

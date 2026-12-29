@@ -345,6 +345,13 @@ class Card(ctk.CTkFrame):
         dropdown.pack(side="right", padx=(0, 16))
         return dropdown
 
+    def add_footnotes(self, lines: list[str]):
+        notes = ctk.CTkFrame(self, fg_color="transparent")
+        notes.pack(before=self.body, side="bottom", fill="x", padx=16, pady=(0, 14))
+        for line in lines:
+            Note(notes, line, wraplength=self._text_width + ROW_DROPDOWN_WIDTH, height=0, anchor="w",
+                 justify="left").pack(fill="x", pady=(0, 2))
+
     def add_radio(self, text: str, variable: ctk.Variable, value: str) -> ctk.CTkRadioButton:
         return self.add(ctk.CTkRadioButton(self.body, text=text, variable=variable, value=value), gap=8)
 

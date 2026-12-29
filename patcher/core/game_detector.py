@@ -2,7 +2,7 @@ import logging
 from pathlib import Path
 
 from patcher.core.config_loader import load_components_config, load_games_config
-from patcher.core.models import Component, EngineType, Game, GameConfig, Patch, PatchStatus
+from patcher.core.models import Component, EngineType, Game, GameConfig, Patch, PatchStatus, Requirements
 from patcher.core.pipeline import parse_step_config
 
 logger = logging.getLogger(__name__)
@@ -16,6 +16,7 @@ class GameDetector:
         self._validate_config()
         self._patches = {c["id"]: [self._parse_patch(c, patch) for patch in c["patches"]]
                          for c in self._components_config.values()}
+        self._validate_requirements()
 
     def _validate_config(self):
         listed = [component_id for g in self._games_config for component_id in g.components]
@@ -27,10 +28,13 @@ class GameDetector:
         if duplicates:
             raise ValueError(f"Components listed more than once: {', '.join(duplicates)}")
 
-        broken = [c["name"] for c in self._components_config.values()
-                  if any(dep not in self._components_config for p in c["patches"] for dep in p.get("depends_on", []))]
+    def _validate_requirements(self):
+        known = {component_id: {patch.id for patch in patches} for component_id, patches in self._patches.items()}
+        broken = [f"{component_id}/{patch.id}" for component_id, patches in self._patches.items() for patch in patches
+                  if patch.requires.components - known.keys()
+                  or any(set(ids) - known[i] for i, ids in patch.requires.patched.items())]
         if broken:
-            raise ValueError(f"Components depending on unknown components: {', '.join(broken)}")
+            raise ValueError(f"Patches requiring unknown components or patches: {', '.join(broken)}")
 
     def scan(self) -> list[Game]:
         found = [game for game_config in self._games_config for games_folder in self._games_folders
@@ -119,7 +123,7 @@ class GameDetector:
     def _unpatch_dependents(components: list[Component]):
         unpatched = {c.id for c in components if c.auto_select and c.needs_patch}
         for component in components:
-            if unpatched.intersection(component.patch.depends_on):
+            if unpatched.intersection(component.patch.requires.patched):
                 component.status = PatchStatus.NEEDS_PATCH
 
     def _create_component(self, comp_def: dict, engine_type: EngineType, patched: bool) -> Component:
@@ -137,6 +141,7 @@ class GameDetector:
     @staticmethod
     def _parse_patch(comp_def: dict, patch_def: dict) -> Patch:
         try:
-            return Patch(**{**patch_def, "steps": [parse_step_config(step_def) for step_def in patch_def["steps"]]})
+            return Patch(**{**patch_def, "requires": Requirements(**patch_def.get("requires", {})),
+                            "steps": [parse_step_config(step_def) for step_def in patch_def["steps"]]})
         except (TypeError, ValueError) as e:
             raise ValueError(f"Invalid patch {patch_def['id']} in {comp_def['name']}: {e}") from e
