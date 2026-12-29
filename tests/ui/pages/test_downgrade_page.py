@@ -46,6 +46,14 @@ def test_downgrade_shows_a_card_per_group_of_selected_components(open_downgrade_
     assert [button.cget("text") for button in widgets(page, ctk.CTkButton)] == ["downgrade_guide_btn"] * 2
 
 
+def test_downgrade_includes_a_needed_game_that_is_not_selected(open_downgrade_page, downgrade_files, app):
+    app.context.selected_components = app.context.games[1].components
+
+    page, _ = open_downgrade_page()
+
+    assert texts(page) == ["Half-Life 2", "Half-Life 2: Deathmatch"]
+
+
 @pytest.mark.parametrize(("prepare", "expected_status", "enabled", "card_buttons"), [
     (lambda files: None, "downgrade_status_remaining count=3", False, ["downgrade_guide_btn"] * 2),
     (lambda files: downgrade(files, hl2=b"patched client"), "downgrade_status_remaining count=1", False,

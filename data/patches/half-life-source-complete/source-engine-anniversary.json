@@ -5,6 +5,11 @@
     "bin/libserver.dylib",
     "bin/libgamepadui.dylib"
   ],
+  "requires": {
+    "installed": [
+      "half-life-2-complete"
+    ]
+  },
   "estimated_time": 3,
   "estimated_space": 100,
   "steps": [

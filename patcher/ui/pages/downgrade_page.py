@@ -2,7 +2,7 @@ import hashlib
 from pathlib import Path
 from stat import S_ISREG
 import customtkinter as ctk
-from patcher.core import Component, Planner
+from patcher.core import Downgrade, Planner
 from patcher.ui.base_page import BasePage
 from patcher.ui.guide_window import BaseGuideWindow
 from patcher.ui.page_route import PageRoute
@@ -16,7 +16,7 @@ class DowngradePage(BasePage):
         super().__init__(parent, app, **kwargs)
 
         self._check_job = None
-        self._cards: list[tuple[Path, list[Component], ctk.CTkButton]] = []
+        self._cards: list[tuple[list[Downgrade], ctk.CTkButton]] = []
         self._file_hashes = {}
         self._guides = {}
 
@@ -30,23 +30,20 @@ class DowngradePage(BasePage):
 
         context = self._app.context
 
-        components_to_downgrade = Planner(context.games).find_components_to_downgrade(context.selected_components)
+        groups: dict[tuple[Path, str], list[Downgrade]] = {}
+        for downgrade in Planner(context.games).find_downgrades(context.selected_components):
+            groups.setdefault((downgrade.game.path, downgrade.guide), []).append(downgrade)
 
-        groups: dict[tuple[Path, str], list[Component]] = {}
-        for game, component in components_to_downgrade:
-            group_key = component.patch.downgrade_group or component.subfolder
-            groups.setdefault((game.path, group_key), []).append(component)
-
-        for (game_path, group_key), components in groups.items():
-            title = components[0].name
-            if len(components) > 1:
-                title += self._app.i18n.t("downgrade_group_others", count=len(components) - 1)
+        for (_, group_key), downgrades in groups.items():
+            title = downgrades[0].component.name
+            if len(downgrades) > 1:
+                title += self._app.i18n.t("downgrade_group_others", count=len(downgrades) - 1)
 
             card = Card(self)
             card.add_title(title)
             button = card.add_button(self._app.i18n.t("downgrade_guide_btn"),
                                      lambda key=group_key: self._open_downgrade_guide(key))
-            self._cards.append((game_path, components, button))
+            self._cards.append((downgrades, button))
 
         self._app.footer.set_next_enabled(False)
 
@@ -98,15 +95,15 @@ class DowngradePage(BasePage):
         self._file_hashes.pop(file_path, None)
         return False
 
-    def _is_downgraded(self, game_path: Path, component: Component) -> bool:
-        return all(self._matches_requirement(game_path / filename, expected_hash)
-                   for filename, expected_hash in component.patch.downgrade_requires.items())
+    def _is_downgraded(self, downgrade: Downgrade) -> bool:
+        return all(self._matches_requirement(downgrade.game.path / filename, expected_hash)
+                   for filename, expected_hash in downgrade.files.items())
 
     def _check_downgrades(self):
         remaining_count = 0
 
-        for game_path, components, button in self._cards:
-            remaining = sum(not self._is_downgraded(game_path, component) for component in components)
+        for downgrades, button in self._cards:
+            remaining = sum(not self._is_downgraded(downgrade) for downgrade in downgrades)
             remaining_count += remaining
             if remaining:
                 button.configure(text=self._app.i18n.t("downgrade_guide_btn"), state="normal", **SECONDARY_BUTTON)

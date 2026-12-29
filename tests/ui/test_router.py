@@ -6,8 +6,8 @@ import pytest
 from patcher.ui import BasePage, PageRoute, Router
 from patcher.ui.router import PAGES
 
-WELCOME, LIBRARY, SELECTION, OPTIONS, HL2_REQUIRED = (
-    PageRoute.WELCOME, PageRoute.LIBRARY, PageRoute.SELECTION, PageRoute.OPTIONS, PageRoute.HL2_REQUIRED,
+WELCOME, LIBRARY, SELECTION, OPTIONS, NO_GAMES = (
+    PageRoute.WELCOME, PageRoute.LIBRARY, PageRoute.SELECTION, PageRoute.OPTIONS, PageRoute.NO_GAMES,
 )
 
 
@@ -119,7 +119,7 @@ def router(tk_root, app, header, footer, mocker):
         LIBRARY: page_class(LIBRARY, next_key=SELECTION, back_key=WELCOME),
         SELECTION: page_class(SELECTION, next_key=OPTIONS, back_key=LIBRARY),
         OPTIONS: page_class(OPTIONS, back_key=SELECTION),
-        HL2_REQUIRED: page_class(HL2_REQUIRED, back_key=SELECTION, next_button=False),
+        NO_GAMES: page_class(NO_GAMES, back_key=SELECTION, next_button=False),
     }, clear=True)
     return Router(app, ctk.CTkFrame(tk_root), header, footer)
 
@@ -131,8 +131,8 @@ def test_every_route_has_a_page():
 @pytest.mark.parametrize(("route", "back_visible", "next_visible", "has_widget"), [
     (WELCOME, False, True, True),
     (LIBRARY, True, True, False),
-    (HL2_REQUIRED, True, False, False),
-], ids=["welcome", "library", "hl2-required"])
+    (NO_GAMES, True, False, False),
+], ids=["welcome", "library", "no-games"])
 def test_shows_a_page_with_its_title_buttons_and_footer_widget(router, header, footer, route, back_visible,
                                                                next_visible, has_widget):
     router.show_page(route)
@@ -208,7 +208,7 @@ def test_back_stays_put_when_it_has_nowhere_to_go(router, route, allowed):
 
 @pytest.mark.parametrize(("answer", "shown"), [
     (OPTIONS, OPTIONS),
-    (HL2_REQUIRED, HL2_REQUIRED),
+    (NO_GAMES, NO_GAMES),
     (None, SELECTION),
 ], ids=["let-through", "redirect", "stay"])
 def test_the_interceptor_decides_where_next_leads_after_the_page_is_left(router, app, answer, shown):

@@ -32,7 +32,7 @@ class SummaryPage(BasePage):
         picked = Card(games, text_width=ROW_TEXT_WIDTH)
         picked.pack(padx=(20, 6))
         picked.add_section(t("summary_games"), [f"{component.name} ({component.patch.name})"
-                                                for component in context.selected_components])
+                                                for component in planner.patchable(context.selected_components)])
 
         estimates = SideCard(details)
         estimates.pack(padx=(6, 20))
@@ -70,7 +70,7 @@ class SummaryPage(BasePage):
 
     def get_back_page_key(self) -> PageRoute:
         context = self._app.context
-        if Planner(context.games).find_components_to_downgrade(context.selected_components):
+        if Planner(context.games).find_downgrades(context.selected_components):
             return PageRoute.DOWNGRADE
         return PageRoute.LIMITATIONS
 

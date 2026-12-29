@@ -15,6 +15,7 @@ from .constants import (
 from .models import (
     AppConfig,
     Component,
+    Downgrade,
     EngineType,
     Game,
     GameConfig,
@@ -23,6 +24,7 @@ from .models import (
     PatchMode,
     PatchSettings,
     PatchStatus,
+    Requirements,
     StepContext,
     StepRecord,
     UpdateInfo,
@@ -40,6 +42,7 @@ from .models import (
     GuideStepConfig
 )
 from .command_executor import CommandExecutor
+from .config_loader import load_components_config
 from .disk_space import DiskSpace
 from .updater import Updater
 from .game_detector import GameDetector
@@ -56,6 +59,7 @@ from .instance_lock import InstanceLock
 __all__ = [
     "AppConfig",
     "Component",
+    "Downgrade",
     "EngineType",
     "Game",
     "GameConfig",
@@ -64,6 +68,7 @@ __all__ = [
     "PatchMode",
     "PatchSettings",
     "PatchStatus",
+    "Requirements",
     "StepContext",
     "StepRecord",
     "GameDetector",
@@ -104,4 +109,5 @@ __all__ = [
     "I18n",
     "InstanceLock",
     "Planner",
+    "load_components_config",
 ]

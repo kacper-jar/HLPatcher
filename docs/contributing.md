@@ -70,7 +70,7 @@ most of the rules below, so a broken data file fails the tests before it can be 
 #### Description
 
 A list of the game installs HLPatcher looks for in the games folder. HLPatcher patches games in the order they're
-listed, so a game must come after every game its components depend on.
+listed, so a game must come after every game its components require.
 
 #### Fields
 
@@ -135,8 +135,8 @@ again. So can a component whose `auto_select` dependency needs patching.
 |:---------------|:---------|:------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
 | `name`         | Yes      | Name shown in HLPatcher.                                                                                                                                                      |
 | `subfolder`    | Yes      | Folder inside the game folder, for example `hl2`. The component is only offered when this folder exists. Empty for the GoldSrc engine, which lives in the game folder itself. |
-| `patches`      | Yes      | Names of the component's files in [patches/](#patchesjson), without `.json`. HLPatcher uses the first one.                                                                    |
-| `auto_select`  | No       | Patch this component whenever one that depends on it is selected. It gets no checkbox of its own. Used for the GoldSrc engine.                                                |
+| `patches`      | Yes      | Names of the component's files in [patches/](#patchesjson), without `.json`. HLPatcher preselects the first one that can be used.                                             |
+| `auto_select`  | No       | Patch this component whenever one that requires it is selected. It gets no checkbox of its own. Used for the GoldSrc engine.                                                  |
 | `steam_app_id` | No       | Steam app ID. Used to show the game's icon on the patching page.                                                                                                              |
 
 The scan of the games folder stops with an error when a game lists a component that has no file, or when a component is
@@ -167,19 +167,31 @@ into the `bin` folder they share.
 
 #### Fields
 
-| Key                  | Required | Description                                                                                                                                                                                                                              |
-|:---------------------|:---------|:-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| `name`               | Yes      | Repository the patch builds, as `author/repo`, for example `nillerusr/source-engine`.                                                                                                                                                    |
-| `patched_files`      | Yes      | Files and folders the component's `subfolder` contains once it's patched. All of them must be there. Patterns like `dlls/*_arm64.dylib` work too.                                                                                        |
-| `steps`              | Yes      | Steps that download, build and install the patch, run in order. See [Step Types](#step-types). A step can also name a macro instead, as described in [macros/*.json](#macrosjson).                                                       |
-| `depends_on`         | No       | `id`s of components that must be patched too. One with `auto_select` is added automatically; any other one has to be selected or already patched.                                                                                        |
-| `downgrade_group`    | No       | Downgrade guide to show. Set it when patches of several components share one guide, like `hl2` for Half-Life 2, Lost Coast and the episodes. Defaults to the component's `subfolder`.                                                    |
-| `downgrade_requires` | No       | Files the game must contain before patching: paths relative to the game folder, each mapped to its lowercase SHA-256, or to `""` when the file only has to exist. Until every file matches, HLPatcher shows the Downgrade Required page. |
-| `estimated_time`     | No       | Minutes the patch takes. Source patches share one engine build, which HLPatcher counts separately.                                                                                                                                       |
-| `estimated_space`    | No       | Free space the patch needs, in MB.                                                                                                                                                                                                       |
+| Key               | Required | Description                                                                                                                                                                                        |
+|:------------------|:---------|:---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| `name`            | Yes      | Repository the patch builds, as `author/repo`, for example `nillerusr/source-engine`.                                                                                                              |
+| `patched_files`   | Yes      | Files and folders the component's `subfolder` contains once it's patched. All of them must be there. Patterns like `dlls/*_arm64.dylib` work too.                                                  |
+| `steps`           | Yes      | Steps that download, build and install the patch, run in order. See [Step Types](#step-types). A step can also name a macro instead, as described in [macros/*.json](#macrosjson).                 |
+| `requires`        | No       | Games the patch needs installed, patched or downgraded. See [Requirements](#requirements).                                                                                                         |
+| `downgrade_group` | No       | Downgrade guide to show. Set it when patches of several components share one guide, like `hl2` for Half-Life 2, Lost Coast and the episodes. Defaults to the `subfolder` of the game to downgrade. |
+| `estimated_time`  | No       | Minutes the patch takes. Source patches share one engine build, which HLPatcher counts separately.                                                                                                 |
+| `estimated_space` | No       | Free space the patch needs, in MB.                                                                                                                                                                 |
 
-The scan of the games folder stops with an error when a component lists a patch that has no file, when `depends_on`
-names a component that doesn't exist, or when a patch has a key HLPatcher doesn't know.
+The scan of the games folder stops with an error when a component lists a patch that has no file, when `requires`
+names a component or patch that doesn't exist, or when a patch has a key HLPatcher doesn't know.
+
+##### Requirements
+
+Every key is optional and lists components by their `id`.
+
+| Key          | Description                                                                                                                                                                                                                                              |
+|:-------------|:---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| `installed`  | Components that must be installed.                                                                                                                                                                                                                       |
+| `patched`    | Components that must be patched too, each with a list of the patches that work. HLPatcher adds the ones with `auto_select` by itself.                                                                                                                    |
+| `downgraded` | Components that must be downgraded, each with the files to check: paths relative to the game folder, mapped to a lowercase SHA-256, or to `""` when the file only has to exist. HLPatcher stays on the Downgrade Required page until every file matches. |
+
+When none of a game's patches can be used, for example because a game they need isn't installed, the Select Patches page
+shows "No patch available" and HLPatcher skips that game.
 
 ##### Step Types
 
@@ -307,7 +319,7 @@ Copies files out of a game's VPK archive into the component's subfolder.
 
 | Field        | Required | Description                                                                                                                                                |
 |:-------------|:---------|:-----------------------------------------------------------------------------------------------------------------------------------------------------------|
-| `vpk_path`   | Yes      | Path to the VPK from the games folder, for example `Half-Life 2/hl2/hl2_misc_dir.vpk`. Must belong to the component's game or a game the patch depends on. |
+| `vpk_path`   | Yes      | Path to the VPK from the games folder, for example `Half-Life 2/hl2/hl2_misc_dir.vpk`. Must belong to the component's game or a game the patch requires.   |
 | `files`      | Yes      | Paths of the files to copy out of the VPK. A missing file is logged and skipped.                                                                           |
 | `output_dir` | No       | Folder in the component's subfolder to copy the files into. Defaults to the subfolder itself.                                                              |
 
@@ -320,13 +332,17 @@ Copies files out of a game's VPK archive into the component's subfolder.
     "bin/libclient.dylib",
     "bin/libserver.dylib"
   ],
+  "requires": {
+    "downgraded": {
+      "half-life-2-lost-coast": {
+        "lostcoast/bin/client.dylib": "caeec4bdea829dd9658db9348e20f032d6b4c2275a07637b72e47fbaf0ef7aa8",
+        "lostcoast/bin/server.dylib": "8645ca9e54c9ed2caf31590a9561c167d71fcd40d170e1d91b66acfc03c98174"
+      }
+    }
+  },
   "downgrade_group": "hl2",
   "estimated_time": 3,
   "estimated_space": 25,
-  "downgrade_requires": {
-    "lostcoast/bin/client.dylib": "caeec4bdea829dd9658db9348e20f032d6b4c2275a07637b72e47fbaf0ef7aa8",
-    "lostcoast/bin/server.dylib": "8645ca9e54c9ed2caf31590a9561c167d71fcd40d170e1d91b66acfc03c98174"
-  },
   "steps": [
     {
       "type": "git-fetcher",
@@ -390,7 +406,8 @@ Source engine's dependencies.
 #### Description
 
 Each file holds the downgrade guide for one downgrade group and is named after it: the patches' `downgrade_group`, or
-their component's `subfolder` when they have none. Every group needs exactly one guide, and a guide covers one game.
+the `subfolder` of the game to downgrade when they have none. Every group needs exactly one guide, and a guide covers one
+game.
 
 #### Fields
 

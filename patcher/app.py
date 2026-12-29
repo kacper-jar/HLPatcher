@@ -129,13 +129,8 @@ class App(ctk.CTk):
             if all(game.all_patched for game in self.context.games):
                 return PageRoute.ALL_PATCHED
 
-        if current_key == PageRoute.SELECTION:
-            planner, selected = Planner(self.context.games), self.context.selected_components
-            if not all(planner.usable_patches(component, selected) for component in selected):
-                return PageRoute.HL2_REQUIRED
-
         if current_key == PageRoute.LIMITATIONS:
-            if Planner(self.context.games).find_components_to_downgrade(self.context.selected_components):
+            if Planner(self.context.games).find_downgrades(self.context.selected_components):
                 return PageRoute.DOWNGRADE
 
         if current_key == PageRoute.SUMMARY:

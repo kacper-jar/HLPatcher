@@ -22,8 +22,12 @@ def placeholders(text):
     return {field for _, field, _, _ in string.Formatter().parse(text) if field is not None}
 
 
-def guide_key(patch):
-    return patch.get("downgrade_group") or patch["subfolder"]
+def required_components(patch):
+    return [comp_id for listed in patch.get("requires", {}).values() for comp_id in listed]
+
+
+def downgraded(patch):
+    return patch.get("requires", {}).get("downgraded", {})
 
 
 def build_deps_archives(patch_folder):
@@ -75,6 +79,17 @@ def patches(components):
 
 
 @pytest.fixture(scope="module")
+def games_by_guide(components, patches):
+    listed = {comp["id"]: comp for comp in components}
+    found = {}
+    for patch in patches:
+        for comp_id in downgraded(patch):
+            guide = patch.get("downgrade_group") or listed[comp_id]["subfolder"]
+            found.setdefault(guide, set()).add(listed[comp_id]["game"])
+    return found
+
+
+@pytest.fixture(scope="module")
 def steps(patches):
     return [(patch["id"], step) for patch in patches for step in patch["steps"]]
 
@@ -111,12 +126,12 @@ def test_every_game_has_components(games, components):
     assert [game["id"] for game in games if not any(comp["game"] == game["id"] for comp in components)] == []
 
 
-def test_games_come_after_the_games_they_depend_on(games, patches):
+def test_games_come_after_the_games_they_require(games, patches):
     position = {game["id"]: index for index, game in enumerate(games)}
     game_of = {patch["component"]: patch["game"] for patch in patches}
 
-    assert [(patch["id"], dependency) for patch in patches for dependency in patch.get("depends_on", [])
-            if position[game_of[dependency]] > position[patch["game"]]] == []
+    assert [(patch["id"], comp_id) for patch in patches for comp_id in required_components(patch)
+            if position[game_of[comp_id]] > position[patch["game"]]] == []
 
 
 def test_source_games_in_one_folder_use_the_same_engine(games, patches):
@@ -252,11 +267,11 @@ def test_patch_folders_match_the_patch_steps(steps, data_dir):
     assert [name for name in sorted(containers) if not list((fixes / name).glob("*.patch"))] == []
 
 
-def test_vpks_come_from_games_the_patch_depends_on(games, patches):
+def test_vpks_come_from_games_the_patch_requires(games, patches):
     game_of = {patch["component"]: patch["game"] for patch in patches}
     problems = []
     for patch in patches:
-        allowed = {patch["game"], *(game_of[dependency] for dependency in patch.get("depends_on", []))}
+        allowed = {patch["game"], *(game_of[comp_id] for comp_id in required_components(patch))}
         for step in patch["steps"]:
             folder = step["vpk_path"].split("/")[0] if step["type"] == "vpk-extractor" else None
             if folder and not any(game["folder"] == folder and game["id"] in allowed for game in games):
@@ -266,22 +281,24 @@ def test_vpks_come_from_games_the_patch_depends_on(games, patches):
 
 
 def test_downgrade_hashes_are_lowercase_sha256_or_empty(patches):
-    assert [(patch["id"], path) for patch in patches for path, digest in patch.get("downgrade_requires", {}).items()
-            if not re.fullmatch(r"(?:[0-9a-f]{64})?", digest)] == []
+    assert [(patch["id"], path) for patch in patches for files in downgraded(patch).values()
+            for path, digest in files.items() if not re.fullmatch(r"(?:[0-9a-f]{64})?", digest)] == []
 
 
-def test_every_downgrade_group_has_a_guide_and_every_guide_a_group(patches, guides):
-    groups = {guide_key(patch) for patch in patches if patch.get("downgrade_requires")}
-
-    assert sorted(groups) == sorted(guides)
-
-
-def test_each_downgrade_guide_belongs_to_one_game(patches):
-    games_by_guide = {}
+def test_patches_agree_on_the_version_a_game_is_downgraded_to(patches):
+    versions = {}
     for patch in patches:
-        if patch.get("downgrade_requires"):
-            games_by_guide.setdefault(guide_key(patch), set()).add(patch["game"])
+        for comp_id, files in downgraded(patch).items():
+            versions.setdefault(comp_id, []).append(files)
 
+    assert [comp_id for comp_id, found in versions.items() if any(files != found[0] for files in found)] == []
+
+
+def test_every_downgrade_has_a_guide_and_every_guide_a_downgrade(games_by_guide, guides):
+    assert sorted(games_by_guide) == sorted(guides)
+
+
+def test_each_downgrade_guide_belongs_to_one_game(games_by_guide):
     assert {key: sorted(ids) for key, ids in games_by_guide.items() if len(ids) > 1} == {}
 
 

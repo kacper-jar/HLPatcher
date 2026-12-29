@@ -36,7 +36,7 @@ def test_turns_each_game_into_a_game_config(data_dir):
 
 
 def test_returns_each_component_with_its_patches_in_the_order_it_lists_them(data_dir):
-    hlsdk = {"name": "FWGS/hlsdk-portable", "depends_on": ["goldsrc-engine"],
+    hlsdk = {"name": "FWGS/hlsdk-portable", "requires": {"patched": {"goldsrc-engine": ["xash3d-fwgs"]}},
              "steps": [{"type": "patch", "patch_dir_name": "hlsdk"}]}
     classic, anniversary = [{"name": name, "steps": [{"type": "patch", "patch_dir_name": name.split("/")[1]}]}
                             for name in ["nillerusr/source-engine", "Yash-Singh1/source-engine-anniversary"]]

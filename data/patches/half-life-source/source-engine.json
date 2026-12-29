@@ -5,13 +5,17 @@
     "bin/libserver.dylib",
     "custom/shaderfix/shaders/fxc/*.vcs"
   ],
+  "requires": {
+    "downgraded": {
+      "half-life-2": {
+        "hl2/bin/client.dylib": "4061b231e406ec7c7b35efee59c306fcf136c06ca4371216102215b9ef58ad35",
+        "hl2/bin/server.dylib": "c28d38ba7fd9b66164bf454d0bd2b08872c74678bf7b9d5e42ed30dbc0e29aa7"
+      }
+    }
+  },
   "downgrade_group": "hl2",
   "estimated_time": 3,
   "estimated_space": 25,
-  "downgrade_requires": {
-    "hl2/bin/client.dylib": "4061b231e406ec7c7b35efee59c306fcf136c06ca4371216102215b9ef58ad35",
-    "hl2/bin/server.dylib": "c28d38ba7fd9b66164bf454d0bd2b08872c74678bf7b9d5e42ed30dbc0e29aa7"
-  },
   "steps": [
     {
       "type": "git-fetcher",

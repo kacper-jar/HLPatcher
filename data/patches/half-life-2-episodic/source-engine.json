@@ -4,13 +4,17 @@
     "bin/libclient.dylib",
     "bin/libserver.dylib"
   ],
+  "requires": {
+    "downgraded": {
+      "half-life-2-episodic": {
+        "episodic/bin/client.dylib": "894dbe1838279d7d5d81e13df27d83a705b83839d44470cd2826a763168be0c5",
+        "episodic/bin/server.dylib": "b87392dea7cd0955791c393c66e40af8869f42e1b08a9df31bf4c9f2d5cf5db1"
+      }
+    }
+  },
   "downgrade_group": "hl2",
   "estimated_time": 3,
   "estimated_space": 25,
-  "downgrade_requires": {
-    "episodic/bin/client.dylib": "894dbe1838279d7d5d81e13df27d83a705b83839d44470cd2826a763168be0c5",
-    "episodic/bin/server.dylib": "b87392dea7cd0955791c393c66e40af8869f42e1b08a9df31bf4c9f2d5cf5db1"
-  },
   "steps": [
     {
       "type": "git-fetcher",

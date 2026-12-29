@@ -13,7 +13,7 @@ import pytest
 
 from patcher.core import (AppConfig, BuildStepConfig, CommandExecutor, Component, EngineType, FailureReport,
                           GitFetchStepConfig, Game, Patch, PatchContext, PatchMode, PatchSettings, PatchStatus,
-                          SessionLog, StepRecord)
+                          Requirements, SessionLog, StepRecord)
 
 LOGS = Path("Library/Application Support/HLPatcher/logs")
 GOLDSRC = EngineType.GOLDSRC
@@ -83,6 +83,11 @@ def half_life_2(home):
     ])
 
 
+def deathmatch():
+    patch = Patch("source-engine", "nillerusr/source-engine", [], [], Requirements(installed=["half-life-2"]))
+    return Component("Half-Life 2: Deathmatch", "hl2mp", SOURCE, PatchStatus.NEEDS_PATCH, [patch], id="hl2mp")
+
+
 def fake_system(rosetta):
     def run(cmd, **kwargs):
         if cmd[:2] == ("arch", "-x86_64"):
@@ -146,7 +151,8 @@ def report(tmp_path_factory):
         install_game(game, home)
         engine = game.components[0]
         context = PatchContext(games_folders=[home / "Steam", home / "Games"],
-                               detected_games=[game, half_life_2(home)], games=[game], selected_components=[engine])
+                               detected_games=[game, half_life_2(home)], games=[game],
+                               selected_components=[engine, deathmatch()])
         settings = PatchSettings(working_dir, home / "HLPatcher", patch_mode=PatchMode.STABLE, create_backup=True)
         started = datetime.now() - timedelta(seconds=30)
         timeline = [
@@ -228,7 +234,8 @@ def test_describes_the_session_and_every_detected_game(text):
     assert "Debug mode: True\nLaunched from: ~/HLPatcher\nGames folders: ~/Steam, ~/Games\n" in session
     assert ("Patch mode: Stable\nBack up games: True\nCompress backups: False\nPreserve working folder: False\n"
             "Suppress warnings: True\nWorking folder: ~/work\n") in session
-    assert "Selected components:\n  GoldSrc Engine (goldsrc-engine): FWGS/xash3d-fwgs\n" in session
+    assert ("Selected components:\n  GoldSrc Engine (goldsrc-engine): FWGS/xash3d-fwgs\n"
+            "  Half-Life 2: Deathmatch (hl2mp): skipped, no patch available\n") in session
     assert session.endswith("\n".join([
         "Detected games:",
         "  Half-Life at ~/Steam/steamapps/common/Half-Life",

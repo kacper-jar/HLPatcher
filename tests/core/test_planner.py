@@ -2,7 +2,11 @@ from dataclasses import replace
 
 import pytest
 
-from patcher.core import EngineType, GitFetchStepConfig, Game, PatchStatus, Planner
+from patcher.core import EngineType, GitFetchStepConfig, Game, PatchStatus, Planner, Requirements
+
+ENGINE = Requirements(patched={"goldsrc-engine": ["source-engine"]})
+HL2_CLIENT = {"hl2/bin/client.dylib": "0" * 64}
+OLDER_HALF_LIFE_2 = Requirements(downgraded={"half-life-2": HL2_CLIENT})
 
 
 def summary(games):
@@ -19,8 +23,8 @@ def games(tmp_path, make_component):
     return [
         Game("Half-Life", tmp_path / "Half-Life", goldsrc, [
             comp("GoldSrc Engine", "", goldsrc, 1, 350, auto_select=True),
-            comp("Half-Life", "valve", goldsrc, 1, 60, depends_on=["goldsrc-engine"]),
-            comp("Opposing Force", "gearbox", goldsrc, 1, 60, depends_on=["goldsrc-engine"]),
+            comp("Half-Life", "valve", goldsrc, 1, 60, requires=ENGINE),
+            comp("Opposing Force", "gearbox", goldsrc, 1, 60, requires=ENGINE),
         ]),
         Game("Half-Life 2", tmp_path / "Half-Life 2", source, [
             comp("Half-Life 2", "hl2", source, 3, 25),
@@ -28,10 +32,10 @@ def games(tmp_path, make_component):
         ]),
         Game("Half-Life 2 Deathmatch", tmp_path / "Half-Life 2 Deathmatch", source, [
             comp("Half-Life 2: Deathmatch", "hl2mp", source, 3, 25, id="half-life-2-deathmatch",
-                 depends_on=["half-life-2"]),
+                 requires=OLDER_HALF_LIFE_2),
         ]),
         Game("Day of Defeat Source", tmp_path / "Day of Defeat Source", source, [
-            comp("Day of Defeat: Source", "dod", source, 3, 25, id="day-of-defeat-source", depends_on=["half-life-2"]),
+            comp("Day of Defeat: Source", "dod", source, 3, 25, id="day-of-defeat-source", requires=OLDER_HALF_LIFE_2),
         ]),
     ]
 
@@ -69,7 +73,7 @@ def editions(tmp_path, make_component):
         ], id="half-life-2-complete"),
         Game("Source (Portal)", tmp_path / "Portal", source, [make_component("Portal", "portal")], id="portal"),
         Game("Source (Half-Life 2 Deathmatch)", tmp_path / "Half-Life 2 Deathmatch", source, [
-            make_component("Half-Life 2: Deathmatch", "hl2mp", id="half-life-2-deathmatch", depends_on=["half-life-2"]),
+            make_component("Half-Life 2: Deathmatch", "hl2mp", id="half-life-2-deathmatch", requires=OLDER_HALF_LIFE_2),
         ], id="half-life-2-deathmatch"),
     ]
 
@@ -98,7 +102,7 @@ def test_leaves_out_an_auto_selected_engine_that_is_already_patched(planner, sel
     assert summary(plan) == [("Half-Life", ["half-life"])]
 
 
-def test_does_not_add_dependencies_that_are_not_auto_selected(planner, select):
+def test_does_not_patch_a_game_that_only_has_to_be_downgraded(planner, select):
     plan = planner().plan(select("half-life-2-deathmatch"))
 
     assert summary(plan) == [("Half-Life 2 Deathmatch", ["half-life-2-deathmatch"])]
@@ -138,38 +142,53 @@ def test_counts_the_source_engine_build_once_per_engine(tmp_path, make_component
     assert Planner(games).estimate(components) == expected
 
 
-@pytest.mark.parametrize(("selected", "patched", "usable"), [
-    (["half-life-2-deathmatch"], [], ["anniversary"]),
-    (["half-life-2-deathmatch", "half-life-2"], [], ["source-engine", "anniversary"]),
-    (["half-life-2-deathmatch"], ["half-life-2"], ["source-engine", "anniversary"]),
-    (["half-life"], [], ["source-engine"]),
-], ids=["not-selected", "selected-too", "already-patched", "auto-selected"])
-def test_a_patch_is_usable_when_the_games_it_needs_are_or_will_be_patched(planner, select, selected, patched, usable):
-    component, *_ = chosen = select(*selected)
-    if component.id == "half-life-2-deathmatch":
-        component.patches.append(replace(component.patch, id="anniversary", depends_on=[]))
+@pytest.mark.parametrize(("requires", "selected", "patched", "unmet"), [
+    (Requirements(installed=["half-life-2", "portal"]), [], [], ["portal"]),
+    (Requirements(downgraded={"half-life-2": {}, "portal": {}}), [], [], ["portal"]),
+    (Requirements(patched={"half-life-2": ["source-engine"]}), [], [], ["half-life-2"]),
+    (Requirements(patched={"half-life-2": ["source-engine"]}), ["half-life-2"], [], []),
+    (Requirements(patched={"half-life-2": ["source-engine"]}), [], ["half-life-2"], []),
+    (Requirements(patched={"half-life-2": ["anniversary"]}), ["half-life-2"], [], ["half-life-2"]),
+    (Requirements(patched={"goldsrc-engine": ["source-engine"]}), [], [], []),
+], ids=["not-installed", "nothing-to-downgrade", "not-selected", "selected-too", "already-patched", "another-patch",
+        "auto-selected"])
+def test_finds_the_games_a_patch_still_needs(planner, components, select, requires, selected, patched, unmet):
+    patch = replace(components["half-life-2-deathmatch"].patch, requires=requires)
 
-    assert [patch.id for patch in planner(patched).usable_patches(component, chosen)] == usable
-
-
-def test_a_patch_that_needs_a_game_that_is_not_installed_is_not_usable(games, components):
-    without_half_life_2 = [game for game in games if game.name != "Half-Life 2"]
-    deathmatch = components["half-life-2-deathmatch"]
-
-    assert Planner(without_half_life_2).usable_patches(deathmatch, [deathmatch]) == []
+    assert planner(patched).unmet_requirements(patch, select(*selected)) == unmet
 
 
-def test_finds_the_selected_components_that_need_a_downgrade_in_detection_order(planner, components, select):
-    for comp_id in ("half-life-2", "day-of-defeat-source", "half-life-2-lost-coast"):
-        components[comp_id].patch.downgrade_requires = {f"{components[comp_id].subfolder}/bin/client.dylib": "0" * 64}
+def test_offers_only_the_patches_that_need_nothing_more(planner, select):
+    [deathmatch] = select("half-life-2-deathmatch")
+    deathmatch.patches.append(replace(deathmatch.patch, id="anniversary", requires=Requirements(installed=["portal"])))
 
-    found = planner().find_components_to_downgrade(select("day-of-defeat-source", "half-life", "half-life-2"))
+    assert [patch.id for patch in planner().usable_patches(deathmatch, [deathmatch])] == ["source-engine"]
 
-    assert [(game.name, comp.id) for game, comp in found] == [
-        ("Half-Life 2", "half-life-2"),
-        ("Day of Defeat Source", "day-of-defeat-source"),
+
+def test_skips_the_selected_games_that_have_no_usable_patch(games, select):
+    planner = Planner([game for game in games if game.name != "Half-Life 2"])
+    selected = select("half-life", "half-life-2-deathmatch")
+
+    assert planner.patchable(selected) == select("half-life")
+    assert summary(planner.plan(selected)) == [("Half-Life", ["goldsrc-engine", "half-life"])]
+    assert planner.estimate(selected) == planner.estimate(select("half-life"))
+    assert planner.find_downgrades(selected) == []
+
+
+def test_finds_each_game_to_downgrade_once_even_when_it_is_not_selected(planner, select):
+    deathmatch, dod, lost_coast = select("half-life-2-deathmatch", "day-of-defeat-source", "half-life-2-lost-coast")
+    dod_client, coast_client = {"dod/bin/client.dylib": "1" * 64}, {"lostcoast/bin/client.dylib": "2" * 64}
+    dod.patch.requires = Requirements(downgraded={"day-of-defeat-source": dod_client, "half-life-2": HL2_CLIENT})
+    lost_coast.patch.requires = Requirements(downgraded={"half-life-2-lost-coast": coast_client})
+    lost_coast.patch.downgrade_group = "hl2"
+
+    found = planner().find_downgrades([dod, deathmatch, lost_coast, *select("half-life")])
+
+    assert [(item.game.name, item.component.id, item.guide, item.files) for item in found] == [
+        ("Half-Life 2", "half-life-2", "hl2", HL2_CLIENT),
+        ("Half-Life 2", "half-life-2-lost-coast", "hl2", coast_client),
+        ("Day of Defeat Source", "day-of-defeat-source", "dod", dod_client),
     ]
-    assert planner().find_components_to_downgrade(select("half-life", "opposing-force")) == []
 
 
 def test_finds_the_games_that_share_a_folder(editions):
@@ -190,7 +209,7 @@ def test_dropping_a_game_also_drops_the_components_that_need_it(editions, droppe
 
 def test_dropping_a_game_keeps_the_components_that_have_another_patch(editions):
     [deathmatch] = editions[-1].components
-    deathmatch.patches.append(replace(deathmatch.patch, id="anniversary", depends_on=[]))
+    deathmatch.patches.append(replace(deathmatch.patch, id="anniversary", requires=Requirements()))
 
     games = Planner(editions).without_game("half-life-2")
 

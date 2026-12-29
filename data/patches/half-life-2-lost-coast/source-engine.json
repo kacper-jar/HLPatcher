@@ -4,13 +4,17 @@
     "bin/libclient.dylib",
     "bin/libserver.dylib"
   ],
+  "requires": {
+    "downgraded": {
+      "half-life-2-lost-coast": {
+        "lostcoast/bin/client.dylib": "caeec4bdea829dd9658db9348e20f032d6b4c2275a07637b72e47fbaf0ef7aa8",
+        "lostcoast/bin/server.dylib": "8645ca9e54c9ed2caf31590a9561c167d71fcd40d170e1d91b66acfc03c98174"
+      }
+    }
+  },
   "downgrade_group": "hl2",
   "estimated_time": 3,
   "estimated_space": 25,
-  "downgrade_requires": {
-    "lostcoast/bin/client.dylib": "caeec4bdea829dd9658db9348e20f032d6b4c2275a07637b72e47fbaf0ef7aa8",
-    "lostcoast/bin/server.dylib": "8645ca9e54c9ed2caf31590a9561c167d71fcd40d170e1d91b66acfc03c98174"
-  },
   "steps": [
     {
       "type": "git-fetcher",

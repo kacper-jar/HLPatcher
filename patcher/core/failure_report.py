@@ -20,6 +20,7 @@ import patcher
 from patcher.core.command_executor import CommandExecutor
 from patcher.core.constants import GIGABYTE
 from patcher.core.models import AppConfig, Game, PatchContext, PatchSettings, StepRecord
+from patcher.core.planner import Planner
 from patcher.core.session_log import SessionLog
 
 logger = logging.getLogger(__name__)
@@ -141,6 +142,7 @@ class FailureReport:
 
     def _session(self) -> str:
         context, settings = self._context, self._settings
+        patchable = Planner(context.games).patchable(context.selected_components)
         lines = [
             f"HLPatcher version: {patcher.__version__ or 'unknown'}",
             f"Debug mode: {self._config.debug}",
@@ -153,7 +155,8 @@ class FailureReport:
             f"Suppress warnings: {settings.suppress_warnings}",
             f"Working folder: {settings.working_dir}",
             "Selected components:" if context.selected_components else "Selected components: none",
-            *(f"  {c.name} ({c.id}): {c.patch.name}" for c in context.selected_components),
+            *(f"  {c.name} ({c.id}): {c.patch.name if c in patchable else 'skipped, no patch available'}"
+              for c in context.selected_components),
             "Detected games:" if context.detected_games else "Detected games: none",
         ]
         offered = {c.id for game in context.games for c in game.components}

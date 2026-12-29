@@ -4,15 +4,20 @@
     "bin/libclient.dylib",
     "bin/libserver.dylib"
   ],
-  "depends_on": [
-    "half-life-2"
-  ],
+  "requires": {
+    "downgraded": {
+      "day-of-defeat-source": {
+        "dod/bin/client.dylib": "72f07c7962b1f007c4a65ed9388568b94f688bed013f988ac88ade47c64a6a4e",
+        "dod/bin/server.dylib": "7bf2612f3a7c395384b868b2ce633cd4dc8bc45f0283f3dc4cadbd6ff7b25dac"
+      },
+      "half-life-2": {
+        "hl2/bin/client.dylib": "4061b231e406ec7c7b35efee59c306fcf136c06ca4371216102215b9ef58ad35",
+        "hl2/bin/server.dylib": "c28d38ba7fd9b66164bf454d0bd2b08872c74678bf7b9d5e42ed30dbc0e29aa7"
+      }
+    }
+  },
   "estimated_time": 3,
   "estimated_space": 25,
-  "downgrade_requires": {
-    "dod/bin/client.dylib": "72f07c7962b1f007c4a65ed9388568b94f688bed013f988ac88ade47c64a6a4e",
-    "dod/bin/server.dylib": "7bf2612f3a7c395384b868b2ce633cd4dc8bc45f0283f3dc4cadbd6ff7b25dac"
-  },
   "steps": [
     {
       "type": "git-fetcher",

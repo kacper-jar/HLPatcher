@@ -3,7 +3,7 @@ from types import SimpleNamespace
 import customtkinter as ctk
 import pytest
 
-from patcher.core import AppConfig, EngineType, Game, PatchContext, PatchSettings, PatchStatus
+from patcher.core import AppConfig, EngineType, Game, PatchContext, PatchSettings, PatchStatus, Requirements
 from tests.helpers import sha256
 
 PATCHED = PatchStatus.ALREADY_PATCHED
@@ -28,6 +28,10 @@ class FakeRouter:
 
     def show_page(self, route):
         self.shown.append(route)
+
+
+def downgraded(**files):
+    return Requirements(downgraded={name.replace("_", "-"): required for name, required in files.items()})
 
 
 @pytest.fixture
@@ -62,8 +66,8 @@ def library_games(app, make_component, tmp_path):
         Game("GoldSrc (Half-Life)", tmp_path / "Half-Life", GOLDSRC, [
             make_component("GoldSrc Engine", "", GOLDSRC, auto_select=True, estimated_time=1,
                            estimated_space=350),
-            make_component("Half-Life", "valve", GOLDSRC, depends_on=["goldsrc-engine"], estimated_time=1,
-                           estimated_space=60),
+            make_component("Half-Life", "valve", GOLDSRC, estimated_time=1, estimated_space=60,
+                           requires=Requirements(patched={"goldsrc-engine": ["source-engine"]})),
             make_component("Half-Life: Opposing Force", "gearbox", GOLDSRC, PATCHED, id="opposing-force"),
         ]),
         Game("Source (Half-Life 2)", tmp_path / "Half-Life 2", SOURCE, [
@@ -76,18 +80,21 @@ def library_games(app, make_component, tmp_path):
 
 @pytest.fixture
 def downgrade_files(app, make_component, tmp_path):
+    hl2_client = {"hl2/bin/client.dylib": sha256(b"hl2 client")}
     half_life_2 = Game("Source (Half-Life 2)", tmp_path / "Half-Life 2", SOURCE, [
-        make_component("Half-Life 2", "hl2", SOURCE, downgrade_group="hl2",
-                       downgrade_requires={"hl2/bin/client.dylib": sha256(b"hl2 client")}),
+        make_component("Half-Life 2", "hl2", SOURCE, requires=downgraded(half_life_2=hl2_client)),
         make_component("Half-Life 2: Lost Coast", "lostcoast", SOURCE, id="half-life-2-lost-coast",
                        downgrade_group="hl2",
-                       downgrade_requires={"lostcoast/bin/client.dylib": sha256(b"lost coast client")}),
+                       requires=downgraded(half_life_2_lost_coast={
+                           "lostcoast/bin/client.dylib": sha256(b"lost coast client")})),
         make_component("Half-Life 2: Episodic", "episodic", SOURCE, id="half-life-2-episodic", downgrade_group="hl2",
-                       downgrade_requires={"episodic/bin/client.dylib": sha256(b"episodic client")}),
+                       requires=downgraded(half_life_2_episodic={
+                           "episodic/bin/client.dylib": sha256(b"episodic client")})),
     ])
     deathmatch = Game("Source (Half-Life 2 Deathmatch)", tmp_path / "Half-Life 2 Deathmatch", SOURCE, [
         make_component("Half-Life 2: Deathmatch", "hl2mp", SOURCE, id="half-life-2-deathmatch",
-                       downgrade_requires={"hl2mp/bin/client.dylib": ""}),
+                       requires=downgraded(half_life_2_deathmatch={"hl2mp/bin/client.dylib": ""},
+                                           half_life_2=hl2_client)),
     ])
     portal = Game("Source (Portal)", tmp_path / "Portal", SOURCE, [make_component("Portal", "portal", SOURCE)])
     app.context.games = [half_life_2, deathmatch, portal]
